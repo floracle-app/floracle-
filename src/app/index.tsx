@@ -1,8 +1,13 @@
 import { router } from "expo-router";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Image, Pressable, StyleSheet, Text, TextInput, useColorScheme, View } from "react-native";
 
 export default function Index() {
-  return (
+  const [emailFocused, setEmailFocused] = useState(false);
+const [passwordFocused, setPasswordFocused] = useState(false);
+  const dark = useColorScheme() === "dark";
+
+  return (      
     <View style={styles.container}>
       <Image style={styles.logo} source={require("../../assets/images/floracle_logo.png")}></Image>
       <Text style={styles.logo_wordmark}>Floracle </Text>
@@ -11,26 +16,35 @@ export default function Index() {
         Plants tell you       what they need
       </Text>
       <Text style={{ fontFamily: "IBM Plex Sans", color: "#A9A8CE", fontSize: 18, marginBottom: 20, textAlign: "center" }}>
-       Floracle has got you covered! Floracle reads the light, humidity and soil in your actual room.
+       Sign in to see what your sensors have logged.
       </Text>
-  
+      <Text style={styles.label}>Email:</Text>
+      <TextInput
+        style={[styles.input, emailFocused && styles.inputFocused]}
+        onFocus={() => setEmailFocused(true)}
+        onBlur={() => setEmailFocused(false)}
+        placeholder="Email"
+        placeholderTextColor={dark ? '#9796BF' : '#6F6C90'}
+        selectionColor={dark ? '#D9A94A' : '#6F6C90'}>
+      </TextInput>
+      <Text style={styles.label}>Password:</Text>
+      <TextInput
+        style={[styles.input, passwordFocused && styles.inputFocused]}
+        onFocus={() => setPasswordFocused(true)}
+        onBlur={() => setPasswordFocused(false)}
+        placeholder="Password"
+        secureTextEntry={true}
+        placeholderTextColor={dark ? '#9796BF' : '#6F6C90'}
+        selectionColor={dark ? '#D9A94A' : '#6F6C90'}>
+        
+      </TextInput>
       <Pressable
-        style={({ pressed }) => [styles.pressable, pressed && styles.pressablePressed]}
-        onPress={() => alert("Hello World!")}
-      >
-        <Text style={styles.pressableText}>Sign in with Apple</Text>
+        style={({ pressed }) => [styles.createAccountPressable, pressed && styles.createAccountPressablePressed]}
+        onPress={() => {router.push("./demo_page")  }}>
+      <Text style={styles.createAccountText}>Sign in</Text>
       </Pressable>
-      <Pressable
-        style={({ pressed }) => [styles.createAccountPressable, pressed && styles.pressablePressed]}
-        onPress={() => alert("Hello World!")}
-      >
-      <Text style={styles.createAccountText}>Create Account</Text>
-      </Pressable>
-      <Text style={{ color: "white", fontSize: 16, marginTop: 30, textAlign: "center", fontWeight: "600" }}>
-        Look around first
-      </Text>
       <Text style={{ color: "#A9A8CE", fontSize: 14, marginTop: 40, textAlign: "center" }}>
-        Already have an account? <Text style={{ color: "#D9A94A", fontWeight: "600" }} onPress={() => {router.push("/sign_in")}}>Sign in.</Text>
+        New here? <Text style={{ color: "#D9A94A", fontWeight: "600" }} onPress={() => {router.push("/sign_in")}}>Create an account.</Text>
       </Text>
        <Text style={{ color: "#A9A8CE", fontSize: 14, marginTop: 20, textAlign: "center" }}>
         By signing in, you agree to our Terms of Service and Privacy Policy.
@@ -82,12 +96,12 @@ const styles = StyleSheet.create({
     fontWeight: "bold"
   },  
   createAccountPressablePressed: {
-    backgroundColor: "gray",
+    backgroundColor: "#BF9139",
   },
-  pressable: {
+  input: {
     borderWidth: 1,
     borderColor: "#4A4C85",
-    backgroundColor: "16173A",
+    backgroundColor: "",
     borderRadius: 12,
     padding: 10,
     margin: 10,
@@ -95,10 +109,18 @@ const styles = StyleSheet.create({
     height: 60,
     justifyContent: "center", 
     alignItems: "center",
-    fontWeight: "bold",
-    marginTop: 40,
-  },  
-  pressablePressed: {
-    backgroundColor: "gray",
+    marginTop: 10,
+    
   },
+  inputFocused: {
+    borderColor: "#D9A94A",
+    backgroundColor: "rgb(41, 41, 119)",
+  },
+  label: {
+  color: "#A9A8CE",
+  fontSize: 14,
+  alignSelf: "flex-start",
+  marginLeft: 10,
+  marginTop: 10,
+},
 });
