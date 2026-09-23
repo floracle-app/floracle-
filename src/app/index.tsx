@@ -1,5 +1,5 @@
+import { router } from "expo-router";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-
 
 export default function Index() {
   return (
@@ -24,13 +24,13 @@ export default function Index() {
         style={({ pressed }) => [styles.createAccountPressable, pressed && styles.pressablePressed]}
         onPress={() => alert("Hello World!")}
       >
-        <Text style={styles.createAccountText}>Create Account</Text>
+      <Text style={styles.createAccountText}>Create Account</Text>
       </Pressable>
       <Text style={{ color: "white", fontSize: 16, marginTop: 30, textAlign: "center", fontWeight: "600" }}>
         Look around first
       </Text>
       <Text style={{ color: "#A9A8CE", fontSize: 14, marginTop: 40, textAlign: "center" }}>
-        Already have an account? <Text style={{ color: "#E8B84B", fontWeight: "600" }}>Sign in.</Text>
+        Already have an account? <Text style={{ color: "#D9A94A", fontWeight: "600" }} onPress={() => {router.push("/sign_in")}}>Sign in.</Text>
       </Text>
        <Text style={{ color: "#A9A8CE", fontSize: 14, marginTop: 20, textAlign: "center" }}>
         By signing in, you agree to our Terms of Service and Privacy Policy.
