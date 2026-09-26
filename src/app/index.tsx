@@ -69,6 +69,8 @@
 // },
 // });
 import { BitcountGridDouble_500Medium, useFonts } from "@expo-google-fonts/bitcount-grid-double";
+import { IMFellEnglish_400Regular } from "@expo-google-fonts/im-fell-english";
+import { IMFellEnglishSC_400Regular } from "@expo-google-fonts/im-fell-english-sc";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Image, Pressable, StyleSheet, Text, TextInput, useColorScheme, View } from "react-native";
@@ -76,6 +78,8 @@ import { Image, Pressable, StyleSheet, Text, TextInput, useColorScheme, View } f
 export default function Index() {
   const [logoFont] = useFonts({
     BitcountGridDouble_500Medium,
+    IMFellEnglish_400Regular,
+    IMFellEnglishSC_400Regular,
   });
   const [email, setEmail] = useState("");
 const [password, setPassword] = useState("");
@@ -89,7 +93,7 @@ const dark = useColorScheme() === "dark";
       <Text style={styles.logo_wordmark}>Floracle </Text>
 
        <Text style={{ color: "white", fontSize: 32, marginBottom: 20, fontFamily: "IBM Plex Sans", fontWeight: "500", textAlign: "center", marginTop: 32 }}>
-        Plants tell you       what they need
+        Plants tell{"\n"}what they need
       </Text>
       <Text style={{ fontFamily: "IBM Plex Sans", color: "#A9A8CE", fontSize: 18, marginBottom: 20, textAlign: "center" }}>
        Sign in to see what your sensors have logged.
@@ -154,7 +158,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     color: "#DDA858",
     marginBottom: 12,
-    marginLeft: 18,
+    marginLeft: 8,
     fontFamily: "BitcountGridDouble_500Medium",
   },
   createAccountText: {
