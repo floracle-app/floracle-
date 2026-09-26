@@ -1,24 +1,92 @@
+// import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+
+// export default function Index() {
+//   return (
+//     <ScrollView style={styles.container} contentContainerStyle = {styles.contentContainer}>
+//       <Image style={styles.plant_image} source={require("../../assets/images/spider_plant.jpg")}></Image>
+//       <View style={styles.plantDetails}>
+//         <Text style={styles.plantLocation}>Windowsill</Text>
+//         <Text style={styles.plantName}>Spider Plant</Text>
+//         <Text style={styles.plantSpecies}>Chlorophytum comosum</Text>
+//       </View>
+
+//       <View style={styles.soilMoistureCard}>
+//             <Text style={styles.text}>Soil Moisture</Text>
+//       </View>
+
+//     </ScrollView>
+//   );
+// }
+
+// const styles = StyleSheet.create({
+//   soilMoistureCard: {
+//     marginTop: 20,
+//     padding: 16,
+//     backgroundColor: "#1E1E1E",
+//     borderRadius: 15,
+//     alignItems: "center",
+//   },
+
+//   container: {
+//     flex: 1,
+//     backgroundColor: "#15171A",
+//     padding: 16,
+//   },
+//   text: {
+//     color: "white",
+//     fontSize: 24,
+//     fontWeight: "600",
+//   },
+//   plant_image: {
+//     width: 360,
+//     height: 330,
+//     marginTop: 50,
+//     borderRadius: 30,
+//     alignSelf: "center",
+//   },
+//   contentContainer: {
+//     alignItems: "stretch",
+//     justifyContent: "center",
+//   },
+//   plantDetails: {
+//     marginTop: 20,
+//     alignItems: "flex-start",
+//   },
+//   plantLocation: {
+//   color: "#8B93A6", // muted blue-gray, matches "Windowsill" in your screenshot
+//   fontSize: 14,
+//   fontWeight: "500",
+// },
+// plantName: {
+//   color: "white",
+//   fontSize: 28,
+//   fontWeight: "600",
+// },
+// plantSpecies: {
+//   color: "#8B93A6",
+//   fontSize: 15,
+//   fontStyle: "italic",
+// },
+// });
+import { BitcountGridDouble_500Medium, useFonts } from "@expo-google-fonts/bitcount-grid-double";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Image, Pressable, StyleSheet, Text, TextInput, useColorScheme, View } from "react-native";
 
 export default function Index() {
+  const [logoFont] = useFonts({
+    BitcountGridDouble_500Medium,
+  });
+  const [email, setEmail] = useState("");
+const [password, setPassword] = useState("");
 const [emailFocused, setEmailFocused] = useState(false);
 const [passwordFocused, setPasswordFocused] = useState(false);
 const dark = useColorScheme() === "dark";
-const [moisture, setMoisture] = useState(50);
-useEffect(() => {
-  const interval = setInterval(() => {
-    const fakeMoisture = Math.floor(Math.random() * 100);
-    setMoisture(fakeMoisture);
-  }, 3000);
 
-  return () => clearInterval(interval);
-}, []);
   return (      
       <View style={styles.container}>
       <Image style={styles.logo} source={require("../../assets/images/floracle_logo.png")}></Image>
-      <Text style={styles.logo_wordmark}>Floracle {moisture} </Text>
+      <Text style={styles.logo_wordmark}>Floracle </Text>
 
        <Text style={{ color: "white", fontSize: 32, marginBottom: 20, fontFamily: "IBM Plex Sans", fontWeight: "500", textAlign: "center", marginTop: 32 }}>
         Plants tell you       what they need
@@ -28,6 +96,8 @@ useEffect(() => {
       </Text>
       <Text style={styles.label}>Email:</Text>
       <TextInput
+        value={email}
+        onChangeText={setEmail}
         style={[styles.input, emailFocused && styles.inputFocused]}
         onFocus={() => setEmailFocused(true)}
         onBlur={() => setEmailFocused(false)}
@@ -37,6 +107,8 @@ useEffect(() => {
       </TextInput>
       <Text style={styles.label}>Password:</Text>
       <TextInput
+        value={password}
+        onChangeText={setPassword}
         style={[styles.input, passwordFocused && styles.inputFocused]}
         onFocus={() => setPasswordFocused(true)}
         onBlur={() => setPasswordFocused(false)}
@@ -48,7 +120,10 @@ useEffect(() => {
       </TextInput>
       <Pressable
         style={({ pressed }) => [styles.createAccountPressable, pressed && styles.createAccountPressablePressed]}
-        onPress={() => {router.push("./demo_page")  }}>
+        onPress={() => {if(email=== "test@floracle.com" && password === "floracle") { router.push("./demo_page") }
+        else{
+          alert("Invalid email or password");
+        } }}>
       <Text style={styles.createAccountText}>Sign in</Text>
       </Pressable>
       <Text style={{ color: "#A9A8CE", fontSize: 14, marginTop: 40, textAlign: "center" }}>
@@ -75,10 +150,12 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   logo_wordmark: {
-    fontSize: 22,
-    fontWeight: 500,
-    color: "#D9A94A",
+    fontSize: 24,
+    alignSelf: "center",
+    color: "#DDA858",
     marginBottom: 12,
+    marginLeft: 18,
+    fontFamily: "BitcountGridDouble_500Medium",
   },
   createAccountText: {
     fontSize: 16,
@@ -112,7 +189,8 @@ const styles = StyleSheet.create({
     width: 350,
     height: 60,
     justifyContent: "center", 
-    alignItems: "center"
+    alignItems: "center",
+    color: "white"
     
   },
   inputFocused: {
