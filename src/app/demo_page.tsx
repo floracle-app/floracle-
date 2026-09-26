@@ -1,7 +1,9 @@
+import { Text, View } from "react-native";
+
 export default function DemoPage() {
   return (
-    <div>
-      <h1>Demo Page</h1>
-    </div>
+    <View>
+      <Text>Demo Page</Text>
+    </View>
   );
 }

@@ -1,18 +1,26 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, TextInput, useColorScheme, View } from "react-native";
 
 export default function Index() {
-  const [emailFocused, setEmailFocused] = useState(false);
+const [emailFocused, setEmailFocused] = useState(false);
 const [passwordFocused, setPasswordFocused] = useState(false);
-  const dark = useColorScheme() === "dark";
+const dark = useColorScheme() === "dark";
+const [moisture, setMoisture] = useState(50);
+useEffect(() => {
+  const interval = setInterval(() => {
+    const fakeMoisture = Math.floor(Math.random() * 100);
+    setMoisture(fakeMoisture);
+  }, 3000);
 
+  return () => clearInterval(interval);
+}, []);
   return (      
-    <View style={styles.container}>
+      <View style={styles.container}>
       <Image style={styles.logo} source={require("../../assets/images/floracle_logo.png")}></Image>
-      <Text style={styles.logo_wordmark}>Floracle </Text>
+      <Text style={styles.logo_wordmark}>Floracle {moisture} </Text>
 
-       <Text style={{ color: "white", fontSize: 32, marginBottom: 20, fontFamily: "IBM Plex Sans", fontWeight: "600", textAlign: "center", marginTop: 32 }}>
+       <Text style={{ color: "white", fontSize: 32, marginBottom: 20, fontFamily: "IBM Plex Sans", fontWeight: "500", textAlign: "center", marginTop: 32 }}>
         Plants tell you       what they need
       </Text>
       <Text style={{ fontFamily: "IBM Plex Sans", color: "#A9A8CE", fontSize: 18, marginBottom: 20, textAlign: "center" }}>
@@ -58,7 +66,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#16173A",
+    backgroundColor: "#15171A",
     padding: 20,
   },
   logo: {
@@ -67,15 +75,10 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   logo_wordmark: {
-    fontSize: 24,
-    fontWeight: "bold",
+    fontSize: 22,
+    fontWeight: 500,
     color: "#D9A94A",
-    marginBottom: 20,
-  },
-  pressableText: {
-    fontSize: 16,
-    fontWeight: "500",
-    color: "white",
+    marginBottom: 12,
   },
   createAccountText: {
     fontSize: 16,
@@ -93,7 +96,8 @@ const styles = StyleSheet.create({
     height: 60,
     justifyContent: "center", 
     alignItems: "center",
-    fontWeight: "bold"
+    fontWeight: "bold",
+    marginTop: 30
   },  
   createAccountPressablePressed: {
     backgroundColor: "#BF9139",
@@ -108,19 +112,18 @@ const styles = StyleSheet.create({
     width: 350,
     height: 60,
     justifyContent: "center", 
-    alignItems: "center",
-    marginTop: 10,
+    alignItems: "center"
     
   },
   inputFocused: {
     borderColor: "#D9A94A",
-    backgroundColor: "rgb(41, 41, 119)",
+    backgroundColor: "rgb(26, 26, 45)",
   },
   label: {
-  color: "#A9A8CE",
+  color: "#d6d6e3",
   fontSize: 14,
   alignSelf: "flex-start",
   marginLeft: 10,
-  marginTop: 10,
+  marginTop: 2,
 },
 });
