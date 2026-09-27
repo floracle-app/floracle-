@@ -3,8 +3,10 @@ import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 
 export default function Index() {
 
-  const idealMin = 30;
-  const idealMax = 60;
+  const barCount = 30;
+  const barArray = Array.from({ length: barCount }, (_, i) => i);
+  const idealMin = 50;
+  const idealMax = 80;
   const [moisture, setMoisture] = useState(0);
   const [previousMoisture, setPreviousMoisture] = useState(0);
   useEffect(()=>{
@@ -37,7 +39,6 @@ export default function Index() {
     message: "Inside the ideal range. Nothing to do.",
   };
 }
-
   return (
     <ScrollView style={styles.container} contentContainerStyle = {styles.contentContainer}>
       <Image style={styles.plant_image} source={require("../../assets/images/spider_plant.jpg")}></Image>
@@ -48,7 +49,7 @@ export default function Index() {
       </View>
 
       <View style={styles.soilMoistureCard}>
-        <View style={styles.soilMoistureCardHeader}>
+      <View style={styles.soilMoistureCardHeader}>
           <Text style={styles.text}>Soil moisture</Text>
             
               <View style={styles.statusContainer}>
@@ -64,8 +65,32 @@ export default function Index() {
           <Text style={{color: "grey", fontSize: 14, fontWeight: "300", alignSelf: "flex-end"}}>since last reading</Text>
         </View>
       </View>
-
-
+      <View style={styles.barWrapper}>
+   {
+        barArray.map((item)=>{
+            const barThreshold = (item/barCount)*100;
+            const isFilled = barThreshold <= moisture;  
+            return(
+              <View key={item} style={[styles.bar, {backgroundColor : isFilled ? status.color: barThreshold >= idealMin && barThreshold < idealMax ? "#5A5A5A" : "#333"}]}></View>
+            )
+            })
+      }
+      <View style={[styles.idealBracket,{left: `${idealMin}%`,width: `${idealMax - idealMin}%`}]}/>
+      <Text style={[styles.rangeLabelIdeal,{left: `${(idealMin + idealMax) / 2}%`}]}numberOfLines={1}>Ideal {idealMin}–{idealMax}%</Text>
+      
+      </View>
+      <View style={styles.rangeLabels}>
+      <Text style={styles.rangeLabelSide}>0</Text>
+      <Text style={styles.rangeLabelSide}>100</Text>
+      </View>
+    
+      <Text style={styles.idealRangeText}>{moisture >= idealMin && moisture <= idealMax ? "Within Ideal Range, nothing to do." : "Outside Ideal Range, take action."}</Text>
+      <View style={styles.divider}></View>
+      <View style={styles.soilMoistureFooter}>
+        <View style={{width: 10, height: 10, backgroundColor: "yellow", borderRadius: 5}}></View>
+        <Text style={styles.text}>Last updated: {new Date().toLocaleString()}</Text>
+        <Text style={styles.text}>Sensor 01</Text>
+      </View>
     </View>
 
     </ScrollView>
@@ -165,7 +190,74 @@ statusText: {
     fontWeight: "300",
     alignSelf: "flex-end",
   },
-});
+  bar: {
+    width: 6,
+    height: 45,
+    backgroundColor: "#4CAF50",
+    marginHorizontal: 2,
+    borderRadius: 8,
+  },
+  rangeLabels: {
+  flexDirection: "row",
+  justifyContent: "space-between",
+  marginTop: 6,
+},
+rangeLabelSide: {
+  color: "#8B93A6",
+  fontSize: 13,
+},
+rangeLabelIdeal: {
+  position: "absolute",
+  bottom: -38,
+  width: 150, // fixed, generous width — wider than the text will ever need
+  marginLeft: -75, // half of width, pulls it back so `left` becomes the center point, not the left edge
+  color: "#D9A94A",
+  fontSize: 11,
+  fontWeight: "500",
+  textAlign: "center", // centers the text within that 150-wide box
+  overflow: "visible",
+},
+barWrapper: {
+  position: "relative",
+  
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-end",
+   // this is what lets the bracket position itself relative to this box
+},
+idealBracket: {
+  position: "absolute",
+  bottom: -20, // sits just below the bar
+  height: 12,
+  borderBottomWidth: 2,
+  borderLeftWidth: 2,
+  borderRightWidth: 2,
+  borderColor: "#D9A94A",
+},
+idealRangeText: {
+  color: "#8B93A6",
+  fontSize: 15,
+  fontWeight: "400",
+  alignSelf: "flex-start",
+  marginTop: 24,
+  fontFamily: "IBM Plex Sans",
+
+},
+divider: {
+  height: 0.2,
+  backgroundColor: "#8B93A6",
+  marginVertical: 16,
+  marginTop: 36,
+  width: "100%",
+  alignSelf: "center",
+},
+  soilMoistureFooter: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 24,
+  },
+  }
+);
 // import { BitcountGridDouble_500Medium, useFonts } from "@expo-google-fonts/bitcount-grid-double";
 // import { IMFellEnglish_400Regular } from "@expo-google-fonts/im-fell-english";
 // import { IMFellEnglishSC_400Regular } from "@expo-google-fonts/im-fell-english-sc";
