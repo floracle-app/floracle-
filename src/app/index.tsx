@@ -7,6 +7,7 @@ export default function Index() {
   const barArray = Array.from({ length: barCount }, (_, i) => i);
   const idealMin = 50;
   const idealMax = 80;
+  const [lastUpdated, setLastUpdated] = useState(new Date());
   const [moisture, setMoisture] = useState(0);
   const [previousMoisture, setPreviousMoisture] = useState(0);
   useEffect(()=>{
@@ -14,6 +15,7 @@ export default function Index() {
       const randomNumber = Math.floor(Math.random() * 100); 
       setPreviousMoisture(moisture);
       setMoisture(randomNumber);
+      setLastUpdated(new Date());
     }, 1000);
     return () => clearInterval(interval);
   }, [moisture]);
@@ -88,8 +90,8 @@ export default function Index() {
       <View style={styles.divider}></View>
       <View style={styles.soilMoistureFooter}>
         <View style={{width: 10, height: 10, backgroundColor: "yellow", borderRadius: 5}}></View>
-        <Text style={styles.text}>Last updated: {new Date().toLocaleString()}</Text>
-        <Text style={styles.text}>Sensor 01</Text>
+        <Text style={[styles.text,{color: "grey", marginLeft:-20}]}>Last updated: {lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</Text>
+        <Text style={[styles.text,{color: "grey"}]}>Sensor 01</Text>
       </View>
     </View>
 
@@ -103,7 +105,7 @@ const styles = StyleSheet.create({
     padding: 20,
     backgroundColor: "#1E1E1E",
     borderRadius: 20,
-    height: 360,
+    height: 340,
     flexDirection: "column",
   },
 
@@ -135,7 +137,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
   },
   plantLocation: {
-  color: "#8B93A6", // muted blue-gray, matches "Windowsill" in your screenshot
+  color: "#8B93A6", 
   fontSize: 14,
   fontWeight: "500",
 },
@@ -202,19 +204,19 @@ statusText: {
   justifyContent: "space-between",
   marginTop: 6,
 },
-rangeLabelSide: {
+  rangeLabelSide: {
   color: "#8B93A6",
   fontSize: 13,
 },
 rangeLabelIdeal: {
   position: "absolute",
   bottom: -38,
-  width: 150, // fixed, generous width — wider than the text will ever need
-  marginLeft: -75, // half of width, pulls it back so `left` becomes the center point, not the left edge
+  width: 150,
+  marginLeft: -75, 
   color: "#D9A94A",
   fontSize: 11,
   fontWeight: "500",
-  textAlign: "center", // centers the text within that 150-wide box
+  textAlign: "center",
   overflow: "visible",
 },
 barWrapper: {
@@ -223,11 +225,11 @@ barWrapper: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-end",
-   // this is what lets the bracket position itself relative to this box
+  
 },
 idealBracket: {
   position: "absolute",
-  bottom: -20, // sits just below the bar
+  bottom: -20, 
   height: 12,
   borderBottomWidth: 2,
   borderLeftWidth: 2,
@@ -244,17 +246,18 @@ idealRangeText: {
 
 },
 divider: {
-  height: 0.2,
+  height: 0.17,
   backgroundColor: "#8B93A6",
   marginVertical: 16,
-  marginTop: 36,
+  marginTop: 26,
   width: "100%",
   alignSelf: "center",
 },
   soilMoistureFooter: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginTop: 24,
+    marginTop: 6,
+    alignItems: "center",
   },
   }
 );
