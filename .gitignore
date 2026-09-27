@@ -37,8 +37,12 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
-example
+/example/
 
 # generated native folders
 /ios
 /android
+
+# ai tooling
+.vscode/
+.claude/
