@@ -49,7 +49,7 @@ export default function Index() {
 
       <View style={styles.soilMoistureCard}>
         <View style={styles.soilMoistureCardHeader}>
-          <Text style={styles.text}>Soil Moisture</Text>
+          <Text style={styles.text}>Soil moisture</Text>
             
               <View style={styles.statusContainer}>
                   <View style={[styles.statusIndicator, { backgroundColor: status.color }]} />
@@ -63,7 +63,9 @@ export default function Index() {
           <Text style={styles.percentageDifference}>{(moisture - previousMoisture) > 0 ? `+${(moisture - previousMoisture)}%` : `${(moisture - previousMoisture)}%`}</Text>
           <Text style={{color: "grey", fontSize: 14, fontWeight: "300", alignSelf: "flex-end"}}>since last reading</Text>
         </View>
-      </View>  
+      </View>
+
+
     </View>
 
     </ScrollView>
@@ -73,27 +75,28 @@ export default function Index() {
 const styles = StyleSheet.create({
   soilMoistureCard: {
     marginTop: 20,
-    padding: 16,
+    padding: 20,
     backgroundColor: "#1E1E1E",
-    borderRadius: 15,
-    height: 340,
+    borderRadius: 20,
+    height: 360,
     flexDirection: "column",
   },
 
   container: {
     flex: 1,
     backgroundColor: "#15171A",
-    padding: 16,
+    padding: 26,
   },
   text: {
     color: "white",
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "500",
     alignSelf: "flex-start",
+    fontFamily: "sans-serif"
   },
   plant_image: {
-    width: 360,
-    height: 330,
+    width: 340,
+    height: 320,
     marginTop: 50,
     borderRadius: 30,
     alignSelf: "center",
