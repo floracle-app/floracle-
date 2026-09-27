@@ -1,0 +1,18 @@
+services:
+  expo-web:
+    build: .
+    ports:
+      # DOCKER_PORT_HOST is set via .env (default in .env.example).
+      # Container-side 8081 is Metro's dev-server port, which Expo SDK 57
+      # also uses to serve web (confirmed against docs.expo.dev).
+      - "${DOCKER_PORT_HOST}:8081"
+    volumes:
+      - .:/app
+      # Anonymous volume so node_modules installed inside the container
+      # isn't shadowed by the host bind mount above.
+      - /app/node_modules
+    environment:
+      # Suppresses interactive CLI prompts (e.g. "Would you like to...")
+      # that would otherwise hang since there's no TTY to answer them.
+      - CI=1
+    restart: unless-stopped
