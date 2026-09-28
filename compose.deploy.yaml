@@ -1,6 +1,7 @@
 services:
   expo-web:
     build: .
+    container_name: floracle-app
     ports:
       # DOCKER_PORT_HOST is set via .env (default in .env.example).
       # Container-side 8081 is Metro's dev-server port, which Expo SDK 57
@@ -16,3 +17,10 @@ services:
       # that would otherwise hang since there's no TTY to answer them.
       - CI=1
     restart: unless-stopped
+    networks:
+      - floracle
+networks:
+  floracle:
+    name: floracle
+    driver: bridge
+    external: true
