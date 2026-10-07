@@ -8,12 +8,12 @@ import { router } from "expo-router";
 import { useState } from "react";
 import {
   Image,
+  ImageBackground,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
-  useColorScheme,
-  View,
+  useColorScheme
 } from "react-native";
 
 export default function Index() {
@@ -29,7 +29,11 @@ export default function Index() {
   const dark = useColorScheme() === "dark";
 
   return (
-    <View style={styles.container}>
+    <ImageBackground
+      source={require("../../assets/images/floracle-updated-bg.jpg")}
+      style={styles.container}
+      resizeMode="cover"
+    >
       <Image
         style={styles.logo}
         source={require("../../assets/images/updated_floracle_logo.png")}
@@ -110,7 +114,7 @@ export default function Index() {
         <Text
           style={{ color: "#D9A94A", fontWeight: "600" }}
           onPress={() => {
-            router.push("/sign_in");
+            router.push("/create_account");
           }}
         >
           Create an account.
@@ -126,7 +130,7 @@ export default function Index() {
       >
         By signing in, you agree to our Terms of Service and Privacy Policy.
       </Text>
-    </View>
+    </ImageBackground>
   );
 }
 

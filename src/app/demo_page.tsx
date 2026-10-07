@@ -9,46 +9,46 @@ export default function Index() {
   const [lastUpdated, setLastUpdated] = useState(new Date());
   const [moisture, setMoisture] = useState(12);
   const [previousMoisture, setPreviousMoisture] = useState(0);
-  useEffect(() => {
-    const fetchMoisture = async () => {
-      try {
-        const response = await fetch(
-          "https://floracle-api.bewimsical.com/zone/getData/1",
-        );
-        const data = await response.json();
-        if (!data.length) return;
-
-        const sorted = [...data].sort(
-          (a, b) =>
-            new Date(b.valTimestamp).getTime() -
-            new Date(a.valTimestamp).getTime(),
-        );
-        const latestReading = sorted[0];
-        const olderReading = sorted[1] ?? sorted[0];
-
-        setPreviousMoisture(olderReading.convertedValue);
-        setMoisture(latestReading.convertedValue);
-        setLastUpdated(new Date(latestReading.valTimestamp));
-      } catch (error) {
-        console.error("Failed to fetch moisture:", error);
-      }
-    };
-
-    fetchMoisture();
-    const interval = setInterval(fetchMoisture, 5000);
-
-    return () => clearInterval(interval);
-  }, []);
-  //I used this block of the code to test how ui updates as data is received LIVE
   // useEffect(() => {
-  //   const interval = setInterval(() => {
-  //     const randomNumber = Math.floor(Math.random() * 100);
-  //     setPreviousMoisture(moisture);
-  //     setMoisture(randomNumber);
-  //     setLastUpdated(new Date());
-  //   }, 1000);
+  //   const fetchMoisture = async () => {
+  //     try {
+  //       const response = await fetch(
+  //         "https://floracle-api.bewimsical.com/zone/getData/1",
+  //       );
+  //       const data = await response.json();
+  //       if (!data.length) return;
+
+  //       const sorted = [...data].sort(
+  //         (a, b) =>
+  //           new Date(b.valTimestamp).getTime() -
+  //           new Date(a.valTimestamp).getTime(),
+  //       );
+  //       const latestReading = sorted[0];
+  //       const olderReading = sorted[1] ?? sorted[0];
+
+  //       setPreviousMoisture(olderReading.convertedValue);
+  //       setMoisture(latestReading.convertedValue);
+  //       setLastUpdated(new Date(latestReading.valTimestamp));
+  //     } catch (error) {
+  //       console.error("Failed to fetch moisture:", error);
+  //     }
+  //   };
+
+  //   fetchMoisture();
+  //   const interval = setInterval(fetchMoisture, 5000);
+
   //   return () => clearInterval(interval);
-  // }, [moisture]);
+  // }, []);
+  // I used this block of the code to test how ui updates as data is received LIVE
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const randomNumber = Math.floor(Math.random() * 100);
+      setPreviousMoisture(moisture);
+      setMoisture(randomNumber);
+      setLastUpdated(new Date());
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [moisture]);
   const status = getMoistureStatus(moisture, idealMin, idealMax);
   function getMoistureStatus(
     moisture: number,
