@@ -13,7 +13,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  useColorScheme
+  useColorScheme,
 } from "react-native";
 
 export default function Index() {
