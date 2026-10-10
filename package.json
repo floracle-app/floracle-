@@ -7,6 +7,7 @@
     "@expo-google-fonts/im-fell-english": "^0.4.0",
     "@expo-google-fonts/im-fell-english-sc": "^0.4.0",
     "@expo/ui": "~57.0.20",
+    "@expo/vector-icons": "^15.0.2",
     "@react-navigation/native": "^7.5.0",
     "expo": "~57.0.25",
     "expo-constants": "~57.0.19",

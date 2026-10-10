@@ -2,25 +2,25 @@ import {
   BitcountGridDouble_500Medium,
   useFonts,
 } from "@expo-google-fonts/bitcount-grid-double";
-import { IMFellEnglish_400Regular } from "@expo-google-fonts/im-fell-english";
-import { IMFellEnglishSC_400Regular } from "@expo-google-fonts/im-fell-english-sc";
+
 import { router } from "expo-router";
 import { useState } from "react";
 import {
   Image,
   ImageBackground,
+  KeyboardAvoidingView,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   useColorScheme,
+  View,
 } from "react-native";
 
 export default function Index() {
   const [logoFont] = useFonts({
     BitcountGridDouble_500Medium,
-    IMFellEnglish_400Regular,
-    IMFellEnglishSC_400Regular,
   });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,108 +28,117 @@ export default function Index() {
   const [passwordFocused, setPasswordFocused] = useState(false);
   const dark = useColorScheme() === "dark";
 
+  if (!logoFont) {
+    return null;
+  }
   return (
     <ImageBackground
       source={require("../../assets/images/floracle-updated-bg.jpg")}
       style={styles.container}
       resizeMode="cover"
     >
-      <Image
-        style={styles.logo}
-        source={require("../../assets/images/updated_floracle_logo.png")}
-      ></Image>
-      <Text style={styles.logo_wordmark}>Floracle </Text>
+      <KeyboardAvoidingView>
+        <ScrollView keyboardShouldPersistTaps="handled">
+          <View style={{ flexDirection: "column", alignItems: "center" }}>
+            <Image
+              style={styles.logo}
+              source={require("../../assets/images/updated_floracle_logo.png")}
+            ></Image>
+            <Text style={styles.logo_wordmark}>Floracle </Text>
+          </View>
 
-      <Text
-        style={{
-          color: "white",
-          fontSize: 32,
-          marginBottom: 20,
-          fontFamily: "IBM Plex Sans",
-          fontWeight: "500",
-          textAlign: "center",
-          marginTop: 32,
-        }}
-      >
-        Plants tell{"\n"}what they need
-      </Text>
-      <Text
-        style={{
-          fontFamily: "IBM Plex Sans",
-          color: "#A9A8CE",
-          fontSize: 18,
-          marginBottom: 20,
-          textAlign: "center",
-        }}
-      >
-        Sign in to see what your sensors have logged.
-      </Text>
-      <Text style={styles.label}>Email:</Text>
-      <TextInput
-        value={email}
-        onChangeText={setEmail}
-        style={[styles.input, emailFocused && styles.inputFocused]}
-        onFocus={() => setEmailFocused(true)}
-        onBlur={() => setEmailFocused(false)}
-        placeholder="Email"
-        placeholderTextColor={dark ? "#9796BF" : "#6F6C90"}
-        selectionColor={dark ? "#D9A94A" : "#6F6C90"}
-      ></TextInput>
-      <Text style={styles.label}>Password:</Text>
-      <TextInput
-        value={password}
-        onChangeText={setPassword}
-        style={[styles.input, passwordFocused && styles.inputFocused]}
-        onFocus={() => setPasswordFocused(true)}
-        onBlur={() => setPasswordFocused(false)}
-        placeholder="Password"
-        secureTextEntry={true}
-        placeholderTextColor={dark ? "#9796BF" : "#6F6C90"}
-        selectionColor={dark ? "#D9A94A" : "#6F6C90"}
-      ></TextInput>
-      <Pressable
-        style={({ pressed }) => [
-          styles.createAccountPressable,
-          pressed && styles.createAccountPressablePressed,
-        ]}
-        onPress={() => {
-          if (email === "test" && password === "123") {
-            router.push("./demo_page");
-          } else {
-            alert("Invalid email or password");
-          }
-        }}
-      >
-        <Text style={styles.createAccountText}>Sign in</Text>
-      </Pressable>
-      <Text
-        style={{
-          color: "#A9A8CE",
-          fontSize: 14,
-          marginTop: 40,
-          textAlign: "center",
-        }}
-      >
-        New here?{" "}
-        <Text
-          style={{ color: "#D9A94A", fontWeight: "600" }}
-          onPress={() => {
-            router.push("/create_account");
-          }}
-        >
-          Create an account.
-        </Text>
-      </Text>
-      <Text
-        style={{
-          color: "#A9A8CE",
-          fontSize: 14,
-          marginTop: 20,
-          textAlign: "center",
-        }}
-      >
-        By signing in, you agree to our Terms of Service and Privacy Policy.
-      </Text>
+          <Text
+            style={{
+              color: "white",
+              fontSize: 32,
+              marginBottom: 20,
+              fontFamily: "IBM Plex Sans",
+              fontWeight: "500",
+              textAlign: "center",
+              marginTop: 32,
+            }}
+          >
+            Plants tell{"\n"}what they need
+          </Text>
+          <Text
+            style={{
+              fontFamily: "IBM Plex Sans",
+              color: "#A9A8CE",
+              fontSize: 18,
+              marginBottom: 20,
+              textAlign: "center",
+            }}
+          >
+            Sign in to see what your sensors have logged.
+          </Text>
+          <Text style={styles.label}>Email:</Text>
+          <TextInput
+            value={email}
+            onChangeText={setEmail}
+            style={[styles.input, emailFocused && styles.inputFocused]}
+            onFocus={() => setEmailFocused(true)}
+            onBlur={() => setEmailFocused(false)}
+            placeholder="Email"
+            placeholderTextColor={dark ? "#9796BF" : "#6F6C90"}
+            selectionColor={dark ? "#D9A94A" : "#6F6C90"}
+          ></TextInput>
+          <Text style={styles.label}>Password:</Text>
+          <TextInput
+            value={password}
+            onChangeText={setPassword}
+            style={[styles.input, passwordFocused && styles.inputFocused]}
+            onFocus={() => setPasswordFocused(true)}
+            onBlur={() => setPasswordFocused(false)}
+            placeholder="Password"
+            secureTextEntry={true}
+            placeholderTextColor={dark ? "#9796BF" : "#6F6C90"}
+            selectionColor={dark ? "#D9A94A" : "#6F6C90"}
+          ></TextInput>
+          <Pressable
+            style={({ pressed }) => [
+              styles.createAccountPressable,
+              pressed && styles.createAccountPressablePressed,
+            ]}
+            onPress={() => {
+              if (email === "test" && password === "123") {
+                router.push("./demo_page");
+              } else {
+                alert("Invalid email or password");
+              }
+            }}
+          >
+            <Text style={styles.createAccountText}>Sign in</Text>
+          </Pressable>
+          <Text
+            style={{
+              color: "#A9A8CE",
+              fontSize: 14,
+              marginTop: 40,
+              textAlign: "center",
+            }}
+          >
+            New here?{" "}
+            <Text
+              style={{ color: "#D9A94A", fontWeight: "600" }}
+              onPress={() => {
+                router.push("/create_account");
+              }}
+            >
+              Create an account.
+            </Text>
+          </Text>
+          <Text
+            style={{
+              color: "#A9A8CE",
+              fontSize: 14,
+              marginTop: 20,
+              textAlign: "center",
+            }}
+          >
+            By signing in, you agree to our Terms of Service and Privacy Policy.
+          </Text>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </ImageBackground>
   );
 }
@@ -143,10 +152,10 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   logo: {
-    width: 240,
-    height: 240,
-    marginBottom: -60,
-    marginTop: -40,
+    width: 220,
+    height: 220,
+    marginBottom: -55,
+    marginTop: -20,
   },
   logo_wordmark: {
     fontSize: 24,
@@ -201,5 +210,12 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     marginLeft: 10,
     marginTop: 2,
+  },
+  content: {
+    flexGrow: 1,
+    justifyContent: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 48,
+    gap: 32,
   },
 });
