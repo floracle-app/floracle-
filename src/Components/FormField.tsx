@@ -182,7 +182,7 @@ function SelectField({
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignSelf: "stretch", gap: 8 },
+  wrap: { alignSelf: "stretch", gap: 8, marginBottom: 20 },
   label: { fontFamily: "IBMPlexSans_500Medium", fontSize: 14, color: P.label },
   input: {
     height: 52,
