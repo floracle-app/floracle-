@@ -121,7 +121,7 @@ export default function Index() {
             <Text
               style={{ color: "#D9A94A", fontWeight: "600" }}
               onPress={() => {
-                router.push("/create_account");
+                router.replace("/setup/zone");
               }}
             >
               Create an account.
