@@ -10,10 +10,22 @@ type Footer = {
   loading?: boolean;
 };
 
+export type Plant = {
+  id: number;
+  species: string; // "Chlorophytum comosum"
+  common_name: string; // "Spider plant"
+  min_soil_moist: number;
+  max_soil_moist: number;
+  min_temp: number;
+  max_temp: number;
+  min_light_lux: number;
+  max_light_lux: number;
+};
+
 type Data = {
   zoneName?: string;
   vesselName?: string;
-  plant?: string;
+  plant?: Plant;
 };
 
 type WizardValue = {

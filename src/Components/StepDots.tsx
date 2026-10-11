@@ -1,29 +1,43 @@
 import { useEffect, useRef } from "react";
-import { Animated, View } from "react-native";
+import { Animated, View, useColorScheme } from "react-native";
 
 const ACTIVE = "#D9A94A";
 const IDLE = "#3A3F44";
 
-function Dot({ active }: { active: boolean }) {
-  const v = useRef(new Animated.Value(active ? 1 : 0)).current;
+function Dot({
+  state,
+  colors,
+}: {
+  state: "done" | "current" | "todo";
+  colors: { on: string; off: string };
+}) {
+  const w = useRef(new Animated.Value(state === "current" ? 1 : 0)).current;
+  const c = useRef(new Animated.Value(state === "todo" ? 0 : 1)).current;
 
   useEffect(() => {
-    Animated.timing(v, {
-      toValue: active ? 1 : 0,
-      duration: 250,
-      useNativeDriver: false,
-    }).start();
-  }, [active]);
+    Animated.parallel([
+      Animated.timing(w, {
+        toValue: state === "current" ? 1 : 0,
+        duration: 250,
+        useNativeDriver: false,
+      }),
+      Animated.timing(c, {
+        toValue: state === "todo" ? 0 : 1,
+        duration: 250,
+        useNativeDriver: false,
+      }),
+    ]).start();
+  }, [state]);
 
   return (
     <Animated.View
       style={{
         height: 8,
         borderRadius: 4,
-        width: v.interpolate({ inputRange: [0, 1], outputRange: [8, 24] }),
-        backgroundColor: v.interpolate({
+        width: w.interpolate({ inputRange: [0, 1], outputRange: [8, 24] }),
+        backgroundColor: c.interpolate({
           inputRange: [0, 1],
-          outputRange: [IDLE, ACTIVE],
+          outputRange: [colors.off, colors.on],
         }),
       }}
     />
@@ -31,6 +45,10 @@ function Dot({ active }: { active: boolean }) {
 }
 
 export function StepDots({ index, total }: { index: number; total: number }) {
+  const dark = useColorScheme() === "dark";
+  const colors = dark
+    ? { on: "#FFB224", off: "#3A3F44" }
+    : { on: "#F5A623", off: "#C9CFD5" };
   return (
     <View
       accessibilityRole="progressbar"
@@ -38,7 +56,11 @@ export function StepDots({ index, total }: { index: number; total: number }) {
       style={{ flexDirection: "row", justifyContent: "center", gap: 8 }}
     >
       {Array.from({ length: total }, (_, i) => (
-        <Dot key={i} active={i === index} />
+        <Dot
+          key={i}
+          colors={colors}
+          state={i < index ? "done" : i === index ? "current" : "todo"}
+        />
       ))}
     </View>
   );
