@@ -116,9 +116,6 @@ export default function CreateAccount() {
               autoComplete="postal-code"
               textContentType="postalCode"
             />
-            <Text style={styles.helper}>
-              Sets the local climate Floracle uses for watering forecasts.
-            </Text>
           </View>
         </View>
 
@@ -169,7 +166,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  logo: { width: 88, height: 88 },
+  logo: { width: 140, height: 88 },
   title: {
     fontFamily: "IBMPlexSans_500Medium",
     fontSize: 28,
