@@ -6,6 +6,7 @@ import {
 import { router } from "expo-router";
 import { useState } from "react";
 import {
+  ActivityIndicator,
   Image,
   ImageBackground,
   KeyboardAvoidingView,
@@ -17,6 +18,9 @@ import {
   useColorScheme,
   View,
 } from "react-native";
+import { API_URL } from "../config";
+import { saveUserId } from "../session";
+import type { LoginRequest, User } from "../types/api";
 
 export default function Index() {
   const [logoFont] = useFonts({
@@ -26,6 +30,37 @@ export default function Index() {
   const [password, setPassword] = useState("");
   const [emailFocused, setEmailFocused] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const canSubmit = email.includes("@") && password.length > 0 && !loading;
+
+  const signIn = async () => {
+    setError("");
+    setLoading(true);
+    try {
+      const body: LoginRequest = {
+        email: email.trim().toLowerCase(),
+        password,
+      };
+      const res = await fetch(`${API_URL}/users/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        setError("Wrong email or password.");
+        return;
+      }
+      const user: User = await res.json();
+      await saveUserId(user.id);
+      router.replace("./demo_page"); // later: no zones -> zone setup, else dashboard
+    } catch {
+      setError("Can't reach the server. Is the backend running?");
+    } finally {
+      setLoading(false);
+    }
+  };
   const dark = useColorScheme() === "dark";
 
   if (!logoFont) {
@@ -81,6 +116,9 @@ export default function Index() {
             placeholder="Email"
             placeholderTextColor={dark ? "#9796BF" : "#6F6C90"}
             selectionColor={dark ? "#D9A94A" : "#6F6C90"}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
           ></TextInput>
           <Text style={styles.label}>Password:</Text>
           <TextInput
@@ -94,20 +132,32 @@ export default function Index() {
             placeholderTextColor={dark ? "#9796BF" : "#6F6C90"}
             selectionColor={dark ? "#D9A94A" : "#6F6C90"}
           ></TextInput>
+          {error ? (
+            <Text
+              style={{
+                color: "#E5877F",
+                fontSize: 14,
+                marginTop: 16,
+                textAlign: "center",
+              }}
+            >
+              {error}
+            </Text>
+          ) : null}
           <Pressable
             style={({ pressed }) => [
               styles.createAccountPressable,
+              !canSubmit && { opacity: 0.4 },
               pressed && styles.createAccountPressablePressed,
             ]}
-            onPress={() => {
-              if (email === "test" && password === "123") {
-                router.push("./demo_page");
-              } else {
-                alert("Invalid email or password");
-              }
-            }}
+            onPress={signIn}
+            disabled={!canSubmit}
           >
-            <Text style={styles.createAccountText}>Sign in</Text>
+            {loading ? (
+              <ActivityIndicator color="black" />
+            ) : (
+              <Text style={styles.createAccountText}>Sign in</Text>
+            )}
           </Pressable>
           <Text
             style={{

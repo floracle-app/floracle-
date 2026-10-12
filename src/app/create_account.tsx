@@ -7,10 +7,12 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  View,
+  View
 } from "react-native";
 import BackButton from "../Components/BackButton";
 import FormField from "../Components/FormField";
+import { API_URL } from "../config";
+import type { SignupRequest, User } from "../types/api";
 
 export default function CreateAccount() {
   const [firstName, setFirstName] = useState("");
@@ -18,18 +20,47 @@ export default function CreateAccount() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [zipCode, setZipCode] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const canSubmit =
     firstName.trim() &&
     lastName.trim() &&
     email.includes("@") &&
     password.length >= 8 &&
-    /^\d{5}$/.test(zipCode);
+    /^\d{5}$/.test(zipCode) &&
+    !loading;
 
-  const createAccount = () => {
-    // TODO: call your sign-up endpoint with:
-    // { firstName: firstName.trim(), lastName: lastName.trim(), email, password, zipCode }
-    router.replace("/demo_page");
+  const createAccount = async () => {
+    setError("");
+    setLoading(true);
+    try {
+      const body: SignupRequest = {
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email: email.trim().toLowerCase(),
+        password,
+        zipcode: zipCode, // lowercase "zipcode" - the backend expects this exact name
+      };
+      const res = await fetch(`${API_URL}/users/create`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        setError(
+          "Couldn't create your account. Check your zip code, or try a different email.",
+        );
+        return;
+      }
+      const user: User = await res.json();
+      console.log("Created user", user.id);
+      router.replace("/demo_page");
+    } catch {
+      setError("Can't reach the server. Is the backend running?");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
