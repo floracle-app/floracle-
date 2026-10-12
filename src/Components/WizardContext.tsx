@@ -26,6 +26,7 @@ type Data = {
   zoneName?: string;
   vesselName?: string;
   plant?: Plant;
+  vesselSize?: "small" | "medium" | "large";
 };
 
 type WizardValue = {

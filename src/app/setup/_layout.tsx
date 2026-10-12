@@ -3,10 +3,10 @@ import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StepDots } from "../../Components/StepDots";
 import {
-    STEPS,
-    Step,
-    WizardProvider,
-    useWizard,
+  STEPS,
+  Step,
+  WizardProvider,
+  useWizard,
 } from "../../Components/WizardContext";
 
 function Footer() {
@@ -15,6 +15,7 @@ function Footer() {
   const index = Math.max(0, STEPS.indexOf(step));
   const { bottom } = useSafeAreaInsets();
   const off = !footer || footer.disabled || footer.loading;
+  const grey = !footer || footer.disabled;
 
   return (
     <View
@@ -36,8 +37,11 @@ function Footer() {
           borderRadius: 12,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: pressed ? "#BF9139" : "#D9A94A",
-          opacity: footer?.disabled ? 0.4 : 1,
+          backgroundColor: footer?.disabled
+            ? "#2B2F33"
+            : pressed
+              ? "#BF9139"
+              : "#D9A94A",
         })}
       >
         {footer?.loading ? (
@@ -47,7 +51,7 @@ function Footer() {
             style={{
               fontFamily: "IBMPlexSans_600SemiBold",
               fontSize: 17,
-              color: "#15171A",
+              color: grey ? "#6E7378" : "#15171A",
             }}
           >
             {footer?.label}
