@@ -1,7 +1,7 @@
 import { Image, ImageSourcePropType, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from "react-native-svg";
-import { BackButton } from "./BackButton";
+import BackButton from "./BackButton";
 
 export function StepNav() {
   const { top } = useSafeAreaInsets();

@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { Pressable } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
-export function BackButton({ dark = true }) {
+export default function BackButton({ dark = true }) {
   const ink = dark ? "#eeede8" : "#1e2633";
   const pressedBg = dark ? "#ffffff1a" : "#dde2e7";
   const router = useRouter();
