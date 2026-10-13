@@ -2,7 +2,6 @@ import {
   BitcountGridDouble_500Medium,
   useFonts,
 } from "@expo-google-fonts/bitcount-grid-double";
-
 import { router } from "expo-router";
 import { useState } from "react";
 import {
@@ -18,6 +17,7 @@ import {
   useColorScheme,
   View,
 } from "react-native";
+import { SuccessBanner } from "../Components/SuccessBanner";
 import { API_URL } from "../config";
 import type { LoginRequest, User } from "../types/api";
 
@@ -25,12 +25,14 @@ export default function Index() {
   const [logoFont] = useFonts({
     BitcountGridDouble_500Medium,
   });
+  const [welcome, setWelcome] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [emailFocused, setEmailFocused] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [created, setCreated] = useState(false);
 
   const canSubmit = email.includes("@") && password.length > 0 && !loading;
 
@@ -52,8 +54,7 @@ export default function Index() {
         return;
       }
       const user: User = await res.json();
-      console.log("Logged in", user.id); // TODO: save user.id later
-      router.replace("./demo_page");
+      setCreated(true);
     } catch (e) {
       setError(`Error: ${String(e)}`);
     } finally {
@@ -71,6 +72,12 @@ export default function Index() {
       style={styles.container}
       resizeMode="cover"
     >
+      <SuccessBanner
+        visible={created}
+        title="Account created"
+        subtitle="Let's set up your first zone."
+        onDone={() => router.replace("/setup/zone")}
+      />
       <KeyboardAvoidingView>
         <ScrollView keyboardShouldPersistTaps="handled">
           <View style={{ flexDirection: "column", alignItems: "center" }}>
