@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
+    Image,
     Pressable,
     ScrollView,
     StyleSheet,
@@ -11,100 +12,54 @@ import {
 } from "react-native";
 import { C } from "../../Components/StepHero";
 import { StepArt, StepNav } from "../../Components/StepTop";
-import { useWizard, useWizardFooter } from "../../Components/WizardContext";
+import {
+    Plant,
+    useWizard,
+    useWizardFooter,
+} from "../../Components/WizardContext";
+import plantsData from "../../data/plants.json";
 
-export type Plant = {
-  id: number;
-  common_name: string;
-  species: string;
-  min_soil_moist: number;
-  max_soil_moist: number;
-  min_temp: number;
-  max_temp: number;
-  min_light_lux: number;
-  max_light_lux: number;
-};
+export type { Plant } from "../../Components/WizardContext";
 
-// Remove when GET /plants?q= exists
-const MOCK: Plant[] = [
-  {
-    id: 1,
-    common_name: "Monstera",
-    species: "Monstera deliciosa",
-    min_soil_moist: 15,
-    max_soil_moist: 60,
-    min_temp: 12,
-    max_temp: 32,
-    min_light_lux: 2500,
-    max_light_lux: 30000,
-  },
-  {
-    id: 2,
-    common_name: "Spider plant",
-    species: "Chlorophytum comosum",
-    min_soil_moist: 15,
-    max_soil_moist: 60,
-    min_temp: 8,
-    max_temp: 32,
-    min_light_lux: 1500,
-    max_light_lux: 25000,
-  },
-  {
-    id: 3,
-    common_name: "Golden pothos",
-    species: "Epipremnum aureum",
-    min_soil_moist: 15,
-    max_soil_moist: 60,
-    min_temp: 10,
-    max_temp: 32,
-    min_light_lux: 800,
-    max_light_lux: 20000,
-  },
-  {
-    id: 4,
-    common_name: "Boston fern",
-    species: "Nephrolepis exaltata",
-    min_soil_moist: 30,
-    max_soil_moist: 70,
-    min_temp: 12,
-    max_temp: 30,
-    min_light_lux: 1000,
-    max_light_lux: 12000,
-  },
-];
+// 200 plants bundled with the app (built by scripts/seed-plants.mjs).
+// Swap this for GET /api/plants/search?q= once the backend has the catalog.
+const PLANTS = (plantsData as Plant[]).filter((p) => !!p.photo_url);
 
-async function searchPlants(q: string): Promise<Plant[]> {
-  const t = q.toLowerCase();
-  return MOCK.filter(
-    (p) =>
-      p.common_name.toLowerCase().includes(t) ||
-      p.species.toLowerCase().includes(t),
-  );
+const startsAnyWord = (text: string, t: string) =>
+  text.split(/[\s-]+/).some((w) => w.startsWith(t));
+
+// 0 = common name starts with it ("mon" -> Monstera)
+// 1 = a word in the common name starts with it ("mon" -> Chinese money plant)
+// 2 = a word in the botanical name starts with it
+// 3 = it appears somewhere inside either name (last resort)
+function score(p: Plant, t: string): number {
+  const common = p.common_name.toLowerCase();
+  const species = p.species.toLowerCase();
+  if (common.startsWith(t)) return 0;
+  if (startsAnyWord(common, t)) return 1;
+  if (startsAnyWord(species, t)) return 2;
+  if (common.includes(t) || species.includes(t)) return 3;
+  return -1;
+}
+
+function searchPlants(q: string): Plant[] {
+  const t = q.trim().toLowerCase();
+  if (t.length < 2) return [];
+  return PLANTS.map((p) => ({ p, s: score(p, t) }))
+    .filter((x) => x.s >= 0)
+    .sort((a, b) => a.s - b.s) // stable: keeps list order within a tier
+    .slice(0, 8)
+    .map((x) => x.p);
 }
 
 export default function SearchStep() {
   const { data, setData } = useWizard();
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
-  const [results, setResults] = useState<Plant[]>([]);
   const [picked, setPicked] = useState<Plant | null>(data.plant ?? null);
 
-  useEffect(() => {
-    const q = query.trim();
-    if (q.length < 2) {
-      setResults([]);
-      return;
-    }
-    let live = true;
-    const t = setTimeout(async () => {
-      const r = await searchPlants(q);
-      if (live) setResults(r);
-    }, 250);
-    return () => {
-      live = false;
-      clearTimeout(t);
-    };
-  }, [query]);
+  // Runs on every keystroke. Filtering 200 items takes well under a millisecond.
+  const results = useMemo(() => searchPlants(query), [query]);
 
   const next = useCallback(() => {
     if (!picked) return;
@@ -170,12 +125,24 @@ export default function SearchStep() {
                     onPress={() => setPicked(p)}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: on }}
+                    accessibilityLabel={`${p.common_name}, ${p.species}`}
                     style={({ pressed }) => [
                       s.row,
                       i > 0 && s.divider,
                       (on || pressed) && { backgroundColor: "#25292D" },
                     ]}
                   >
+                    {p.photo_url ? (
+                      <Image
+                        source={{ uri: p.photo_url }}
+                        style={s.thumb}
+                        accessibilityIgnoresInvertColors
+                      />
+                    ) : (
+                      <View style={[s.thumb, s.thumbEmpty]}>
+                        <Ionicons name="leaf" size={22} color={C.sub} />
+                      </View>
+                    )}
                     <View style={{ flex: 1 }}>
                       <Text style={s.common}>{p.common_name}</Text>
                       <Text style={s.latin}>{p.species}</Text>
@@ -253,7 +220,7 @@ const s = StyleSheet.create({
     overflow: "hidden",
   },
   row: {
-    minHeight: 60,
+    minHeight: 68,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
@@ -263,6 +230,14 @@ const s = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: C.border,
   },
+  thumb: {
+    width: 48,
+    height: 48,
+    borderRadius: 10,
+    marginRight: 12,
+    backgroundColor: C.raised,
+  },
+  thumbEmpty: { alignItems: "center", justifyContent: "center" },
   common: { fontFamily: "IBMPlexSans_500Medium", fontSize: 17, color: C.ink },
   latin: {
     fontFamily: "IBMPlexSans_400Regular",

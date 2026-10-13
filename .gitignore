@@ -46,3 +46,6 @@ yarn-error.*
 # ai tooling
 .vscode/
 .claude/
+
+#scripts
+/scripts/.plants-cache.json

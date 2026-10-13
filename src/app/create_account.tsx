@@ -7,14 +7,16 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  View
+  View,
 } from "react-native";
 import BackButton from "../Components/BackButton";
 import FormField from "../Components/FormField";
+import { WelcomeOverlay } from "../Components/WelcomeOverlay";
 import { API_URL } from "../config";
 import type { SignupRequest, User } from "../types/api";
 
 export default function CreateAccount() {
+  const [created, setCreated] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -55,7 +57,7 @@ export default function CreateAccount() {
       }
       const user: User = await res.json();
       console.log("Created user", user.id);
-      router.replace("/demo_page");
+      setCreated(true);
     } catch {
       setError("Can't reach the server. Is the backend running?");
     } finally {
@@ -69,6 +71,13 @@ export default function CreateAccount() {
       style={styles.bg}
       resizeMode="cover"
     >
+      <WelcomeOverlay
+        visible={created}
+        title="Welcome to Floracle"
+        subtitle="Let's set up your first zone."
+        hold={1200}
+        onDone={() => router.replace("/setup/zone")}
+      />
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -173,7 +182,7 @@ export default function CreateAccount() {
 
           <View style={styles.signInRow}>
             <Text style={styles.legal}>Already have an account? </Text>
-            <Pressable onPress={() => router.push("./index")} hitSlop={8}>
+            <Pressable onPress={() => router.push("/")} hitSlop={8}>
               <Text style={styles.signIn}>Sign in</Text>
             </Pressable>
           </View>

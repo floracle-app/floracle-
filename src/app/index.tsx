@@ -17,7 +17,7 @@ import {
   useColorScheme,
   View,
 } from "react-native";
-import { SuccessBanner } from "../Components/SuccessBanner";
+import { WelcomeOverlay } from "../Components/WelcomeOverlay";
 import { API_URL } from "../config";
 import type { LoginRequest, User } from "../types/api";
 
@@ -32,7 +32,6 @@ export default function Index() {
   const [passwordFocused, setPasswordFocused] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [created, setCreated] = useState(false);
 
   const canSubmit = email.includes("@") && password.length > 0 && !loading;
 
@@ -54,7 +53,7 @@ export default function Index() {
         return;
       }
       const user: User = await res.json();
-      setCreated(true);
+      setWelcome(user.firstName ?? "");
     } catch (e) {
       setError(`Error: ${String(e)}`);
     } finally {
@@ -72,12 +71,6 @@ export default function Index() {
       style={styles.container}
       resizeMode="cover"
     >
-      <SuccessBanner
-        visible={created}
-        title="Account created"
-        subtitle="Let's set up your first zone."
-        onDone={() => router.replace("/setup/zone")}
-      />
       <KeyboardAvoidingView>
         <ScrollView keyboardShouldPersistTaps="handled">
           <View style={{ flexDirection: "column", alignItems: "center" }}>
@@ -157,7 +150,7 @@ export default function Index() {
               pressed && styles.createAccountPressablePressed,
             ]}
             onPress={signIn}
-            disabled={!canSubmit}
+            disabled={!canSubmit || welcome !== null}
           >
             {loading ? (
               <ActivityIndicator color="black" />
@@ -195,6 +188,13 @@ export default function Index() {
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>
+      <WelcomeOverlay
+        visible={welcome !== null}
+        variant="signin"
+        title={`Welcome back, ${welcome ?? ""}`}
+        subtitle="Signed in"
+        onDone={() => router.replace("./demo_page")}
+      />
     </ImageBackground>
   );
 }

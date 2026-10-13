@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { createContext, useCallback, useContext, useState } from "react";
 
 export const STEPS = ["zone", "vessel", "search", "confirm"] as const;
 export type Step = (typeof STEPS)[number];
@@ -14,6 +15,9 @@ export type Plant = {
   id: number;
   species: string; // "Chlorophytum comosum"
   common_name: string; // "Spider plant"
+  category: string; // "hardy", "succulent", ... (from scripts/seed-plants.mjs)
+  photo_url: string | null; // thumbnail shown in the search list
+  photo_credit: string | null; // attribution text for CC BY photos
   min_soil_moist: number;
   max_soil_moist: number;
   min_temp: number;
@@ -23,6 +27,7 @@ export type Plant = {
 };
 
 type Data = {
+  userId?: string;
   zoneName?: string;
   vesselName?: string;
   plant?: Plant;
@@ -66,9 +71,13 @@ export function useWizard() {
 }
 
 // Each step page calls this to set the button under the dots
+// useFocusEffect (not useEffect) so the button is re-applied every time this
+// screen comes back into view, e.g. after pressing Back.
 export function useWizardFooter(f: Footer) {
   const { setFooter } = useWizard();
-  useEffect(() => {
-    setFooter(f);
-  }, [f.label, f.disabled, f.loading, f.onPress]);
+  useFocusEffect(
+    useCallback(() => {
+      setFooter(f);
+    }, [f.label, f.disabled, f.loading, f.onPress]),
+  );
 }
