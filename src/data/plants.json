@@ -1,6 +1,6 @@
 [
   {
-    "id": 1,
+    "id": "68c2436c-e4af-5532-9bea-bd5136ac9daa",
     "common_name": "Monstera",
     "species": "Monstera deliciosa",
     "category": "tropical",
@@ -14,7 +14,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 2,
+    "id": "6efe8ccd-1abb-55c5-ad7e-23d3969a15db",
     "common_name": "Swiss cheese vine",
     "species": "Monstera adansonii",
     "category": "vine",
@@ -28,7 +28,7 @@
     "max_light_lux": 20000
   },
   {
-    "id": 3,
+    "id": "2aae8f71-1637-551c-8efd-362b732188e9",
     "common_name": "Golden pothos",
     "species": "Epipremnum aureum",
     "category": "vine",
@@ -42,7 +42,7 @@
     "max_light_lux": 20000
   },
   {
-    "id": 4,
+    "id": "d5787210-c8f5-5659-9d9d-f2d661f096bc",
     "common_name": "Heartleaf philodendron",
     "species": "Philodendron hederaceum",
     "category": "vine",
@@ -56,7 +56,7 @@
     "max_light_lux": 20000
   },
   {
-    "id": 5,
+    "id": "bd5446ff-b571-5e1c-bcbd-4b76032801d4",
     "common_name": "Philodendron gloriosum",
     "species": "Philodendron gloriosum",
     "category": "tropical",
@@ -70,7 +70,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 6,
+    "id": "2301773d-ee98-5f39-8254-d3794c9ebb97",
     "common_name": "Split-leaf philodendron",
     "species": "Thaumatophyllum bipinnatifidum",
     "category": "tropical",
@@ -84,7 +84,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 7,
+    "id": "73fdf518-29e0-582e-bd87-885dec93dc36",
     "common_name": "Peace lily",
     "species": "Spathiphyllum wallisii",
     "category": "tropical",
@@ -98,7 +98,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 8,
+    "id": "ac1a08e6-82df-5642-bc7f-b9cf1148b3f3",
     "common_name": "Chinese evergreen",
     "species": "Aglaonema commutatum",
     "category": "tropical",
@@ -112,7 +112,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 9,
+    "id": "57f2ef74-a812-5a9e-a9fc-8d0ced33a44b",
     "common_name": "Dumb cane",
     "species": "Dieffenbachia seguine",
     "category": "tropical",
@@ -126,7 +126,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 10,
+    "id": "eefb4475-3c9f-594e-9369-c2d9506ba274",
     "common_name": "Arrowhead plant",
     "species": "Syngonium podophyllum",
     "category": "vine",
@@ -140,7 +140,7 @@
     "max_light_lux": 20000
   },
   {
-    "id": 11,
+    "id": "c85efe6d-a3e1-5b77-ad9f-3e5b5d033b49",
     "common_name": "Anthurium",
     "species": "Anthurium andraeanum",
     "category": "flowering",
@@ -154,7 +154,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 12,
+    "id": "7aa55ad5-0749-59a5-94c9-734bc4b54b6d",
     "common_name": "Elephant ear",
     "species": "Alocasia macrorrhizos",
     "category": "tropical",
@@ -168,7 +168,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 13,
+    "id": "487c375e-b522-512e-99cc-0746b4ea3daf",
     "common_name": "Alocasia Amazonica",
     "species": "Alocasia lowii",
     "category": "tropical",
@@ -182,7 +182,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 14,
+    "id": "3bbfe708-6d82-5102-a011-0e1470db35f6",
     "common_name": "Taro",
     "species": "Colocasia esculenta",
     "category": "tropical",
@@ -196,7 +196,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 15,
+    "id": "3fb78ce1-202c-5f70-805f-98e073a19abc",
     "common_name": "Caladium",
     "species": "Caladium bicolor",
     "category": "tropical",
@@ -210,7 +210,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 16,
+    "id": "eb15dc14-3463-5ec2-8ea5-5105e6657c2b",
     "common_name": "ZZ plant",
     "species": "Zamioculcas zamiifolia",
     "category": "hardy",
@@ -224,7 +224,7 @@
     "max_light_lux": 15000
   },
   {
-    "id": 17,
+    "id": "81fed4d0-a5fa-58b3-987e-f239ec86bb11",
     "common_name": "Snake plant",
     "species": "Dracaena trifasciata",
     "category": "hardy",
@@ -238,7 +238,7 @@
     "max_light_lux": 15000
   },
   {
-    "id": 18,
+    "id": "51cd182b-a476-56dd-917a-7837c45aa2fb",
     "common_name": "Cast iron plant",
     "species": "Aspidistra elatior",
     "category": "hardy",
@@ -252,7 +252,7 @@
     "max_light_lux": 15000
   },
   {
-    "id": 19,
+    "id": "eaa56c8a-c995-55d2-9aa9-f6534ec1487a",
     "common_name": "Spider plant",
     "species": "Chlorophytum comosum",
     "category": "hardy",
@@ -266,7 +266,7 @@
     "max_light_lux": 15000
   },
   {
-    "id": 20,
+    "id": "5100f026-14a4-551e-bd0c-747d5c29944d",
     "common_name": "Prayer plant",
     "species": "Maranta leuconeura",
     "category": "tropical",
@@ -280,7 +280,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 21,
+    "id": "91615850-6ba4-503e-8755-91148e3c8543",
     "common_name": "Calathea orbifolia",
     "species": "Goeppertia orbifolia",
     "category": "tropical",
@@ -294,7 +294,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 22,
+    "id": "922c0a58-4b3b-539d-b107-3d0a54021495",
     "common_name": "Rattlesnake plant",
     "species": "Goeppertia insignis",
     "category": "tropical",
@@ -308,7 +308,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 23,
+    "id": "7e14e7d5-1257-5598-9c4f-c5343de006f2",
     "common_name": "Zebra plant (Calathea)",
     "species": "Goeppertia zebrina",
     "category": "tropical",
@@ -322,7 +322,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 24,
+    "id": "ac686e94-d180-57dc-b32b-117c6125718b",
     "common_name": "Stromanthe",
     "species": "Stromanthe sanguinea",
     "category": "tropical",
@@ -336,7 +336,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 25,
+    "id": "740c3bbe-8be4-51ff-8c9b-daa435705d42",
     "common_name": "Never never plant",
     "species": "Ctenanthe setosa",
     "category": "tropical",
@@ -350,7 +350,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 26,
+    "id": "6b5ef9ca-5906-53da-ae86-851648bcf79b",
     "common_name": "Nerve plant",
     "species": "Fittonia albivenis",
     "category": "tropical",
@@ -364,7 +364,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 27,
+    "id": "ebf38c3f-824a-5e9e-ac44-fad842cf1a5d",
     "common_name": "Polka dot plant",
     "species": "Hypoestes phyllostachya",
     "category": "tropical",
@@ -378,7 +378,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 28,
+    "id": "cf864f46-9852-51fe-8c5d-7b53c04a9179",
     "common_name": "Coleus",
     "species": "Coleus scutellarioides",
     "category": "tropical",
@@ -392,7 +392,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 29,
+    "id": "49c29fe5-658d-5dbe-9dc4-5f316a4dc24a",
     "common_name": "Chinese money plant",
     "species": "Pilea peperomioides",
     "category": "tropical",
@@ -406,7 +406,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 30,
+    "id": "a661e195-c78b-5eb9-8116-83340ff33515",
     "common_name": "Watermelon peperomia",
     "species": "Peperomia argyreia",
     "category": "tropical",
@@ -420,7 +420,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 31,
+    "id": "b9374bfc-6f1f-52c4-88b1-67249f81b2d3",
     "common_name": "Baby rubber plant",
     "species": "Peperomia obtusifolia",
     "category": "tropical",
@@ -434,7 +434,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 32,
+    "id": "c4de5ee2-c2b7-5532-ae61-ff2a2d4383a9",
     "common_name": "Radiator plant",
     "species": "Peperomia caperata",
     "category": "tropical",
@@ -448,7 +448,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 33,
+    "id": "52247235-6dc4-5709-99b6-bf0bf13b646d",
     "common_name": "Sensitive plant",
     "species": "Mimosa pudica",
     "category": "tropical",
@@ -462,7 +462,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 34,
+    "id": "96304eb9-468c-52b7-bdbc-4272e9ad436d",
     "common_name": "Purple shamrock",
     "species": "Oxalis triangularis",
     "category": "tropical",
@@ -476,7 +476,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 35,
+    "id": "2955afaa-ab81-54d8-a2fe-420119760af6",
     "common_name": "Strawberry begonia",
     "species": "Saxifraga stolonifera",
     "category": "tropical",
@@ -490,7 +490,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 36,
+    "id": "a6eb9131-4db1-55ef-a203-f0bec3f30a3a",
     "common_name": "Baby's tears",
     "species": "Soleirolia soleirolii",
     "category": "tropical",
@@ -504,7 +504,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 37,
+    "id": "2fd9cf8b-04d5-51c8-96b1-6dad75def40d",
     "common_name": "Spike moss",
     "species": "Selaginella kraussiana",
     "category": "fern",
@@ -518,7 +518,7 @@
     "max_light_lux": 12000
   },
   {
-    "id": 38,
+    "id": "6a312c40-1af9-5d6b-9fa0-348730810ddf",
     "common_name": "Moses-in-the-cradle",
     "species": "Tradescantia spathacea",
     "category": "tropical",
@@ -532,7 +532,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 39,
+    "id": "06000407-56e9-5f90-bb38-f4db33e62bb6",
     "common_name": "Ti plant",
     "species": "Cordyline fruticosa",
     "category": "tropical",
@@ -546,7 +546,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 40,
+    "id": "051a6b2a-49ee-59d6-8077-e4b6df090534",
     "common_name": "Bird of paradise",
     "species": "Strelitzia reginae",
     "category": "tropical",
@@ -560,7 +560,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 41,
+    "id": "2635c733-e1e5-5a78-be33-cf1a06e87e01",
     "common_name": "White bird of paradise",
     "species": "Strelitzia nicolai",
     "category": "tropical",
@@ -574,7 +574,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 42,
+    "id": "e0b3f6e7-4e6c-5cdd-a103-65f8dccf8a0c",
     "common_name": "Dwarf banana",
     "species": "Musa acuminata",
     "category": "tropical",
@@ -588,7 +588,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 43,
+    "id": "1ba93891-f2af-595e-9b4a-cfc8aba6f611",
     "common_name": "Pineapple",
     "species": "Ananas comosus",
     "category": "tropical",
@@ -602,7 +602,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 44,
+    "id": "1f114bac-cb1d-52b3-943e-89e32cf81808",
     "common_name": "Guzmania",
     "species": "Guzmania lingulata",
     "category": "tropical",
@@ -616,7 +616,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 45,
+    "id": "174e4e02-1bb4-54b1-958a-6e2fa1516af3",
     "common_name": "Urn plant",
     "species": "Aechmea fasciata",
     "category": "tropical",
@@ -630,7 +630,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 46,
+    "id": "e8cc0fa9-1ebd-5752-b1ec-27a68273842e",
     "common_name": "Air plant",
     "species": "Tillandsia ionantha",
     "category": "tropical",
@@ -644,7 +644,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 47,
+    "id": "92920c7c-ddad-59e0-a032-8cf1c4cfe05c",
     "common_name": "Boston fern",
     "species": "Nephrolepis exaltata",
     "category": "fern",
@@ -658,7 +658,7 @@
     "max_light_lux": 12000
   },
   {
-    "id": 48,
+    "id": "12f295d1-87f2-5f64-af28-cbc4df621133",
     "common_name": "Kimberly queen fern",
     "species": "Nephrolepis obliterata",
     "category": "fern",
@@ -672,7 +672,7 @@
     "max_light_lux": 12000
   },
   {
-    "id": 49,
+    "id": "70e8e23b-4749-5af4-8116-a9ea00284419",
     "common_name": "Bird's nest fern",
     "species": "Asplenium nidus",
     "category": "fern",
@@ -686,7 +686,7 @@
     "max_light_lux": 12000
   },
   {
-    "id": 50,
+    "id": "9458a486-b0f9-5373-8636-88240b3e43d3",
     "common_name": "Maidenhair fern",
     "species": "Adiantum raddianum",
     "category": "fern",
@@ -700,7 +700,7 @@
     "max_light_lux": 12000
   },
   {
-    "id": 51,
+    "id": "7236fe1c-df85-53d1-9176-e4fe2203340f",
     "common_name": "Staghorn fern",
     "species": "Platycerium bifurcatum",
     "category": "fern",
@@ -714,7 +714,7 @@
     "max_light_lux": 12000
   },
   {
-    "id": 52,
+    "id": "bf5e2582-35cd-5d3d-8480-92884e6b5ac5",
     "common_name": "Button fern",
     "species": "Pellaea rotundifolia",
     "category": "fern",
@@ -728,7 +728,7 @@
     "max_light_lux": 12000
   },
   {
-    "id": 53,
+    "id": "60a6236a-b449-5ffa-ab65-af35b5933379",
     "common_name": "Rabbit's foot fern",
     "species": "Davallia fejeensis",
     "category": "fern",
@@ -742,7 +742,7 @@
     "max_light_lux": 12000
   },
   {
-    "id": 54,
+    "id": "e5c8713e-8cf9-5877-8c1f-61f588ca6c08",
     "common_name": "Ribbon fern",
     "species": "Pteris cretica",
     "category": "fern",
@@ -756,7 +756,7 @@
     "max_light_lux": 12000
   },
   {
-    "id": 55,
+    "id": "a7212e14-3a00-5e3d-8a3c-1342015b52ca",
     "common_name": "Asparagus fern",
     "species": "Asparagus setaceus",
     "category": "fern",
@@ -770,7 +770,7 @@
     "max_light_lux": 12000
   },
   {
-    "id": 56,
+    "id": "f5f0e294-b80c-59d1-912e-67b8712fc8fd",
     "common_name": "Foxtail fern",
     "species": "Asparagus densiflorus",
     "category": "fern",
@@ -784,7 +784,7 @@
     "max_light_lux": 12000
   },
   {
-    "id": 57,
+    "id": "295792dc-af1d-599d-9046-ceb1db2741d3",
     "common_name": "English ivy",
     "species": "Hedera helix",
     "category": "vine",
@@ -798,7 +798,7 @@
     "max_light_lux": 20000
   },
   {
-    "id": 58,
+    "id": "a2ea85a2-7802-5572-91a8-c35b83833838",
     "common_name": "Wandering jew",
     "species": "Tradescantia zebrina",
     "category": "vine",
@@ -812,7 +812,7 @@
     "max_light_lux": 20000
   },
   {
-    "id": 59,
+    "id": "d9671f11-b438-56c9-87ca-b388aa8364c6",
     "common_name": "Purple heart",
     "species": "Tradescantia pallida",
     "category": "vine",
@@ -826,7 +826,7 @@
     "max_light_lux": 20000
   },
   {
-    "id": 60,
+    "id": "f3f85065-a4d2-5e08-afb4-eeb7bd6f8652",
     "common_name": "Wax plant",
     "species": "Hoya carnosa",
     "category": "vine",
@@ -840,7 +840,7 @@
     "max_light_lux": 20000
   },
   {
-    "id": 61,
+    "id": "ae1d7bc7-b207-5dd6-b067-cb4b38ae4789",
     "common_name": "Sweetheart hoya",
     "species": "Hoya kerrii",
     "category": "vine",
@@ -854,7 +854,7 @@
     "max_light_lux": 20000
   },
   {
-    "id": 62,
+    "id": "38288943-b03c-5abe-a055-80b3bea071a2",
     "common_name": "Swedish ivy",
     "species": "Plectranthus verticillatus",
     "category": "vine",
@@ -868,7 +868,7 @@
     "max_light_lux": 20000
   },
   {
-    "id": 63,
+    "id": "56a90945-e4f5-50af-b867-1cabe8660029",
     "common_name": "Creeping fig",
     "species": "Ficus pumila",
     "category": "vine",
@@ -882,7 +882,7 @@
     "max_light_lux": 20000
   },
   {
-    "id": 64,
+    "id": "cf43fd3e-5253-5277-95c7-c9d3d7e44f84",
     "common_name": "Grape ivy",
     "species": "Cissus rhombifolia",
     "category": "vine",
@@ -896,7 +896,7 @@
     "max_light_lux": 20000
   },
   {
-    "id": 65,
+    "id": "cb7af65d-f7a9-5b3d-8cf5-af9d849b44e7",
     "common_name": "Kangaroo vine",
     "species": "Cissus antarctica",
     "category": "vine",
@@ -910,7 +910,7 @@
     "max_light_lux": 20000
   },
   {
-    "id": 66,
+    "id": "d2414fd0-d7a9-5117-ad5a-ba5bb314354e",
     "common_name": "String of hearts",
     "species": "Ceropegia woodii",
     "category": "succulent",
@@ -924,7 +924,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 67,
+    "id": "1fe70f74-441a-54b9-b8e2-aab0861e0362",
     "common_name": "Mistletoe cactus",
     "species": "Rhipsalis baccifera",
     "category": "vine",
@@ -938,7 +938,7 @@
     "max_light_lux": 20000
   },
   {
-    "id": 68,
+    "id": "3503352c-2601-5eb2-8fa9-c69a6b4d3a71",
     "common_name": "String of pearls",
     "species": "Curio rowleyanus",
     "category": "succulent",
@@ -952,7 +952,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 69,
+    "id": "eabd5b17-c6e4-5ace-b5bd-443f7bb865a3",
     "common_name": "String of bananas",
     "species": "Curio radicans",
     "category": "succulent",
@@ -966,7 +966,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 70,
+    "id": "00135d3a-55c1-5f01-9bda-0c92c3851530",
     "common_name": "Burro's tail",
     "species": "Sedum morganianum",
     "category": "succulent",
@@ -980,7 +980,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 71,
+    "id": "a0922a76-21b3-54cf-9760-e1a1ded6cda1",
     "common_name": "Jade plant",
     "species": "Crassula ovata",
     "category": "succulent",
@@ -994,7 +994,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 72,
+    "id": "1b039e69-0f9a-5bd0-9492-c667c781f67e",
     "common_name": "Aloe vera",
     "species": "Aloe vera",
     "category": "succulent",
@@ -1008,7 +1008,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 73,
+    "id": "5ceb1b80-3ef6-547e-b663-fd5f0bbf1375",
     "common_name": "Lace aloe",
     "species": "Aristaloe aristata",
     "category": "succulent",
@@ -1022,7 +1022,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 74,
+    "id": "6d2dffc6-027e-57c3-a8ab-6cbddf7256ed",
     "common_name": "Zebra haworthia",
     "species": "Haworthiopsis attenuata",
     "category": "succulent",
@@ -1036,7 +1036,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 75,
+    "id": "0b21b3e6-2920-5a66-8f52-cd41cdbc9828",
     "common_name": "Echeveria",
     "species": "Echeveria elegans",
     "category": "succulent",
@@ -1050,7 +1050,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 76,
+    "id": "e3306d92-e40b-55dc-9856-4c25f7132498",
     "common_name": "Hens and chicks",
     "species": "Sempervivum tectorum",
     "category": "succulent",
@@ -1064,7 +1064,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 77,
+    "id": "d32e2fb8-f9c0-54ff-9549-74368524779c",
     "common_name": "Panda plant",
     "species": "Kalanchoe tomentosa",
     "category": "succulent",
@@ -1078,7 +1078,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 78,
+    "id": "62900b6b-cdb5-50f8-a30e-f7e263ec87aa",
     "common_name": "Mother of thousands",
     "species": "Kalanchoe daigremontiana",
     "category": "succulent",
@@ -1092,7 +1092,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 79,
+    "id": "f72edd16-74b4-5bae-8bd3-75a2b0f67b6c",
     "common_name": "Flaming Katy",
     "species": "Kalanchoe blossfeldiana",
     "category": "succulent",
@@ -1106,7 +1106,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 80,
+    "id": "9e922be6-d302-5269-98d5-cb18c3905353",
     "common_name": "Ghost plant",
     "species": "Graptopetalum paraguayense",
     "category": "succulent",
@@ -1120,7 +1120,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 81,
+    "id": "4f73327e-a900-58db-bee8-27a6a5822183",
     "common_name": "Tree aeonium",
     "species": "Aeonium arboreum",
     "category": "succulent",
@@ -1134,7 +1134,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 82,
+    "id": "f8402e6e-d231-5a39-ab8a-71a1e5db09e1",
     "common_name": "Moonstones",
     "species": "Pachyphytum oviferum",
     "category": "succulent",
@@ -1148,7 +1148,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 83,
+    "id": "a45d678d-8ad8-5b31-9054-ca03dfd86779",
     "common_name": "Gasteria",
     "species": "Gasteria carinata",
     "category": "succulent",
@@ -1162,7 +1162,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 84,
+    "id": "743361e9-8adf-555c-945f-465647520519",
     "common_name": "African spear",
     "species": "Dracaena angolensis",
     "category": "hardy",
@@ -1176,7 +1176,7 @@
     "max_light_lux": 15000
   },
   {
-    "id": 85,
+    "id": "b192ebfe-53e1-50b2-b6de-2fde3fb95438",
     "common_name": "Living stones",
     "species": "Lithops pseudotruncatella",
     "category": "succulent",
@@ -1190,7 +1190,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 86,
+    "id": "afcae962-0ea8-565d-9f6c-babc9554713b",
     "common_name": "Pencil cactus",
     "species": "Euphorbia tirucalli",
     "category": "succulent",
@@ -1204,7 +1204,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 87,
+    "id": "198d98b5-dae7-5da7-8f85-8dad9c56c9eb",
     "common_name": "Crown of thorns",
     "species": "Euphorbia milii",
     "category": "succulent",
@@ -1218,7 +1218,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 88,
+    "id": "06051db9-aa1f-52d8-b353-d9c4406c2188",
     "common_name": "African milk tree",
     "species": "Euphorbia trigona",
     "category": "succulent",
@@ -1232,7 +1232,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 89,
+    "id": "fc1cd635-825e-5f7c-9112-c179b3b6ac04",
     "common_name": "Ponytail palm",
     "species": "Beaucarnea recurvata",
     "category": "succulent",
@@ -1246,7 +1246,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 90,
+    "id": "e52b5d07-b9c4-5fff-9089-4f5911e2891e",
     "common_name": "Madagascar palm",
     "species": "Pachypodium lamerei",
     "category": "succulent",
@@ -1260,7 +1260,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 91,
+    "id": "be030b18-510d-543e-a82a-8d79c6a1e8da",
     "common_name": "Desert rose",
     "species": "Adenium obesum",
     "category": "succulent",
@@ -1274,7 +1274,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 92,
+    "id": "f67c72ca-de48-53a5-a8f6-a83951c60879",
     "common_name": "Century plant",
     "species": "Agave americana",
     "category": "succulent",
@@ -1288,7 +1288,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 93,
+    "id": "4e000f6d-fc1f-5afb-a263-7e2507425e10",
     "common_name": "Golden barrel cactus",
     "species": "Kroenleinia grusonii",
     "category": "cactus",
@@ -1302,7 +1302,7 @@
     "max_light_lux": 70000
   },
   {
-    "id": 94,
+    "id": "8bd247f9-43df-5a52-8dbf-12a9c7c51601",
     "common_name": "Bunny ears cactus",
     "species": "Opuntia microdasys",
     "category": "cactus",
@@ -1316,7 +1316,7 @@
     "max_light_lux": 70000
   },
   {
-    "id": 95,
+    "id": "0e97110f-c23a-56f6-8db8-cbd068de3cb4",
     "common_name": "Prickly pear",
     "species": "Opuntia ficus-indica",
     "category": "cactus",
@@ -1330,7 +1330,7 @@
     "max_light_lux": 70000
   },
   {
-    "id": 96,
+    "id": "a7dd554e-c084-5790-b62a-9fed975b63c5",
     "common_name": "Moon cactus",
     "species": "Gymnocalycium mihanovichii",
     "category": "cactus",
@@ -1344,7 +1344,7 @@
     "max_light_lux": 70000
   },
   {
-    "id": 97,
+    "id": "f2e7d717-7119-5cdc-8518-2f8f28feaf96",
     "common_name": "Old man cactus",
     "species": "Cephalocereus senilis",
     "category": "cactus",
@@ -1358,7 +1358,7 @@
     "max_light_lux": 70000
   },
   {
-    "id": 98,
+    "id": "20742dd7-ea8e-574b-a226-924669692a3f",
     "common_name": "Peruvian apple cactus",
     "species": "Cereus repandus",
     "category": "cactus",
@@ -1372,7 +1372,7 @@
     "max_light_lux": 70000
   },
   {
-    "id": 99,
+    "id": "1bd44572-a4b6-5e4b-86b9-995696c8f220",
     "common_name": "Mexican fence post cactus",
     "species": "Pachycereus marginatus",
     "category": "cactus",
@@ -1386,7 +1386,7 @@
     "max_light_lux": 70000
   },
   {
-    "id": 100,
+    "id": "ddde7cfb-1815-5d50-90ca-c9856e72f897",
     "common_name": "Saguaro",
     "species": "Carnegiea gigantea",
     "category": "cactus",
@@ -1400,7 +1400,7 @@
     "max_light_lux": 70000
   },
   {
-    "id": 101,
+    "id": "fe727b8c-52b4-5f3f-8013-0d9dfffa214b",
     "common_name": "Fairy castle cactus",
     "species": "Acanthocereus tetragonus",
     "category": "cactus",
@@ -1414,7 +1414,7 @@
     "max_light_lux": 70000
   },
   {
-    "id": 102,
+    "id": "5969eb47-4b7b-52df-8ab5-e3f038027cbc",
     "common_name": "Christmas cactus",
     "species": "Schlumbergera truncata",
     "category": "flowering",
@@ -1428,7 +1428,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 103,
+    "id": "6eccadff-4d4a-5bb9-9d16-2d43ef3ab785",
     "common_name": "Easter cactus",
     "species": "Hatiora gaertneri",
     "category": "flowering",
@@ -1442,7 +1442,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 104,
+    "id": "528f351a-43cd-5a87-877e-86c7a07677d8",
     "common_name": "Areca palm",
     "species": "Dypsis lutescens",
     "category": "palm",
@@ -1456,7 +1456,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 105,
+    "id": "76f6fc00-043c-5c44-88f0-0107de08295f",
     "common_name": "Parlor palm",
     "species": "Chamaedorea elegans",
     "category": "palm",
@@ -1470,7 +1470,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 106,
+    "id": "0f93861d-d314-56c0-94c9-08aae950833a",
     "common_name": "Kentia palm",
     "species": "Howea forsteriana",
     "category": "palm",
@@ -1484,7 +1484,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 107,
+    "id": "723b0f0a-8a16-5975-ab6c-e9c45d1ee68f",
     "common_name": "Sago palm",
     "species": "Cycas revoluta",
     "category": "palm",
@@ -1498,7 +1498,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 108,
+    "id": "ae78f87c-6753-58ea-9475-a7171c7ec277",
     "common_name": "Majesty palm",
     "species": "Ravenea rivularis",
     "category": "palm",
@@ -1512,7 +1512,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 109,
+    "id": "bbceaaab-2f85-5e44-96e2-c63766654f28",
     "common_name": "Lady palm",
     "species": "Rhapis excelsa",
     "category": "palm",
@@ -1526,7 +1526,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 110,
+    "id": "6064cc65-a8d7-5910-abaa-be85233efc3f",
     "common_name": "Fishtail palm",
     "species": "Caryota mitis",
     "category": "palm",
@@ -1540,7 +1540,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 111,
+    "id": "83f97fe9-25ca-5854-bd99-40f9bb763c82",
     "common_name": "Cat palm",
     "species": "Chamaedorea cataractarum",
     "category": "palm",
@@ -1554,7 +1554,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 112,
+    "id": "5825baee-dcc7-57f7-b135-931b593d0608",
     "common_name": "Pygmy date palm",
     "species": "Phoenix roebelenii",
     "category": "palm",
@@ -1568,7 +1568,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 113,
+    "id": "1dc000b8-b8b3-58f1-b247-149936955e0c",
     "common_name": "Rubber plant",
     "species": "Ficus elastica",
     "category": "tree",
@@ -1582,7 +1582,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 114,
+    "id": "943abe4a-1281-55cf-9a65-684c7d8b3bea",
     "common_name": "Fiddle-leaf fig",
     "species": "Ficus lyrata",
     "category": "tree",
@@ -1596,7 +1596,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 115,
+    "id": "1560a0be-7ca7-5170-99d7-f1dfa2649952",
     "common_name": "Weeping fig",
     "species": "Ficus benjamina",
     "category": "tree",
@@ -1610,7 +1610,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 116,
+    "id": "75e88a8f-9515-5d64-87ca-821015834f05",
     "common_name": "Ginseng ficus",
     "species": "Ficus microcarpa",
     "category": "tree",
@@ -1624,7 +1624,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 117,
+    "id": "40407202-a79a-53d4-a5f0-0827389b963f",
     "common_name": "Dragon tree",
     "species": "Dracaena marginata",
     "category": "tree",
@@ -1638,7 +1638,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 118,
+    "id": "46c62b3b-78c9-54d2-a193-77fca0ef0100",
     "common_name": "Corn plant",
     "species": "Dracaena fragrans",
     "category": "tree",
@@ -1652,7 +1652,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 119,
+    "id": "11534aae-3c27-5b36-a8d9-46ba4134a488",
     "common_name": "Song of India",
     "species": "Dracaena reflexa",
     "category": "tree",
@@ -1666,7 +1666,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 120,
+    "id": "354fff46-f4e6-5af1-8431-11201ffc6398",
     "common_name": "Lucky bamboo",
     "species": "Dracaena braunii",
     "category": "hardy",
@@ -1680,7 +1680,7 @@
     "max_light_lux": 15000
   },
   {
-    "id": 121,
+    "id": "d05e8589-b9da-5b38-ab74-d15fba5b1f0d",
     "common_name": "Money tree",
     "species": "Pachira aquatica",
     "category": "tree",
@@ -1694,7 +1694,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 122,
+    "id": "b2ef8dc6-cda1-521d-b072-e17e49538125",
     "common_name": "Umbrella plant",
     "species": "Schefflera arboricola",
     "category": "tree",
@@ -1708,7 +1708,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 123,
+    "id": "3b56041e-c8a2-549e-8de9-d53afb74ec82",
     "common_name": "Octopus tree",
     "species": "Schefflera actinophylla",
     "category": "tree",
@@ -1722,7 +1722,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 124,
+    "id": "d3630157-680e-5bad-bfe7-b3b96f98549b",
     "common_name": "Croton",
     "species": "Codiaeum variegatum",
     "category": "tree",
@@ -1736,7 +1736,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 125,
+    "id": "67326e06-e3e6-5026-8663-6f0c5c463857",
     "common_name": "Spineless yucca",
     "species": "Yucca gigantea",
     "category": "tree",
@@ -1750,7 +1750,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 126,
+    "id": "cbdad11c-8cbd-52cd-8ed4-80fb76a2f6fc",
     "common_name": "Norfolk Island pine",
     "species": "Araucaria heterophylla",
     "category": "tree",
@@ -1764,7 +1764,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 127,
+    "id": "c3a74c32-0f40-54ba-9599-f6f772ce7569",
     "common_name": "Japanese aralia",
     "species": "Fatsia japonica",
     "category": "tree",
@@ -1778,7 +1778,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 128,
+    "id": "2d016f21-bd94-5528-b07b-33e1e791be6a",
     "common_name": "Lemon tree",
     "species": "Citrus limon",
     "category": "tree",
@@ -1792,7 +1792,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 129,
+    "id": "1390d2e7-af76-5e4b-853f-0c4dd784cf00",
     "common_name": "Calamondin orange",
     "species": "Citrus microcarpa",
     "category": "tree",
@@ -1806,7 +1806,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 130,
+    "id": "80fb3c94-951b-5520-b0b3-ec5e94f381c4",
     "common_name": "Olive tree",
     "species": "Olea europaea",
     "category": "tree",
@@ -1820,7 +1820,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 131,
+    "id": "ea6d3eb2-f21f-50dc-9cac-42e65ad17d7d",
     "common_name": "Bay laurel",
     "species": "Laurus nobilis",
     "category": "tree",
@@ -1834,7 +1834,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 132,
+    "id": "5418aff9-ecfe-53c4-b9c2-0ac15b328fac",
     "common_name": "Phalaenopsis orchid",
     "species": "Phalaenopsis amabilis",
     "category": "flowering",
@@ -1848,7 +1848,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 133,
+    "id": "dc2f2d01-18e7-532a-b09c-ed7350a012db",
     "common_name": "African violet",
     "species": "Streptocarpus ionanthus",
     "category": "flowering",
@@ -1862,7 +1862,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 134,
+    "id": "d1354b86-5813-56c3-bfd0-48c165cec88e",
     "common_name": "Rex begonia",
     "species": "Begonia rex",
     "category": "flowering",
@@ -1876,7 +1876,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 135,
+    "id": "dc17aa2a-e0d3-52c9-8360-a80e9986128d",
     "common_name": "Wax begonia",
     "species": "Begonia cucullata",
     "category": "flowering",
@@ -1890,7 +1890,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 136,
+    "id": "3e0d6728-110f-5b41-af97-862464316ead",
     "common_name": "Cyclamen",
     "species": "Cyclamen persicum",
     "category": "flowering",
@@ -1904,7 +1904,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 137,
+    "id": "a762db68-c572-5837-a597-1beabddbfa1b",
     "common_name": "Geranium",
     "species": "Pelargonium zonale",
     "category": "flowering",
@@ -1918,7 +1918,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 138,
+    "id": "cc07196c-2881-5bed-8e0b-d08180a6d8f2",
     "common_name": "Poinsettia",
     "species": "Euphorbia pulcherrima",
     "category": "flowering",
@@ -1932,7 +1932,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 139,
+    "id": "f24015bc-2a41-579f-b90d-dddd013a4586",
     "common_name": "Amaryllis",
     "species": "Hippeastrum puniceum",
     "category": "flowering",
@@ -1946,7 +1946,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 140,
+    "id": "8eeba298-1312-53cd-bd04-7ad2c2bef412",
     "common_name": "Hibiscus",
     "species": "Hibiscus rosa-sinensis",
     "category": "flowering",
@@ -1960,7 +1960,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 141,
+    "id": "0488e770-6e27-527c-bc1b-2111f0bafd7b",
     "common_name": "Gardenia",
     "species": "Gardenia jasminoides",
     "category": "flowering",
@@ -1974,7 +1974,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 142,
+    "id": "1cb325ef-2ad1-5ae2-be49-1471fdc46bcd",
     "common_name": "Jasmine",
     "species": "Jasminum polyanthum",
     "category": "flowering",
@@ -1988,7 +1988,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 143,
+    "id": "f79db4af-de6d-5f8f-9ca1-1211fe85d8bb",
     "common_name": "Camellia",
     "species": "Camellia japonica",
     "category": "flowering",
@@ -2002,7 +2002,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 144,
+    "id": "3da61a83-c0c3-55a0-a6f1-ce414ad97891",
     "common_name": "Azalea",
     "species": "Rhododendron simsii",
     "category": "flowering",
@@ -2016,7 +2016,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 145,
+    "id": "89ffc2e6-d490-5c8b-a92a-15eac9534638",
     "common_name": "Rose",
     "species": "Rosa chinensis",
     "category": "flowering",
@@ -2030,7 +2030,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 146,
+    "id": "0300a75e-c97d-55e0-914e-7a828c7ae8b7",
     "common_name": "Lavender",
     "species": "Lavandula angustifolia",
     "category": "flowering",
@@ -2044,7 +2044,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 147,
+    "id": "09701b3a-c777-50af-9c2c-6797255b5592",
     "common_name": "Sunflower",
     "species": "Helianthus annuus",
     "category": "flowering",
@@ -2058,7 +2058,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 148,
+    "id": "5b524dc1-2b5b-5bd3-b9e2-ccca756c6808",
     "common_name": "Marigold",
     "species": "Tagetes erecta",
     "category": "flowering",
@@ -2072,7 +2072,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 149,
+    "id": "e8e0bed8-51d5-58cb-b7d2-ddf28855720f",
     "common_name": "Petunia",
     "species": "Petunia axillaris",
     "category": "flowering",
@@ -2086,7 +2086,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 150,
+    "id": "50144803-73ba-582e-9d67-a221f1d9416a",
     "common_name": "Pansy",
     "species": "Viola tricolor",
     "category": "flowering",
@@ -2100,7 +2100,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 151,
+    "id": "aee6adcc-d701-5f26-8d7e-c91f2a546c82",
     "common_name": "Zinnia",
     "species": "Zinnia elegans",
     "category": "flowering",
@@ -2114,7 +2114,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 152,
+    "id": "a6532b05-4d20-5f5c-9d6c-7ac95c0c1ca6",
     "common_name": "Impatiens",
     "species": "Impatiens walleriana",
     "category": "flowering",
@@ -2128,7 +2128,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 153,
+    "id": "1fed15cc-79fa-5523-bdf0-cb9ed8581fb2",
     "common_name": "Tiger lily",
     "species": "Lilium lancifolium",
     "category": "flowering",
@@ -2142,7 +2142,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 154,
+    "id": "751f46b1-c587-599c-9d4a-d269bba8b59b",
     "common_name": "Tulip",
     "species": "Tulipa gesneriana",
     "category": "flowering",
@@ -2156,7 +2156,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 155,
+    "id": "65254f68-c28e-5270-8f63-74928fc11d2e",
     "common_name": "Daffodil",
     "species": "Narcissus pseudonarcissus",
     "category": "flowering",
@@ -2170,7 +2170,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 156,
+    "id": "0dec4584-617f-5ba0-b7e5-4a227325b388",
     "common_name": "Hydrangea",
     "species": "Hydrangea macrophylla",
     "category": "flowering",
@@ -2184,7 +2184,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 157,
+    "id": "658594ed-25d5-5214-b221-d2455ffc0325",
     "common_name": "Peony",
     "species": "Paeonia lactiflora",
     "category": "flowering",
@@ -2198,7 +2198,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 158,
+    "id": "d96e120e-ae58-5d0a-a18c-99f400aca2dd",
     "common_name": "Hosta",
     "species": "Hosta plantaginea",
     "category": "flowering",
@@ -2212,7 +2212,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 159,
+    "id": "39a071a3-16ce-501c-8f45-0b2970e0eecb",
     "common_name": "Basil",
     "species": "Ocimum basilicum",
     "category": "herb",
@@ -2226,7 +2226,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 160,
+    "id": "452ee7c1-40dc-5c79-8262-4cf48163fa9b",
     "common_name": "Spearmint",
     "species": "Mentha spicata",
     "category": "herb",
@@ -2240,7 +2240,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 161,
+    "id": "4e950d18-bca0-5883-b884-94a012c1d4e1",
     "common_name": "Rosemary",
     "species": "Salvia rosmarinus",
     "category": "herb",
@@ -2254,7 +2254,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 162,
+    "id": "cc654207-c862-52a2-b15d-ff233465ec3e",
     "common_name": "Thyme",
     "species": "Thymus vulgaris",
     "category": "herb",
@@ -2268,7 +2268,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 163,
+    "id": "0f0eac45-716c-598e-accc-753f7539ac33",
     "common_name": "Parsley",
     "species": "Petroselinum crispum",
     "category": "herb",
@@ -2282,7 +2282,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 164,
+    "id": "77928bce-821b-518a-8894-a45bd18eb173",
     "common_name": "Cilantro",
     "species": "Coriandrum sativum",
     "category": "herb",
@@ -2296,7 +2296,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 165,
+    "id": "c0202beb-1692-5187-a861-f6bcc8411f2b",
     "common_name": "Chives",
     "species": "Allium schoenoprasum",
     "category": "herb",
@@ -2310,7 +2310,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 166,
+    "id": "9177e570-2d33-5b29-89dc-008b20630238",
     "common_name": "Oregano",
     "species": "Origanum vulgare",
     "category": "herb",
@@ -2324,7 +2324,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 167,
+    "id": "2ee1b394-1f0a-5dae-8bee-2b9a5dbd2770",
     "common_name": "Sage",
     "species": "Salvia officinalis",
     "category": "herb",
@@ -2338,7 +2338,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 168,
+    "id": "236cabe4-d615-525e-9bfa-2111ab789134",
     "common_name": "Dill",
     "species": "Anethum graveolens",
     "category": "herb",
@@ -2352,7 +2352,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 169,
+    "id": "8004546b-8bce-5855-a740-980debac3db5",
     "common_name": "Lemon balm",
     "species": "Melissa officinalis",
     "category": "herb",
@@ -2366,7 +2366,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 170,
+    "id": "74290f0f-d588-5107-83cc-c4d55afc621e",
     "common_name": "Lemongrass",
     "species": "Cymbopogon citratus",
     "category": "herb",
@@ -2380,7 +2380,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 171,
+    "id": "400f53bc-0d69-5fcb-9608-7835f6f987e4",
     "common_name": "Tarragon",
     "species": "Artemisia dracunculus",
     "category": "herb",
@@ -2394,7 +2394,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 172,
+    "id": "3f2a712a-7bd0-5146-a6d4-89ec42adf6d7",
     "common_name": "Tomato",
     "species": "Solanum lycopersicum",
     "category": "veg",
@@ -2408,7 +2408,7 @@
     "max_light_lux": 100000
   },
   {
-    "id": 173,
+    "id": "6b69a7d1-3720-59cf-be44-1410bac838a1",
     "common_name": "Bell pepper",
     "species": "Capsicum annuum",
     "category": "veg",
@@ -2422,7 +2422,7 @@
     "max_light_lux": 100000
   },
   {
-    "id": 174,
+    "id": "c70937c8-e1be-57b5-ab2b-a80ab3edde2b",
     "common_name": "Strawberry",
     "species": "Fragaria ananassa",
     "category": "veg",
@@ -2436,7 +2436,7 @@
     "max_light_lux": 100000
   },
   {
-    "id": 175,
+    "id": "f54f2b47-f359-5ae1-83ab-a05b4286d954",
     "common_name": "Lettuce",
     "species": "Lactuca sativa",
     "category": "veg",
@@ -2450,7 +2450,7 @@
     "max_light_lux": 100000
   },
   {
-    "id": 176,
+    "id": "d5b3d08a-7336-5f03-9bab-0eaec7e52d94",
     "common_name": "Spinach",
     "species": "Spinacia oleracea",
     "category": "veg",
@@ -2464,7 +2464,7 @@
     "max_light_lux": 100000
   },
   {
-    "id": 177,
+    "id": "b8472129-41f1-55a1-acf0-5504db0239ed",
     "common_name": "Cucumber",
     "species": "Cucumis sativus",
     "category": "veg",
@@ -2478,7 +2478,7 @@
     "max_light_lux": 100000
   },
   {
-    "id": 178,
+    "id": "9f85f9ca-0af0-5314-8327-51a3291d328c",
     "common_name": "Kale",
     "species": "Brassica oleracea",
     "category": "veg",
@@ -2492,7 +2492,7 @@
     "max_light_lux": 100000
   },
   {
-    "id": 179,
+    "id": "b57d3169-f1c8-5cbc-ad0d-e3747c4b590a",
     "common_name": "Radish",
     "species": "Raphanus sativus",
     "category": "veg",
@@ -2506,7 +2506,7 @@
     "max_light_lux": 100000
   },
   {
-    "id": 180,
+    "id": "d4ec8bce-29a0-5558-859b-c5bd316bbb12",
     "common_name": "Carrot",
     "species": "Daucus carota",
     "category": "veg",
@@ -2520,7 +2520,7 @@
     "max_light_lux": 100000
   },
   {
-    "id": 181,
+    "id": "fb22e5f3-561c-5233-a7eb-1571ba96795f",
     "common_name": "Venus flytrap",
     "species": "Dionaea muscipula",
     "category": "carnivorous",
@@ -2534,7 +2534,7 @@
     "max_light_lux": 80000
   },
   {
-    "id": 182,
+    "id": "d0d98809-c405-522b-980c-b2d796a5139b",
     "common_name": "Tropical pitcher plant",
     "species": "Nepenthes alata",
     "category": "carnivorous",
@@ -2548,7 +2548,7 @@
     "max_light_lux": 80000
   },
   {
-    "id": 183,
+    "id": "71db8cc9-52e8-5031-8850-2676f806621f",
     "common_name": "Cape sundew",
     "species": "Drosera capensis",
     "category": "carnivorous",
@@ -2562,7 +2562,7 @@
     "max_light_lux": 80000
   },
   {
-    "id": 184,
+    "id": "c6153272-0208-5399-83ab-d118cb468ae3",
     "common_name": "Cooper's haworthia",
     "species": "Haworthia cooperi",
     "category": "succulent",
@@ -2576,7 +2576,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 185,
+    "id": "c4a50cb8-c7f5-50dd-8c27-1c3b49d5a0a4",
     "common_name": "Jelly bean plant",
     "species": "Sedum rubrotinctum",
     "category": "succulent",
@@ -2590,7 +2590,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 186,
+    "id": "3922b4b8-8231-5ec4-898c-8a559a968416",
     "common_name": "String of buttons",
     "species": "Crassula perforata",
     "category": "succulent",
@@ -2604,7 +2604,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 187,
+    "id": "ac0d905b-e528-5367-b8fd-8388caace65d",
     "common_name": "Paddle plant",
     "species": "Kalanchoe luciae",
     "category": "succulent",
@@ -2618,7 +2618,7 @@
     "max_light_lux": 60000
   },
   {
-    "id": 188,
+    "id": "e8e17e3e-576f-5418-8b56-a40d9f14f4ae",
     "common_name": "Small-leaf spiderwort",
     "species": "Tradescantia fluminensis",
     "category": "vine",
@@ -2632,7 +2632,7 @@
     "max_light_lux": 20000
   },
   {
-    "id": 189,
+    "id": "9105536f-317d-582c-9b87-2d384d91e14b",
     "common_name": "Turtle vine",
     "species": "Callisia repens",
     "category": "vine",
@@ -2646,7 +2646,7 @@
     "max_light_lux": 20000
   },
   {
-    "id": 190,
+    "id": "f4ceff05-0bcf-52f7-b9e5-989dbeeed2ea",
     "common_name": "Aluminum plant",
     "species": "Pilea cadierei",
     "category": "tropical",
@@ -2660,7 +2660,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 191,
+    "id": "5790e474-9170-5bc4-9cf8-1c2d637283a1",
     "common_name": "Friendship plant",
     "species": "Pilea involucrata",
     "category": "tropical",
@@ -2674,7 +2674,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 192,
+    "id": "c20d3a98-89cf-518c-baa6-885ee9053b43",
     "common_name": "Polka dot begonia",
     "species": "Begonia maculata",
     "category": "flowering",
@@ -2688,7 +2688,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 193,
+    "id": "38e3c176-40df-584a-96c2-1c9277733fc1",
     "common_name": "Flame violet",
     "species": "Episcia cupreata",
     "category": "flowering",
@@ -2702,7 +2702,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 194,
+    "id": "c8f72d80-e858-5fd6-85c1-699ac0131f23",
     "common_name": "Cape primrose",
     "species": "Streptocarpus rexii",
     "category": "flowering",
@@ -2716,7 +2716,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 195,
+    "id": "0f11fb3b-568c-5b96-a388-0a20645456fa",
     "common_name": "Blushing philodendron",
     "species": "Philodendron erubescens",
     "category": "tropical",
@@ -2730,7 +2730,7 @@
     "max_light_lux": 30000
   },
   {
-    "id": 196,
+    "id": "820f3d76-83b9-554e-8130-3f1638f46f2e",
     "common_name": "Satin pothos",
     "species": "Scindapsus pictus",
     "category": "vine",
@@ -2744,7 +2744,7 @@
     "max_light_lux": 20000
   },
   {
-    "id": 197,
+    "id": "86f68e06-3024-51fa-a31c-9fd2ed989c6a",
     "common_name": "Mini monstera",
     "species": "Rhaphidophora tetrasperma",
     "category": "vine",
@@ -2758,7 +2758,7 @@
     "max_light_lux": 20000
   },
   {
-    "id": 198,
+    "id": "b8f32e59-c308-5638-a273-2b22ee09414b",
     "common_name": "Boxwood",
     "species": "Buxus sempervirens",
     "category": "tree",
@@ -2772,7 +2772,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 199,
+    "id": "0af39601-6f5d-5436-907c-a811d9070558",
     "common_name": "Clivia",
     "species": "Clivia miniata",
     "category": "flowering",
@@ -2786,7 +2786,7 @@
     "max_light_lux": 40000
   },
   {
-    "id": 200,
+    "id": "05f9326f-c0db-5010-a7f8-6c45dbb9d647",
     "common_name": "Dendrobium orchid",
     "species": "Dendrobium nobile",
     "category": "flowering",

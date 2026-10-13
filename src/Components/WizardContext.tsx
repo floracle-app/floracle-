@@ -12,7 +12,7 @@ type Footer = {
 };
 
 export type Plant = {
-  id: number;
+  id: string; // UUID, same as the backend plant table (scripts/make-plant-ids.mjs)
   species: string; // "Chlorophytum comosum"
   common_name: string; // "Spider plant"
   category: string; // "hardy", "succulent", ... (from scripts/seed-plants.mjs)

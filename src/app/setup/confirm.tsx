@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { getCurrentUserId } from "../../auth";
 import { C } from "../../Components/StepHero";
 import { StepNav } from "../../Components/StepTop";
 import { useWizard, useWizardFooter } from "../../Components/WizardContext";
@@ -9,10 +10,14 @@ import { API_URL } from "../../config";
 
 // true  = skip the backend, just log what WOULD be saved (flow still works)
 // false = really POST zone + vessel (needs the create-zone endpoint from Katie)
-const USE_MOCK = true;
+const USE_MOCK = false;
 
-// Placeholder liters per pot size. Confirm real values with the backend team.
-const VOLUME_L = { small: 1, medium: 3, large: 8 } as const;
+// Photo credits are hidden for the demo. Set to true before launch:
+// CC BY photos legally require attribution.
+const SHOW_PHOTO_CREDIT = false;
+
+// Pot diameter in inches (backend `vesselSize` is an Integer; user setting default unit is "in").
+const SIZE_IN = { small: 4, medium: 8, large: 12 } as const;
 const SIZE_LABEL = {
   small: "Small pot",
   medium: "Medium pot",
@@ -35,6 +40,7 @@ export default function ConfirmStep() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
+  const userId = data.userId ?? getCurrentUserId() ?? undefined;
   const size = data.vesselSize ?? "medium";
   const missing =
     !p || !data.zoneName || !data.vesselName
@@ -45,11 +51,12 @@ export default function ConfirmStep() {
     if (!p || saving) return;
     setError("");
     const payload = {
-      zone: { userId: data.userId, name: data.zoneName, type: "INDOOR" },
+      zone: { userId, name: data.zoneName },
+      // Per the ERD, the vessel points at a catalog plant (plant_id).
       vessel: {
         plantId: p.id,
         vesselLabel: data.vesselName,
-        vesselVolume: VOLUME_L[size],
+        vesselSize: SIZE_IN[size],
       },
     };
     setSaving(true);
@@ -57,7 +64,7 @@ export default function ConfirmStep() {
       if (USE_MOCK) {
         console.log("WOULD SAVE:", JSON.stringify(payload, null, 2));
       } else {
-        if (!data.userId) throw new Error("No user id. Sign in again.");
+        if (!userId) throw new Error("No user id. Sign in again.");
         const zone = await post("/zone", payload.zone);
         await post("/api/vessels", { ...payload.vessel, zoneId: zone.id });
       }
@@ -67,7 +74,7 @@ export default function ConfirmStep() {
     } finally {
       setSaving(false);
     }
-  }, [data, p, size, saving]);
+  }, [data, p, size, saving, userId]);
 
   useWizardFooter({
     label: "Go to dashboard",
@@ -139,7 +146,7 @@ export default function ConfirmStep() {
           <View style={{ padding: 16 }}>
             <Text style={s.common}>{p.common_name}</Text>
             <Text style={s.latin}>{p.species}</Text>
-            {p.photo_credit ? (
+            {SHOW_PHOTO_CREDIT && p.photo_credit ? (
               <Text style={s.credit}>Photo: {p.photo_credit}</Text>
             ) : null}
           </View>

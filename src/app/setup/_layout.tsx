@@ -1,5 +1,9 @@
 import { Stack, usePathname } from "expo-router";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  useKeyboardState,
+} from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StepDots } from "../../Components/StepDots";
 import {
@@ -9,7 +13,7 @@ import {
   useWizard,
 } from "../../Components/WizardContext";
 
-function Footer() {
+function Footer({ typing }: { typing: boolean }) {
   const { footer } = useWizard();
   const step = usePathname().split("/").pop() as Step;
   const index = Math.max(0, STEPS.indexOf(step));
@@ -22,12 +26,12 @@ function Footer() {
       style={{
         paddingHorizontal: 24,
         paddingTop: 16,
-        paddingBottom: bottom + 16,
-        gap: 20,
+        paddingBottom: typing ? 12 : bottom + 16,
+        gap: typing ? 0 : 20,
         backgroundColor: "#15171A",
       }}
     >
-      <StepDots index={index} total={STEPS.length} />
+      {!typing && <StepDots index={index} total={STEPS.length} />}
       <Pressable
         onPress={footer?.onPress}
         disabled={off}
@@ -63,9 +67,13 @@ function Footer() {
 }
 
 export default function SetupLayout() {
+  const typing = useKeyboardState((k) => k.isVisible);
   return (
     <WizardProvider>
-      <View style={{ flex: 1, backgroundColor: "#15171A" }}>
+      <KeyboardAvoidingView
+        behavior="padding"
+        style={{ flex: 1, backgroundColor: "#15171A" }}
+      >
         <Stack
           screenOptions={{
             headerShown: false,
@@ -73,8 +81,8 @@ export default function SetupLayout() {
             contentStyle: { backgroundColor: "#15171A" },
           }}
         />
-        <Footer />
-      </View>
+        <Footer typing={typing} />
+      </KeyboardAvoidingView>
     </WizardProvider>
   );
 }

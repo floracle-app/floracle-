@@ -8,16 +8,16 @@ import {
   ActivityIndicator,
   Image,
   ImageBackground,
-  KeyboardAvoidingView,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   useColorScheme,
   View,
 } from "react-native";
+import KeyboardScreen from "../Components/KeyboardScreen";
 import { WelcomeOverlay } from "../Components/WelcomeOverlay";
+import { setCurrentUserId } from "../auth";
 import { API_URL } from "../config";
 import type { LoginRequest, User } from "../types/api";
 
@@ -53,6 +53,7 @@ export default function Index() {
         return;
       }
       const user: User = await res.json();
+      setCurrentUserId(String(user.id));
       setWelcome(user.firstName ?? "");
     } catch (e) {
       setError(`Error: ${String(e)}`);
@@ -71,8 +72,13 @@ export default function Index() {
       style={styles.container}
       resizeMode="cover"
     >
-      <KeyboardAvoidingView>
-        <ScrollView keyboardShouldPersistTaps="handled">
+      <KeyboardScreen
+        contentContainerStyle={{
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <View>
           <View style={{ flexDirection: "column", alignItems: "center" }}>
             <Image
               style={styles.logo}
@@ -186,8 +192,8 @@ export default function Index() {
           >
             By signing in, you agree to our Terms of Service and Privacy Policy.
           </Text>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </View>
+      </KeyboardScreen>
       <WelcomeOverlay
         visible={welcome !== null}
         variant="signin"

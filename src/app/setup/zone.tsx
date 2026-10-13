@@ -1,5 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import {
   Image,
@@ -21,6 +21,7 @@ const C = {
   raised: "#33383D",
   border: "#3A3F44",
 };
+const { userId } = useLocalSearchParams<{ userId?: string }>();
 const SUGGESTIONS = ["Bedroom", "Kitchen", "Office"];
 const LIGHT = ["Low", "Medium", "Bright"] as const;
 type Light = (typeof LIGHT)[number];
@@ -31,9 +32,9 @@ export default function ZoneStep() {
   const [light, setLight] = useState<Light>("Bright"); // UI only, not saved
 
   const next = useCallback(() => {
-    setData({ zoneName: name.trim() });
+    setData({ zoneName: name.trim(), userId });
     router.push("/setup/vessel");
-  }, [name]);
+  }, [name, userId]);
 
   useWizardFooter({
     label: "Create zone",
