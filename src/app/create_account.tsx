@@ -36,6 +36,8 @@ export default function CreateAccount() {
     !loading;
 
   const createAccount = async () => {
+    console.log("Create account clicked", { email, zipCode });
+
     setError("");
     setLoading(true);
     try {
@@ -63,6 +65,8 @@ export default function CreateAccount() {
       setCreated(true);
     } catch {
       setError("Can't reach the server. Is the backend running?");
+      console.error("Network request failed:");
+      
     } finally {
       setLoading(false);
     }

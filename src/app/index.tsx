@@ -57,6 +57,7 @@ export default function Index() {
       setWelcome(user.firstName ?? "");
     } catch (e) {
       setError(`Error: ${String(e)}`);
+      console.error(e)
     } finally {
       setLoading(false);
     }
