@@ -19,7 +19,6 @@ import {
   View,
 } from "react-native";
 import { API_URL } from "../config";
-import { saveUserId } from "../session";
 import type { LoginRequest, User } from "../types/api";
 
 export default function Index() {
@@ -53,10 +52,10 @@ export default function Index() {
         return;
       }
       const user: User = await res.json();
-      await saveUserId(user.id);
-      router.replace("./demo_page"); // later: no zones -> zone setup, else dashboard
-    } catch {
-      setError("Can't reach the server. Is the backend running?");
+      console.log("Logged in", user.id); // TODO: save user.id later
+      router.replace("./demo_page");
+    } catch (e) {
+      setError(`Error: ${String(e)}`);
     } finally {
       setLoading(false);
     }
