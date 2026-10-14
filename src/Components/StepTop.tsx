@@ -104,5 +104,5 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 14,
   },
-  mark: { width: 28, height: 28, resizeMode: "contain" },
+  mark: { width: 120, height: 56, resizeMode: "contain" },
 });

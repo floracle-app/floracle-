@@ -3,14 +3,23 @@ import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { getCurrentUserId } from "../../auth";
+import { API_URL } from "../../config";
 import { C } from "../../Components/StepHero";
 import { StepNav } from "../../Components/StepTop";
 import { useWizard, useWizardFooter } from "../../Components/WizardContext";
-import { API_URL } from "../../config";
+import {
+  addToGarden,
+  clearPendingZone,
+  findZone,
+  getPendingZone,
+  useZones,
+} from "../../store/garden";
 
 // true  = skip the backend, just log what WOULD be saved (flow still works)
-// false = really POST zone + vessel (needs the create-zone endpoint from Katie)
-const USE_MOCK = false;
+// false = really POST zone + vessel, but ONLY for the first plant the user adds
+//         (the one real zone + pot). Plants added later from the dashboard "+"
+//         are mockups: they stay in the app and never touch the backend.
+const USE_MOCK = true;
 
 // Photo credits are hidden for the demo. Set to true before launch:
 // CC BY photos legally require attribution.
@@ -31,50 +40,78 @@ async function post(path: string, body: object) {
     body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`${path} failed (${res.status})`);
-  return res.json();
+  const text = await res.text();
+  try {
+    return text ? JSON.parse(text) : null;
+  } catch {
+    return null; // saved, but the reply was not valid JSON
+  }
 }
 
 export default function ConfirmStep() {
   const { data } = useWizard();
+  const zones = useZones();
+  const isFirstPlant = zones.every((z) => z.vessels.length === 0);
   const p = data.plant;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   const userId = data.userId ?? getCurrentUserId() ?? undefined;
   const size = data.vesselSize ?? "medium";
+  // zone typed in the wizard, or the one picked on the dashboard "+" sheet
+  const zoneName = data.zoneName ?? getPendingZone() ?? undefined;
   const missing =
-    !p || !data.zoneName || !data.vesselName
+    !p || !zoneName || !data.vesselName
       ? "Something is missing. Go back and fill in every step."
       : "";
 
   const finish = useCallback(async () => {
-    if (!p || saving) return;
+    if (!p || !zoneName || saving) return;
     setError("");
-    const payload = {
-      zone: { userId, name: data.zoneName },
-      // Per the ERD, the vessel points at a catalog plant (plant_id).
-      vessel: {
-        plantId: p.id,
-        vesselLabel: data.vesselName,
-        vesselSize: SIZE_IN[size],
-      },
+    const vessel = {
+      plantId: p.id,
+      vesselLabel: data.vesselName,
+      vesselSize: SIZE_IN[size],
     };
     setSaving(true);
     try {
-      if (USE_MOCK) {
-        console.log("WOULD SAVE:", JSON.stringify(payload, null, 2));
+      // reuse the zone's backend id if this zone was already saved
+      let zoneServerId = findZone(zoneName)?.serverId;
+      let vesselServerId: string | undefined;
+      if (USE_MOCK || !isFirstPlant) {
+        console.log(
+          USE_MOCK ? "WOULD SAVE:" : "MOCKUP (not saved to backend):",
+          JSON.stringify({ zone: { userId, name: zoneName }, vessel }, null, 2),
+        );
       } else {
         if (!userId) throw new Error("No user id. Sign in again.");
-        const zone = await post("/zone", payload.zone);
-        await post("/api/vessels", { ...payload.vessel, zoneId: zone.id });
+        if (!zoneServerId) {
+          const zone = await post("/api/zones/create", { userId, name: zoneName });
+          if (!zone?.id) throw new Error("Zone was not created.");
+          zoneServerId = String(zone.id);
+        }
+        const saved = await post("/api/vessels/create", {
+          ...vessel,
+          zoneId: zoneServerId,
+        });
+        if (saved?.id) vesselServerId = String(saved.id);
       }
-      router.replace("/demo_page");
+      addToGarden({
+        zoneName,
+        zoneServerId,
+        vesselServerId,
+        vesselName: data.vesselName ?? "",
+        plant: p,
+        size,
+      });
+      clearPendingZone();
+      router.replace("/dashboard");
     } catch (e) {
       setError(String(e));
     } finally {
       setSaving(false);
     }
-  }, [data, p, size, saving, userId]);
+  }, [data, p, size, saving, userId, zoneName, isFirstPlant]);
 
   useWizardFooter({
     label: "Go to dashboard",
@@ -95,7 +132,7 @@ export default function ConfirmStep() {
 
   const rows: { icon: keyof typeof Ionicons.glyphMap; k: string; v: string }[] =
     [
-      { icon: "location-outline", k: "Zone", v: data.zoneName ?? "—" },
+      { icon: "location-outline", k: "Zone", v: zoneName ?? "—" },
       { icon: "cube-outline", k: "Pot", v: data.vesselName ?? "—" },
       { icon: "resize-outline", k: "Size", v: SIZE_LABEL[size] },
     ];
@@ -109,7 +146,7 @@ export default function ConfirmStep() {
     {
       icon: "thermometer-outline" as const,
       k: "Temperature",
-      v: `${p.min_temp}–${p.max_temp}°C`,
+      v: `${Math.round((p.min_temp * 9) / 5 + 32)}–${Math.round((p.max_temp * 9) / 5 + 32)}°F`,
     },
     {
       icon: "sunny-outline" as const,

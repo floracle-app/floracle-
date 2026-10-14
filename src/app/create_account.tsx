@@ -48,7 +48,7 @@ export default function CreateAccount() {
         password,
         zipcode: zipCode, // lowercase "zipcode" - the backend expects this exact name
       };
-      const res = await fetch(`${API_URL}/users/create`, {
+      const res = await fetch(`${API_URL}/api/users/create`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -66,7 +66,6 @@ export default function CreateAccount() {
     } catch {
       setError("Can't reach the server. Is the backend running?");
       console.error("Network request failed:");
-      
     } finally {
       setLoading(false);
     }

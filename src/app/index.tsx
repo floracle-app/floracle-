@@ -43,7 +43,7 @@ export default function Index() {
         email: email.trim().toLowerCase(),
         password,
       };
-      const res = await fetch(`${API_URL}/users/login`, {
+      const res = await fetch(`${API_URL}/api/users/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -57,7 +57,7 @@ export default function Index() {
       setWelcome(user.firstName ?? "");
     } catch (e) {
       setError(`Error: ${String(e)}`);
-      console.error(e)
+      console.error(e);
     } finally {
       setLoading(false);
     }
@@ -200,7 +200,7 @@ export default function Index() {
         variant="signin"
         title={`Welcome back, ${welcome ?? ""}`}
         subtitle="Signed in"
-        onDone={() => router.replace("./demo_page")}
+        onDone={() => router.replace("./dashboard")}
       />
     </ImageBackground>
   );
