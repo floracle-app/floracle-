@@ -13,7 +13,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { D, F } from "../../Components/dashTheme";
+import { D, F, R, SHADOW } from "../../Components/dashTheme";
 import { useReadings } from "../../Components/useReadings";
 import type { Plant } from "../../Components/WizardContext";
 import plantsData from "../../data/plants.json";
@@ -47,7 +47,7 @@ function soilVerdict(
     return {
       label: "Overwatered",
       color: D.blue,
-      text: D.blue,
+      text: D.blueText,
       message: "Above its ideal range. Let it dry out a bit.",
     };
   return {
@@ -175,15 +175,17 @@ function CardHead({
   icon,
   label,
   verdict,
+  tint,
 }: {
   icon: any;
   label: string;
   verdict?: Verdict;
+  tint?: string;
 }) {
   return (
     <View style={s.head}>
       <View style={s.headLeft}>
-        <Ionicons name={icon} size={14} color={D.sub} />
+        <Ionicons name={icon} size={15} color={tint ?? D.sub} />
         <Text style={s.cardLabel} numberOfLines={1}>
           {label}
         </Text>
@@ -205,10 +207,12 @@ function StatusLine({
   verdict,
   color,
   text,
+  textColor,
 }: {
   verdict?: Verdict;
   color?: string;
   text?: string;
+  textColor?: string;
 }) {
   const c = verdict?.color ?? color;
   const t = verdict?.label ?? text;
@@ -218,7 +222,7 @@ function StatusLine({
         <>
           <View style={[s.dot, { backgroundColor: c }]} />
           <Text
-            style={[s.status, { color: verdict?.text ?? color }]}
+            style={[s.status, { color: verdict?.text ?? textColor ?? color }]}
             numberOfLines={1}
           >
             {t}
@@ -258,6 +262,7 @@ function TempCard({
         icon="thermometer-outline"
         label="TEMPERATURE"
         verdict={verdict}
+        tint={D.heat}
       />
       <View style={s.valueRow}>
         <Text style={s.big} numberOfLines={1}>
@@ -269,7 +274,7 @@ function TempCard({
 
       <View style={s.thermo}>
         <LinearGradient
-          colors={["#6FA8DC", D.green, D.green, D.orange, D.red]}
+          colors={["#7DB4D8", D.green, D.green, D.orange, D.red]}
           locations={[0, 0.3, 0.52, 0.76, 1]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
@@ -305,7 +310,7 @@ function HumidityCard({ h }: { h: number | null }) {
     h == null ? "" : h < 30 ? "Dry air" : h <= 60 ? "Comfortable" : "Humid";
   return (
     <View style={[s.card, s.half]}>
-      <CardHead icon="water-outline" label="HUMIDITY" />
+      <CardHead icon="water-outline" label="HUMIDITY" tint={D.air} />
       <View style={s.midRow}>
         <Text style={s.mid} numberOfLines={1}>
           {h != null ? h : "—"}
@@ -315,7 +320,7 @@ function HumidityCard({ h }: { h: number | null }) {
       <View style={s.tank}>
         <Animated.View style={[s.water, { height: asPercent(level) }]}>
           <LinearGradient
-            colors={["rgba(127,178,229,0.85)", "rgba(127,178,229,0.28)"]}
+            colors={["rgba(79,143,184,0.80)", "rgba(79,143,184,0.25)"]}
             style={StyleSheet.absoluteFill}
           />
           <View style={s.waterSurface} />
@@ -324,7 +329,7 @@ function HumidityCard({ h }: { h: number | null }) {
           <View key={t} style={[s.tick, { bottom: `${t}%` }]} />
         ))}
       </View>
-      <StatusLine color={D.blue} text={note} />
+      <StatusLine color={D.blue} text={note} textColor={D.blueText} />
       <Text style={s.hint} numberOfLines={1}>
         General guide 30–60%
       </Text>
@@ -351,7 +356,7 @@ function LightCard({
       : undefined;
   return (
     <View style={[s.card, s.half]}>
-      <CardHead icon="sunny-outline" label="LIGHT" />
+      <CardHead icon="sunny-outline" label="LIGHT" tint={D.sun} />
       <View style={s.midRow}>
         <Text style={s.mid} numberOfLines={1}>
           {lux != null ? fmt(lux) : "—"}
@@ -371,7 +376,7 @@ function LightCard({
                 {
                   height: 16 + i * 9,
                   backgroundColor:
-                    i < lit ? D.gold : inIdeal ? "#5A5F66" : "#2E3237",
+                    i < lit ? D.mustard : inIdeal ? D.band : D.track,
                 },
               ]}
             />
@@ -442,7 +447,7 @@ export default function VesselScreen() {
           />
         ) : (
           <View style={[StyleSheet.absoluteFill, s.heroEmpty]}>
-            <Ionicons name="leaf" size={44} color={D.sub} />
+            <Ionicons name="leaf" size={44} color={D.primary} />
           </View>
         )}
         <LinearGradient
@@ -457,7 +462,7 @@ export default function VesselScreen() {
         />
         <View style={s.heroText}>
           <View style={s.chip}>
-            <Ionicons name="location-outline" size={12} color={D.gold} />
+            <Ionicons name="location-outline" size={12} color={D.primary} />
             <Text style={s.chipText} numberOfLines={1}>
               {zone.name}
             </Text>
@@ -478,6 +483,7 @@ export default function VesselScreen() {
         <CardHead
           icon="flask-outline"
           label="SOIL MOISTURE"
+          tint={D.water}
           verdict={
             soil
               ? { label: soil.label, color: soil.color, text: soil.text }
@@ -514,8 +520,8 @@ export default function VesselScreen() {
                         backgroundColor: filled
                           ? soil.color
                           : inIdeal
-                            ? "#5A5F66"
-                            : "#2E3237",
+                            ? D.band
+                            : D.track,
                       },
                     ]}
                   />
@@ -581,15 +587,17 @@ const s = StyleSheet.create({
     borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(21,23,26,0.55)",
+    backgroundColor: "rgba(21,23,26,0.6)",
+    borderWidth: 1,
+    borderColor: D.hair,
   },
 
   heroWrap: {
     height: 300,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    borderBottomLeftRadius: 36,
+    borderBottomRightRadius: 36,
     overflow: "hidden",
-    backgroundColor: D.raised,
+    backgroundColor: D.sageSoft,
   },
   heroEmpty: { alignItems: "center", justifyContent: "center" },
   heroText: { position: "absolute", left: 16, right: 16, bottom: 16 },
@@ -605,12 +613,12 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(245,166,35,0.35)",
   },
-  chipText: { fontFamily: F.m, fontSize: 11, letterSpacing: 0.3, color: D.ink },
+  chipText: { fontFamily: F.s, fontSize: 12, color: D.ink },
   name: {
-    fontFamily: F.s,
-    fontSize: 26,
-    lineHeight: 31,
-    letterSpacing: -0.6,
+    fontFamily: F.x,
+    fontSize: 32,
+    lineHeight: 38,
+    letterSpacing: -0.4,
     color: D.ink,
     marginTop: 8,
   },
@@ -644,7 +652,7 @@ const s = StyleSheet.create({
     borderRadius: 3.5,
     backgroundColor: D.green,
   },
-  liveText: { fontFamily: F.m, fontSize: 11, letterSpacing: 0.3, color: D.sub },
+  liveText: { fontFamily: F.m, fontSize: 12, color: D.sub },
 
   body: { fontFamily: F.r, fontSize: 13, lineHeight: 19, color: D.sub },
   message: {
@@ -659,9 +667,8 @@ const s = StyleSheet.create({
     marginTop: 12,
     padding: 16,
     backgroundColor: D.card,
-    borderWidth: 1,
-    borderColor: D.hair,
-    borderRadius: 16,
+    borderRadius: R.card,
+    ...SHADOW,
   },
   dot: { width: 7, height: 7, borderRadius: 3.5 },
 
@@ -685,12 +692,12 @@ const s = StyleSheet.create({
     flexShrink: 0,
   },
   cardLabel: {
-    fontFamily: F.m,
+    fontFamily: F.s,
     fontSize: 11,
     letterSpacing: 0.9,
     color: D.sub,
   },
-  status: { fontFamily: F.m, fontSize: 12 },
+  status: { fontFamily: F.s, fontSize: 12.5 },
   statusLine: {
     flexDirection: "row",
     alignItems: "center",
@@ -707,14 +714,14 @@ const s = StyleSheet.create({
     marginTop: 6,
   },
   big: {
-    fontFamily: F.r,
+    fontFamily: F.n,
     fontSize: 44,
     lineHeight: 52,
     letterSpacing: -1.4,
     color: D.ink,
     fontVariant: ["tabular-nums"],
   },
-  bigUnit: { fontFamily: F.m, fontSize: 20, letterSpacing: 0, color: D.sub },
+  bigUnit: { fontFamily: F.d, fontSize: 20, letterSpacing: 0, color: D.sub },
   sideValue: {
     fontFamily: F.r,
     fontSize: 13,
@@ -724,7 +731,7 @@ const s = StyleSheet.create({
   },
   deltaBox: { alignItems: "flex-end", minWidth: 76, marginBottom: 6 },
   delta: {
-    fontFamily: F.m,
+    fontFamily: F.d,
     fontSize: 14,
     color: D.ink,
     fontVariant: ["tabular-nums"],
@@ -745,7 +752,7 @@ const s = StyleSheet.create({
     height: 32,
     marginTop: 8,
   },
-  bar: { flex: 1, height: 32, borderRadius: 3 },
+  bar: { flex: 1, height: 32, borderRadius: 6 },
   bracketWrap: { height: 32, marginTop: 2 },
   bracket: {
     position: "absolute",
@@ -754,7 +761,7 @@ const s = StyleSheet.create({
     borderBottomWidth: 2,
     borderLeftWidth: 2,
     borderRightWidth: 2,
-    borderColor: D.gold,
+    borderColor: D.primary,
   },
   bracketLabel: {
     position: "absolute",
@@ -762,9 +769,9 @@ const s = StyleSheet.create({
     width: 140,
     marginLeft: -70,
     textAlign: "center",
-    fontFamily: F.m,
-    fontSize: 10,
-    color: D.gold,
+    fontFamily: F.s,
+    fontSize: 10.5,
+    color: D.primary,
   },
 
   secHead: {
@@ -775,15 +782,15 @@ const s = StyleSheet.create({
     marginTop: 26,
   },
   secTitle: {
-    fontFamily: F.s,
-    fontSize: 17,
-    letterSpacing: -0.3,
+    fontFamily: F.d,
+    fontSize: 19,
+    letterSpacing: -0.2,
     color: D.ink,
     flexShrink: 1,
   },
 
   thermo: { height: 18, justifyContent: "center", marginTop: 6 },
-  thermoTrack: { height: 10, borderRadius: 5 },
+  thermoTrack: { height: 12, borderRadius: 6 },
   pinBox: {
     position: "absolute",
     width: 0,
@@ -797,7 +804,7 @@ const s = StyleSheet.create({
     height: 18,
     borderRadius: 9,
     backgroundColor: D.bg,
-    borderWidth: 3,
+    borderWidth: 4,
     borderColor: D.ink,
   },
 
@@ -811,14 +818,14 @@ const s = StyleSheet.create({
   },
   midRow: { height: 36, justifyContent: "center", marginTop: 6 },
   mid: {
-    fontFamily: F.r,
+    fontFamily: F.n,
     fontSize: 28,
     lineHeight: 34,
     letterSpacing: -0.8,
     color: D.ink,
     fontVariant: ["tabular-nums"],
   },
-  midUnit: { fontFamily: F.m, fontSize: 14, letterSpacing: 0, color: D.sub },
+  midUnit: { fontFamily: F.d, fontSize: 14, letterSpacing: 0, color: D.sub },
   hint: {
     fontFamily: F.r,
     fontSize: 11,
@@ -830,11 +837,9 @@ const s = StyleSheet.create({
   tank: {
     height: 88,
     marginTop: 8,
-    borderRadius: 12,
+    borderRadius: 18,
     overflow: "hidden",
     backgroundColor: "#1F2428",
-    borderWidth: 1,
-    borderColor: D.hair,
   },
   water: { position: "absolute", left: 0, right: 0, bottom: 0 },
   waterSurface: {
@@ -860,5 +865,5 @@ const s = StyleSheet.create({
     height: 88,
     marginTop: 8,
   },
-  ray: { flex: 1, borderRadius: 3 },
+  ray: { flex: 1, borderRadius: 6 },
 });

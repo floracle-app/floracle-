@@ -4,8 +4,10 @@
   "version": "1.0.0",
   "dependencies": {
     "@expo-google-fonts/bitcount-grid-double": "^0.4.1",
+    "@expo-google-fonts/fredoka": "^0.4.1",
     "@expo-google-fonts/im-fell-english": "^0.4.0",
     "@expo-google-fonts/im-fell-english-sc": "^0.4.0",
+    "@expo-google-fonts/nunito": "^0.4.2",
     "@expo/ui": "~57.0.23",
     "@expo/vector-icons": "^15.0.2",
     "@react-navigation/native": "^7.5.0",

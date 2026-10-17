@@ -1,16 +1,47 @@
-// import { Stack } from "expo-router";
+import {
+  Fredoka_600SemiBold,
+  Fredoka_700Bold,
+} from "@expo-google-fonts/fredoka";
+import {
+  Nunito_400Regular,
+  Nunito_600SemiBold,
+  Nunito_700Bold,
+  Nunito_900Black,
+} from "@expo-google-fonts/nunito";
+import { useFonts } from "expo-font";
+import { DarkTheme, Stack, ThemeProvider } from "expo-router";
 
-// export default function RootLayout() {
-//   return <Stack screenOptions={{ headerShown: false }} />;
-// }
-
-import { Stack } from "expo-router";
-import { KeyboardProvider } from "react-native-keyboard-controller";
+const theme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: "#15171A",
+    card: "#15171A",
+  },
+};
 
 export default function RootLayout() {
+  const [loaded, error] = useFonts({
+    Fredoka_600SemiBold,
+    Fredoka_700Bold,
+    Nunito_400Regular,
+    Nunito_600SemiBold,
+    Nunito_700Bold,
+    Nunito_900Black,
+  });
+
+  // Wait for the fonts so text doesn't flash in the wrong typeface.
+  // If loading fails, carry on with system fonts instead of a blank screen.
+  if (!loaded && !error) return null;
+
   return (
-    <KeyboardProvider>
-      <Stack screenOptions={{ headerShown: false }} />
-    </KeyboardProvider>
+    <ThemeProvider value={theme}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: "#15171A" },
+        }}
+      />
+    </ThemeProvider>
   );
 }

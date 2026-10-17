@@ -1,20 +1,23 @@
 import { LinearGradient } from "expo-linear-gradient";
 import {
-    Image,
-    ImageSourcePropType,
-    StyleSheet,
-    Text,
-    View,
+  Image,
+  ImageSourcePropType,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
+import { D, F } from "./dashTheme";
 
+// Same keys as before, now pointing at the soft theme, so anything that
+// imports C (FormField, other steps) picks up the new look automatically.
 export const C = {
-  bg: "#15171A",
-  ink: "#EEEDE8",
-  sub: "#9EA3A0",
-  gold: "#D9A94A",
-  field: "#1E2124",
-  raised: "#33383D",
-  border: "#3A3F44",
+  bg: D.bg,
+  ink: D.ink,
+  sub: D.sub,
+  gold: D.primary, // accent colour: forest green
+  field: D.card,
+  raised: D.raised,
+  border: D.line,
 };
 
 type Props = {
@@ -42,7 +45,7 @@ export default function StepHero({
         accessibilityLabel={imageLabel}
       />
       <LinearGradient
-        colors={["#15171AB3", "#15171A00", "#15171A00", "#15171AD9", C.bg]}
+        colors={["#15171AB3", "#15171A00", "#15171A00", "#15171AD9", D.bg]}
         locations={[0, 0.3, 0.52, 0.8, 1]}
         style={s.fill}
       />
@@ -61,23 +64,10 @@ export default function StepHero({
 }
 
 const s = StyleSheet.create({
-  hero: { justifyContent: "space-between", overflow: "hidden" },
-  fill: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    width: "100%",
-    height: "100%",
-  },
+  hero: { justifyContent: "space-between", overflow: "hidden", borderBottomLeftRadius: 36, borderBottomRightRadius: 36 },
+  fill: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
   mark: { width: 72, height: 72, alignSelf: "center", marginTop: 44 },
-  text: { paddingHorizontal: 24, paddingBottom: 4 },
-  kicker: { fontFamily: "IBMPlexSans_500Medium", fontSize: 14, color: C.gold },
-  title: {
-    fontFamily: "IBMPlexSans_600SemiBold",
-    fontSize: 30,
-    lineHeight: 34,
-    letterSpacing: -0.9,
-    color: C.ink,
-    marginTop: 8,
-  },
+  text: { paddingHorizontal: 24, paddingBottom: 12 },
+  kicker: { fontFamily: F.s, fontSize: 14, color: D.primary },
+  title: { fontFamily: F.x, fontSize: 32, lineHeight: 37, letterSpacing: -0.6, color: D.ink, marginTop: 6 },
 });

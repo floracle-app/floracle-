@@ -12,7 +12,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { D, F, STATUS } from "../../Components/dashTheme";
+import { D, F, R, SHADOW, STATUS } from "../../Components/dashTheme";
 import { GardenZone, setPendingZone, useZones } from "../../store/garden";
 
 const today = new Date().toLocaleDateString("en-GB", {
@@ -278,7 +278,7 @@ function AddSheet({
             pressed && { opacity: 0.8 },
           ]}
         >
-          <Text style={{ fontFamily: F.m, fontSize: 16, color: D.onGold }}>
+          <Text style={{ fontFamily: F.d, fontSize: 17, color: D.onPrimary }}>
             Continue
           </Text>
         </Pressable>
@@ -296,7 +296,7 @@ export default function Dashboard() {
   return (
     <View style={{ flex: 1, backgroundColor: D.bg }}>
       <ScrollView
-        contentContainerStyle={{ paddingTop: top + 8, paddingBottom: 32 }}
+        contentContainerStyle={{ paddingTop: top + 8, paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
       >
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: 460 }]}>
@@ -328,14 +328,14 @@ export default function Dashboard() {
               onPress={() => setAdding(true)}
             />
             <Pressable style={s.avatar} accessibilityLabel="Account">
-              <Text style={{ fontFamily: F.m, fontSize: 13, color: D.ink }}>M</Text>
+              <Ionicons name="person-outline" size={18} color={D.ink} />
             </Pressable>
           </View>
         </View>
 
         <View style={{ paddingHorizontal: 20, paddingTop: 4 }}>
           <Text style={s.hello} accessibilityRole="header">
-            {greeting}, Munim
+            {greeting}
           </Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 }}>
             <Ionicons name="location-outline" size={14} color={D.sub} />
@@ -374,35 +374,35 @@ const s = StyleSheet.create({
   vine: { position: "absolute", top: -30, right: -60, height: 320, width: 220 },
   topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: 20, paddingRight: 12 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: D.raised, alignItems: "center", justifyContent: "center", marginLeft: 4 },
-  hello: { fontFamily: F.m, fontSize: 24, lineHeight: 29, letterSpacing: -0.4, color: D.ink },
+  avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: D.raised, alignItems: "center", justifyContent: "center", marginLeft: 4 },
+  hello: { fontFamily: F.x, fontSize: 30, lineHeight: 35, letterSpacing: -0.4, color: D.ink },
   meta: { fontFamily: F.r, fontSize: 13, color: D.sub },
   secHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: 20 },
-  secTitle: { fontFamily: F.m, fontSize: 13, letterSpacing: 0.26, color: D.sub },
-  secAction: { fontFamily: F.m, fontSize: 13, color: D.gold },
-  card: { marginHorizontal: 16, marginTop: 12, backgroundColor: D.card, borderWidth: 1, borderColor: D.hair, borderRadius: 18, paddingHorizontal: 16 },
+  secTitle: { fontFamily: F.d, fontSize: 19, color: D.ink },
+  secAction: { fontFamily: F.s, fontSize: 13, color: D.primary, backgroundColor: D.mustardSoft, borderRadius: R.pill, paddingHorizontal: 10, paddingVertical: 2, overflow: "hidden" },
+  card: { marginHorizontal: 16, marginTop: 12, backgroundColor: D.card, borderRadius: R.card, paddingHorizontal: 18, ...SHADOW },
   divider: { borderBottomWidth: 1, borderBottomColor: D.line },
-  itemTitle: { fontFamily: F.m, fontSize: 15, color: D.ink },
-  body: { fontFamily: F.r, fontSize: 13, lineHeight: 19, color: D.sub },
+  itemTitle: { fontFamily: F.s, fontSize: 15, color: D.ink },
+  body: { fontFamily: F.r, fontSize: 13.5, lineHeight: 19, color: D.sub },
   empty: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
-  emptyIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(127,181,97,0.14)", alignItems: "center", justifyContent: "center" },
+  emptyIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: D.sageSoft, alignItems: "center", justifyContent: "center" },
   initial: { backgroundColor: D.raised, alignItems: "center", justifyContent: "center" },
   stripContent: { paddingHorizontal: 20, gap: 14 },
   stripItem: { width: 72, alignItems: "center", gap: 8 },
-  ring: { width: 68, height: 68, borderRadius: 34, borderWidth: 2, padding: 3 },
+  ring: { width: 70, height: 70, borderRadius: 35, borderWidth: 2.5, padding: 3 },
   ringImg: { width: 58, height: 58, borderRadius: 29 },
-  ringAdd: { borderStyle: "dashed", borderColor: "rgba(245,166,35,0.55)", alignItems: "center", justifyContent: "center" },
-  stripName: { fontFamily: F.m, fontSize: 13, color: D.ink, maxWidth: 72 },
+  ringAdd: { borderStyle: "dashed", borderColor: "rgba(245,166,35,0.55)", backgroundColor: D.mustardSoft, alignItems: "center", justifyContent: "center" },
+  stripName: { fontFamily: F.s, fontSize: 13, color: D.ink, maxWidth: 72 },
   tRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
   tHead: { paddingVertical: 10 },
-  tHeadText: { fontFamily: F.m, fontSize: 11, letterSpacing: 0.44, color: D.sub },
-  zoneIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: D.raised, alignItems: "center", justifyContent: "center" },
-  count: { fontFamily: F.m, fontSize: 15, color: D.ink, minWidth: 40, textAlign: "right", fontVariant: ["tabular-nums"] },
+  tHeadText: { fontFamily: F.s, fontSize: 11, letterSpacing: 0.8, color: D.faint },
+  zoneIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: D.raised, alignItems: "center", justifyContent: "center" },
+  count: { fontFamily: F.d, fontSize: 16, color: D.ink, minWidth: 40, textAlign: "right", fontVariant: ["tabular-nums"] },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)" },
-  sheet: { backgroundColor: D.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 10 },
+  sheet: { backgroundColor: D.card, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 20, paddingTop: 10 },
   grab: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: D.faint, marginBottom: 14 },
-  sheetTitle: { fontFamily: F.s, fontSize: 20, color: D.ink },
-  opt: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: D.hair, backgroundColor: D.raised },
-  optOn: { borderColor: D.gold },
-  cta: { marginTop: 18, minHeight: 52, borderRadius: 26, backgroundColor: D.gold, alignItems: "center", justifyContent: "center" },
+  sheetTitle: { fontFamily: F.x, fontSize: 24, color: D.ink },
+  opt: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 62, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 18, borderWidth: 2, borderColor: "transparent", backgroundColor: D.raised },
+  optOn: { borderColor: D.primary, backgroundColor: D.mustardSoft },
+  cta: { marginTop: 20, minHeight: 56, borderRadius: R.pill, backgroundColor: D.primary, alignItems: "center", justifyContent: "center" },
 });

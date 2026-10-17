@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { getCurrentUserId } from "../../auth";
 import { API_URL } from "../../config";
-import { C } from "../../Components/StepHero";
+import { D, F, R, SHADOW } from "../../Components/dashTheme";
 import { StepNav } from "../../Components/StepTop";
 import { useWizard, useWizardFooter } from "../../Components/WizardContext";
 import {
@@ -177,7 +177,7 @@ export default function ConfirmStep() {
             />
           ) : (
             <View style={[s.photo, s.photoEmpty]}>
-              <Ionicons name="leaf" size={48} color={C.sub} />
+              <Ionicons name="leaf" size={48} color={D.primary} />
             </View>
           )}
           <View style={{ padding: 16 }}>
@@ -194,7 +194,7 @@ export default function ConfirmStep() {
         <View style={s.list}>
           {rows.map((r, i) => (
             <View key={r.k} style={[s.row, i > 0 && s.divider]}>
-              <Ionicons name={r.icon} size={20} color={C.gold} />
+              <Ionicons name={r.icon} size={20} color={D.primary} />
               <Text style={s.rowKey}>{r.k}</Text>
               <Text style={s.rowVal} numberOfLines={1}>
                 {r.v}
@@ -208,7 +208,7 @@ export default function ConfirmStep() {
         <View style={s.list}>
           {care.map((r, i) => (
             <View key={r.k} style={[s.row, i > 0 && s.divider]}>
-              <Ionicons name={r.icon} size={20} color={C.gold} />
+              <Ionicons name={r.icon} size={20} color={D.primary} />
               <Text style={s.rowKey}>{r.k}</Text>
               <Text style={s.rowVal}>{r.v}</Text>
             </View>
@@ -229,92 +229,23 @@ export default function ConfirmStep() {
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.bg },
+  screen: { flex: 1, backgroundColor: D.bg },
   body: { paddingTop: 20, paddingBottom: 32 },
-  kicker: { fontFamily: "IBMPlexSans_500Medium", fontSize: 14, color: C.gold },
-  title: {
-    fontFamily: "IBMPlexSans_600SemiBold",
-    fontSize: 30,
-    lineHeight: 34,
-    letterSpacing: -0.9,
-    color: C.ink,
-    marginTop: 8,
-  },
-  subtitle: {
-    fontFamily: "IBMPlexSans_400Regular",
-    fontSize: 17,
-    lineHeight: 25,
-    color: C.sub,
-    marginTop: 10,
-  },
-  plantCard: {
-    marginTop: 24,
-    borderRadius: 20,
-    backgroundColor: C.field,
-    overflow: "hidden",
-  },
-  photo: { width: "100%", height: 200, backgroundColor: C.raised },
+  kicker: { fontFamily: F.s, fontSize: 14, color: D.primary },
+  title: { fontFamily: F.x, fontSize: 32, lineHeight: 37, letterSpacing: -0.6, color: D.ink, marginTop: 6 },
+  subtitle: { fontFamily: F.r, fontSize: 17, lineHeight: 25, color: D.sub, marginTop: 10 },
+  plantCard: { marginTop: 24, borderRadius: R.card + 4, backgroundColor: D.card, overflow: "hidden", ...SHADOW },
+  photo: { width: "100%", height: 210, backgroundColor: D.sageSoft },
   photoEmpty: { alignItems: "center", justifyContent: "center" },
-  common: { fontFamily: "IBMPlexSans_600SemiBold", fontSize: 22, color: C.ink },
-  latin: {
-    fontFamily: "IBMPlexSans_400Regular",
-    fontStyle: "italic",
-    fontSize: 15,
-    color: C.sub,
-    marginTop: 2,
-  },
-  credit: {
-    fontFamily: "IBMPlexSans_400Regular",
-    fontSize: 12,
-    color: C.sub,
-    marginTop: 8,
-  },
-  section: {
-    fontFamily: "IBMPlexSans_500Medium",
-    fontSize: 13,
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
-    color: C.sub,
-    marginTop: 28,
-    marginBottom: 8,
-  },
-  list: { borderRadius: 16, backgroundColor: C.field, overflow: "hidden" },
-  row: {
-    minHeight: 54,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  divider: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: C.border,
-  },
-  rowKey: {
-    fontFamily: "IBMPlexSans_400Regular",
-    fontSize: 16,
-    color: C.sub,
-    flex: 1,
-  },
-  rowVal: {
-    fontFamily: "IBMPlexSans_500Medium",
-    fontSize: 16,
-    color: C.ink,
-    maxWidth: "55%",
-    textAlign: "right",
-  },
-  note: {
-    fontFamily: "IBMPlexSans_400Regular",
-    fontSize: 14,
-    lineHeight: 20,
-    color: C.sub,
-    marginTop: 12,
-  },
-  error: {
-    fontFamily: "IBMPlexSans_500Medium",
-    fontSize: 15,
-    color: "#E07A6B",
-    marginTop: 16,
-  },
+  common: { fontFamily: F.x, fontSize: 24, color: D.ink },
+  latin: { fontFamily: F.r, fontStyle: "italic", fontSize: 15, color: D.sub, marginTop: 2 },
+  credit: { fontFamily: F.r, fontSize: 12, color: D.sub, marginTop: 8 },
+  section: { fontFamily: F.d, fontSize: 19, color: D.ink, marginTop: 28, marginBottom: 8 },
+  list: { borderRadius: R.card, backgroundColor: D.card, overflow: "hidden", ...SHADOW },
+  row: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingVertical: 12 },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: D.line },
+  rowKey: { fontFamily: F.r, fontSize: 16, color: D.sub, flex: 1 },
+  rowVal: { fontFamily: F.s, fontSize: 16, color: D.ink, maxWidth: "55%", textAlign: "right" },
+  note: { fontFamily: F.r, fontSize: 14, lineHeight: 20, color: D.sub, marginTop: 12 },
+  error: { fontFamily: F.s, fontSize: 15, color: D.redText, marginTop: 16 },
 });

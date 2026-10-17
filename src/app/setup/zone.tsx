@@ -9,24 +9,17 @@ import {
   Text,
   View,
 } from "react-native";
-import FormField from "../../Components/FormField";
+import SoftField from "../../Components/SoftField";
+import { D, F, R } from "../../Components/dashTheme";
 import { useWizard, useWizardFooter } from "../../Components/WizardContext";
 
-const C = {
-  bg: "#15171A",
-  ink: "#EEEDE8",
-  sub: "#9EA3A0",
-  gold: "#D9A94A",
-  field: "#1E2124",
-  raised: "#33383D",
-  border: "#3A3F44",
-};
-const { userId } = useLocalSearchParams<{ userId?: string }>();
 const SUGGESTIONS = ["Bedroom", "Kitchen", "Office"];
 const LIGHT = ["Low", "Medium", "Bright"] as const;
 type Light = (typeof LIGHT)[number];
 
 export default function ZoneStep() {
+  // (Was at the top of the file, outside the component. Hooks must run inside one.)
+  const { userId } = useLocalSearchParams<{ userId?: string }>();
   const { setData } = useWizard();
   const [name, setName] = useState("");
   const [light, setLight] = useState<Light>("Bright"); // UI only, not saved
@@ -44,7 +37,7 @@ export default function ZoneStep() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: C.bg }}
+      style={{ flex: 1, backgroundColor: D.bg }}
       contentContainerStyle={{ paddingBottom: 16 }}
       keyboardShouldPersistTaps="handled"
     >
@@ -56,8 +49,9 @@ export default function ZoneStep() {
           accessible
           accessibilityLabel="Seedlings sprouting from soil"
         />
+        
         <LinearGradient
-          colors={["#15171AB3", "#15171A00", "#15171A00", "#15171AD9", C.bg]}
+          colors={["#15171AB3", "#15171A00", "#15171A00", "#15171AD9", D.bg]}
           locations={[0, 0.3, 0.52, 0.8, 1]}
           style={s.heroImg}
         />
@@ -78,8 +72,8 @@ export default function ZoneStep() {
           Plants in the same zone share its light and air readings.
         </Text>
 
-        <View style={{ gap: 8 }}>
-          <FormField
+        <View style={{ gap: 12 }}>
+          <SoftField
             label="Zone name"
             value={name}
             onChangeText={setName}
@@ -88,19 +82,19 @@ export default function ZoneStep() {
             returnKeyType="done"
           />
           <View style={s.chips}>
-            {SUGGESTIONS.map((x) => (
-              <Pressable
-                key={x}
-                onPress={() => setName(x)}
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  s.chip,
-                  (pressed || name === x) && { borderColor: C.gold },
-                ]}
-              >
-                <Text style={s.chipText}>{x}</Text>
-              </Pressable>
-            ))}
+            {SUGGESTIONS.map((x) => {
+              const on = name === x;
+              return (
+                <Pressable
+                  key={x}
+                  onPress={() => setName(x)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [s.chip, (pressed || on) && s.chipOn]}
+                >
+                  <Text style={[s.chipText, on && { color: D.primary }]}>{x}</Text>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
 
@@ -115,19 +109,9 @@ export default function ZoneStep() {
                   onPress={() => setLight(x)}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: on }}
-                  style={[s.segItem, on && { backgroundColor: C.raised }]}
+                  style={[s.segItem, on && s.segItemOn]}
                 >
-                  <Text
-                    style={[
-                      s.segText,
-                      on && {
-                        color: C.ink,
-                        fontFamily: "IBMPlexSans_500Medium",
-                      },
-                    ]}
-                  >
-                    {x}
-                  </Text>
+                  <Text style={[s.segText, on && s.segTextOn]}>{x}</Text>
                 </Pressable>
               );
             })}
@@ -139,62 +123,22 @@ export default function ZoneStep() {
 }
 
 const s = StyleSheet.create({
-  hero: { height: 320, justifyContent: "space-between", overflow: "hidden" },
-  heroImg: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    width: "100%",
-    height: "100%",
-  },
+  hero: { height: 320, justifyContent: "space-between", overflow: "hidden", borderBottomLeftRadius: 36, borderBottomRightRadius: 36 },
+  heroImg: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
   mark: { width: 72, height: 72, alignSelf: "center", marginTop: 44 },
-  heroText: { paddingHorizontal: 24, paddingBottom: 4 },
-  kicker: { fontFamily: "IBMPlexSans_500Medium", fontSize: 14, color: C.gold },
-  title: {
-    fontFamily: "IBMPlexSans_600SemiBold",
-    fontSize: 30,
-    lineHeight: 34,
-    letterSpacing: -0.9,
-    color: C.ink,
-    marginTop: 8,
-  },
-  body: { paddingHorizontal: 24, paddingTop: 12, gap: 24 },
-  subtitle: {
-    fontFamily: "IBMPlexSans_400Regular",
-    fontSize: 17,
-    lineHeight: 25,
-    color: C.sub,
-  },
-  label: { fontFamily: "IBMPlexSans_500Medium", fontSize: 14, color: C.sub },
+  heroText: { paddingHorizontal: 24, paddingBottom: 12 },
+  kicker: { fontFamily: F.s, fontSize: 14, color: D.primary },
+  title: { fontFamily: F.x, fontSize: 32, lineHeight: 37, letterSpacing: -0.6, color: D.ink, marginTop: 6 },
+  body: { paddingHorizontal: 24, paddingTop: 16, gap: 24 },
+  subtitle: { fontFamily: F.r, fontSize: 17, lineHeight: 25, color: D.sub },
+  label: { fontFamily: F.s, fontSize: 14, color: D.sub },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: {
-    minHeight: 44,
-    paddingHorizontal: 16,
-    borderRadius: 22,
-    borderWidth: 1.5,
-    borderColor: C.border,
-    justifyContent: "center",
-  },
-  chipText: {
-    fontFamily: "IBMPlexSans_400Regular",
-    fontSize: 15,
-    color: C.ink,
-  },
-  segment: {
-    flexDirection: "row",
-    gap: 4,
-    padding: 4,
-    backgroundColor: C.field,
-    borderWidth: 1.5,
-    borderColor: C.border,
-    borderRadius: 12,
-  },
-  segItem: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: 9,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  segText: { fontFamily: "IBMPlexSans_400Regular", fontSize: 15, color: C.sub },
+  chip: { minHeight: 44, paddingHorizontal: 18, borderRadius: R.pill, backgroundColor: D.card, borderWidth: 2, borderColor: "transparent", justifyContent: "center" },
+  chipOn: { backgroundColor: D.sageSoft, borderColor: D.primary },
+  chipText: { fontFamily: F.m, fontSize: 15, color: D.ink },
+  segment: { flexDirection: "row", gap: 4, padding: 4, backgroundColor: D.raised, borderRadius: R.pill },
+  segItem: { flex: 1, minHeight: 46, borderRadius: R.pill, alignItems: "center", justifyContent: "center" },
+  segItemOn: { backgroundColor: D.primary },
+  segText: { fontFamily: F.m, fontSize: 15, color: D.sub },
+  segTextOn: { fontFamily: F.d, color: D.onPrimary },
 });

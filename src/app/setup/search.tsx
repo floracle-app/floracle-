@@ -10,7 +10,7 @@ import {
     TextInput,
     View,
 } from "react-native";
-import { C } from "../../Components/StepHero";
+import { D, F, R, SHADOW } from "../../Components/dashTheme";
 import { StepArt, StepNav } from "../../Components/StepTop";
 import {
     Plant,
@@ -73,7 +73,7 @@ export default function SearchStep() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: C.bg }}
+      style={{ flex: 1, backgroundColor: D.bg }}
       contentContainerStyle={s.body}
       keyboardShouldPersistTaps="handled"
     >
@@ -90,10 +90,10 @@ export default function SearchStep() {
         <View
           style={[
             s.field,
-            focused && { backgroundColor: "#25292D", borderColor: C.gold },
+            focused && s.fieldOn,
           ]}
         >
-          <Ionicons name="search" size={20} color={C.sub} />
+          <Ionicons name="search" size={20} color={D.sub} />
           <TextInput
             value={query}
             onChangeText={(t) => {
@@ -101,8 +101,8 @@ export default function SearchStep() {
               setPicked(null);
             }}
             placeholder="Monstera, spider plant, fern…"
-            placeholderTextColor={C.sub}
-            selectionColor={C.gold}
+            placeholderTextColor={D.faint}
+            selectionColor={D.primary}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             autoCorrect={false}
@@ -129,7 +129,7 @@ export default function SearchStep() {
                     style={({ pressed }) => [
                       s.row,
                       i > 0 && s.divider,
-                      (on || pressed) && { backgroundColor: "#25292D" },
+                      (on || pressed) && { backgroundColor: D.sageSoft },
                     ]}
                   >
                     {p.photo_url ? (
@@ -140,7 +140,7 @@ export default function SearchStep() {
                       />
                     ) : (
                       <View style={[s.thumb, s.thumbEmpty]}>
-                        <Ionicons name="leaf" size={22} color={C.sub} />
+                        <Ionicons name="leaf" size={22} color={D.sub} />
                       </View>
                     )}
                     <View style={{ flex: 1 }}>
@@ -148,7 +148,7 @@ export default function SearchStep() {
                       <Text style={s.latin}>{p.species}</Text>
                     </View>
                     {on && (
-                      <Ionicons name="checkmark" size={22} color={C.gold} />
+                      <Ionicons name="checkmark" size={22} color={D.primary} />
                     )}
                   </Pressable>
                 );
@@ -177,82 +177,19 @@ export default function SearchStep() {
 
 const s = StyleSheet.create({
   body: { paddingTop: 20, paddingBottom: 24 },
-  kicker: { fontFamily: "IBMPlexSans_500Medium", fontSize: 14, color: C.gold },
-  title: {
-    fontFamily: "IBMPlexSans_600SemiBold",
-    fontSize: 30,
-    lineHeight: 34,
-    letterSpacing: -0.9,
-    color: C.ink,
-    marginTop: 8,
-  },
-  subtitle: {
-    fontFamily: "IBMPlexSans_400Regular",
-    fontSize: 17,
-    lineHeight: 25,
-    color: C.sub,
-    marginTop: 10,
-  },
-  field: {
-    marginTop: 24,
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: C.border,
-    backgroundColor: C.field,
-  },
-  input: {
-    flex: 1,
-    fontFamily: "IBMPlexSans_400Regular",
-    fontSize: 17,
-    color: C.ink,
-    paddingVertical: 12,
-  },
-  count: { fontFamily: "IBMPlexSans_400Regular", fontSize: 13, color: C.sub },
-  list: {
-    marginTop: 8,
-    borderRadius: 16,
-    backgroundColor: C.field,
-    overflow: "hidden",
-  },
-  row: {
-    minHeight: 68,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  divider: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: C.border,
-  },
-  thumb: {
-    width: 48,
-    height: 48,
-    borderRadius: 10,
-    marginRight: 12,
-    backgroundColor: C.raised,
-  },
+  kicker: { fontFamily: F.s, fontSize: 14, color: D.primary },
+  title: { fontFamily: F.x, fontSize: 32, lineHeight: 37, letterSpacing: -0.6, color: D.ink, marginTop: 6 },
+  subtitle: { fontFamily: F.r, fontSize: 17, lineHeight: 25, color: D.sub, marginTop: 10 },
+  field: { marginTop: 24, minHeight: 56, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, ...SHADOW, borderRadius: R.pill, borderWidth: 2, borderColor: D.hair, backgroundColor: D.card },
+  fieldOn: { borderColor: D.primary },
+  input: { flex: 1, fontFamily: F.m, fontSize: 17, color: D.ink, paddingVertical: 12 },
+  count: { fontFamily: F.m, fontSize: 13, color: D.sub },
+  list: { marginTop: 8, borderRadius: R.card, backgroundColor: D.card, overflow: "hidden", ...SHADOW },
+  row: { minHeight: 70, flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 10 },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: D.line },
+  thumb: { width: 50, height: 50, borderRadius: 16, marginRight: 12, backgroundColor: D.sageSoft },
   thumbEmpty: { alignItems: "center", justifyContent: "center" },
-  common: { fontFamily: "IBMPlexSans_500Medium", fontSize: 17, color: C.ink },
-  latin: {
-    fontFamily: "IBMPlexSans_400Regular",
-    fontStyle: "italic",
-    fontSize: 14,
-    color: C.sub,
-    marginTop: 2,
-  },
-
-  hint: {
-    fontFamily: "IBMPlexSans_400Regular",
-    fontSize: 15,
-    lineHeight: 22,
-    color: C.sub,
-    textAlign: "center",
-    marginTop: 16,
-  },
+  common: { fontFamily: F.s, fontSize: 17, color: D.ink },
+  latin: { fontFamily: F.r, fontStyle: "italic", fontSize: 14, color: D.sub, marginTop: 2 },
+  hint: { fontFamily: F.r, fontSize: 15, lineHeight: 22, color: D.sub, textAlign: "center", marginTop: 16 },
 });

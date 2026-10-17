@@ -1,31 +1,17 @@
-import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import { ColorValue } from "react-native";
-import { D, F } from "../../Components/dashTheme";
-
-type IconName = keyof typeof Ionicons.glyphMap;
-
-const icon =
-  (filled: IconName, outline: IconName) =>
-  ({ color, focused, size }: { color: ColorValue; focused: boolean; size: number }) => (
-    <Ionicons name={focused ? filled : outline} size={size} color={color} />
-  );
+import FloatingTabBar from "../../Components/FloatingTabBar";
+import { D } from "../../Components/dashTheme";
 
 export default function TabsLayout() {
   return (
     <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: D.gold,
-        tabBarInactiveTintColor: D.sub,
-        tabBarLabelStyle: { fontFamily: F.m, fontSize: 11 },
-        tabBarStyle: { backgroundColor: D.bg, borderTopColor: D.line },
-      }}
+      tabBar={(props) => <FloatingTabBar {...props} />}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: D.bg } }}
     >
-      <Tabs.Screen name="dashboard" options={{ title: "Home", tabBarIcon: icon("home", "home-outline") }} />
-      <Tabs.Screen name="plants" options={{ title: "Plants", tabBarIcon: icon("flower", "flower-outline") }} />
-      <Tabs.Screen name="discover" options={{ title: "Discover", tabBarIcon: icon("compass", "compass-outline") }} />
-      <Tabs.Screen name="settings" options={{ title: "Settings", tabBarIcon: icon("settings", "settings-outline") }} />
+      <Tabs.Screen name="dashboard" options={{ title: "Home" }} />
+      <Tabs.Screen name="plants" options={{ title: "Plants" }} />
+      <Tabs.Screen name="discover" options={{ title: "Discover" }} />
+      <Tabs.Screen name="settings" options={{ title: "Settings" }} />
     </Tabs>
   );
 }
