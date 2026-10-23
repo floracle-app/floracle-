@@ -1,4 +1,7 @@
 import {
+  BitcountGridDouble_500Medium,
+} from "@expo-google-fonts/bitcount-grid-double";
+import {
   Fredoka_600SemiBold,
   Fredoka_700Bold,
 } from "@expo-google-fonts/fredoka";
@@ -22,6 +25,7 @@ const theme = {
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
+    BitcountGridDouble_500Medium,
     Fredoka_600SemiBold,
     Fredoka_700Bold,
     Nunito_400Regular,

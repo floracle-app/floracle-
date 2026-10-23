@@ -73,7 +73,7 @@ export default function SearchStep() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: D.bg }}
+      style={{ flex: 1 }}
       contentContainerStyle={s.body}
       keyboardShouldPersistTaps="handled"
     >

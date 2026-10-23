@@ -229,7 +229,7 @@ export default function ConfirmStep() {
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: D.bg },
+  screen: { flex: 1 },
   body: { paddingTop: 20, paddingBottom: 32 },
   kicker: { fontFamily: F.s, fontSize: 14, color: D.primary },
   title: { fontFamily: F.x, fontSize: 32, lineHeight: 37, letterSpacing: -0.6, color: D.ink, marginTop: 6 },

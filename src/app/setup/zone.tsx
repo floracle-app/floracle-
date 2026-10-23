@@ -12,15 +12,17 @@ import {
 import SoftField from "../../Components/SoftField";
 import { D, F, R } from "../../Components/dashTheme";
 import { useWizard, useWizardFooter } from "../../Components/WizardContext";
+import { useZones } from "../../store/garden";
 
 const SUGGESTIONS = ["Bedroom", "Kitchen", "Office"];
 const LIGHT = ["Low", "Medium", "Bright"] as const;
 type Light = (typeof LIGHT)[number];
 
 export default function ZoneStep() {
-  // (Was at the top of the file, outside the component. Hooks must run inside one.)
   const { userId } = useLocalSearchParams<{ userId?: string }>();
   const { setData } = useWizard();
+  const existingZones = useZones();
+  const isFirstZone = existingZones.length === 0;
   const [name, setName] = useState("");
   const [light, setLight] = useState<Light>("Bright"); // UI only, not saved
 
@@ -37,7 +39,7 @@ export default function ZoneStep() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: D.bg }}
+      style={{ flex: 1 }}
       contentContainerStyle={{ paddingBottom: 16 }}
       keyboardShouldPersistTaps="handled"
     >
@@ -62,14 +64,16 @@ export default function ZoneStep() {
         <View style={s.heroText}>
           <Text style={s.kicker}>Step 1 of 4</Text>
           <Text style={s.title} accessibilityRole="header">
-            Create your first zone
+            {isFirstZone ? "Create your first zone" : "Add a new zone"}
           </Text>
         </View>
       </View>
 
       <View style={s.body}>
         <Text style={s.subtitle}>
-          Plants in the same zone share its light and air readings.
+          {isFirstZone
+            ? "Plants in the same zone share its light and air readings."
+            : "Name the room or area where this plant will live."}
         </Text>
 
         <View style={{ gap: 12 }}>

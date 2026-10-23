@@ -1,6 +1,6 @@
 // What the user has created so far: zones and the pots (vessels) inside them.
-// Lives in memory (like auth.ts), so it resets when the app reloads.
-// Later this can be filled from GET /api/zones/user/{id} and /api/vessels/zone/{id}.
+// Persisted to AsyncStorage so data survives logout and app restarts.
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from "react";
 import type { Plant } from "../Components/WizardContext";
 
@@ -8,29 +8,53 @@ export type PotSize = "small" | "medium" | "large";
 
 export type GardenVessel = {
   id: string;
-  serverId?: string; // backend vessel id, once saved for real
-  nickname: string; // the name the user gave the pot
-  plantName: string; // catalog common name, e.g. "Spider plant"
+  serverId?: string;
+  nickname: string;
+  plantName: string;
   species: string;
   photoUrl: string | null;
   size: PotSize;
 };
 
 export type GardenZone = {
-  id: string; // local id
-  serverId?: string; // backend id, once the zone has been saved for real
+  id: string;
+  serverId?: string;
   name: string;
   vessels: GardenVessel[];
 };
 
+const STORAGE_KEY = 'floracle_garden_v1';
+
 let zones: GardenZone[] = [];
-let pendingZone: string | null = null; // zone chosen on the dashboard "+" sheet
+let pendingZone: string | null = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 const same = (a: string, b: string) =>
   a.trim().toLowerCase() === b.trim().toLowerCase();
 let counter = 0;
 const uid = (p: string) => `${p}-${Date.now()}-${counter++}`;
+
+// ── Persistence ──────────────────────────────────────────────────────────────
+
+async function persist() {
+  try {
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(zones));
+  } catch {}
+}
+
+// Load from storage on first module import. Fires-and-forgets; any component
+// subscribed via useSyncExternalStore will re-render when the data arrives.
+(async () => {
+  try {
+    const raw = await AsyncStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      zones = JSON.parse(raw) as GardenZone[];
+      emit();
+    }
+  } catch {}
+})();
+
+// ── Mutations ────────────────────────────────────────────────────────────────
 
 export const findZone = (name: string) => zones.find((z) => same(z.name, name));
 
@@ -72,20 +96,15 @@ export function addToGarden(a: {
         },
       ];
   emit();
+  persist();
 }
 
 export const getPendingZone = () => pendingZone;
-export const setPendingZone = (name: string | null) => {
-  pendingZone = name;
-};
-export const clearPendingZone = () => {
-  pendingZone = null;
-};
+export const setPendingZone = (name: string | null) => { pendingZone = name; };
+export const clearPendingZone = () => { pendingZone = null; };
 
 const subscribe = (l: () => void) => {
   listeners.add(l);
-  return () => {
-    listeners.delete(l);
-  };
+  return () => { listeners.delete(l); };
 };
 export const useZones = () => useSyncExternalStore(subscribe, () => zones);

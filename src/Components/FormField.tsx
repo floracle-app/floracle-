@@ -10,19 +10,7 @@ import {
     TextInputProps,
     View,
 } from "react-native";
-
-const P = {
-  ink: "#EEEDE8",
-  label: "#9EA3A0",
-  placeholder: "#9EA3A0",
-  field: "#1E2124",
-  fieldFocus: "#25292D",
-  border: "#3A3F44",
-  gold: "#D9A94A",
-  sheet: "#1E2124",
-  scrim: "#000000B3",
-  divider: "#2B2F33",
-};
+import { D, F } from "./dashTheme";
 
 type TextProps = TextInputProps & { label: string; type?: "text" };
 type SelectProps = {
@@ -61,9 +49,9 @@ function TextField({
       <Text style={styles.label}>{label}</Text>
       <View>
         <TextInput
-          placeholderTextColor={P.placeholder}
-          selectionColor={P.gold}
-          cursorColor={P.gold}
+          placeholderTextColor={D.faint}
+          selectionColor={D.primary}
+          cursorColor={D.primary}
           {...rest}
           secureTextEntry={isPassword && hidden}
           style={[
@@ -94,7 +82,7 @@ function TextField({
             <Ionicons
               name={hidden ? "eye-outline" : "eye-off-outline"}
               size={22}
-              color={focused ? P.ink : P.label}
+              color={focused ? D.ink : D.sub}
             />
           </Pressable>
         )}
@@ -122,7 +110,7 @@ function SelectField({
         style={[styles.input, styles.selectRow, open && styles.inputFocused]}
       >
         <Text
-          style={[styles.value, !value && { color: P.placeholder }]}
+          style={[styles.value, !value && { color: D.faint }]}
           numberOfLines={1}
         >
           {value ?? placeholder}
@@ -130,7 +118,7 @@ function SelectField({
         <Ionicons
           name="chevron-down"
           size={20}
-          color={open ? P.ink : P.label}
+          color={open ? D.ink : D.sub}
         />
       </Pressable>
 
@@ -164,12 +152,12 @@ function SelectField({
                   accessibilityState={{ selected }}
                   style={({ pressed }) => [
                     styles.option,
-                    pressed && { backgroundColor: P.fieldFocus },
+                    pressed && { backgroundColor: D.raised },
                   ]}
                 >
                   <Text style={styles.optionText}>{item}</Text>
                   {selected && (
-                    <Ionicons name="checkmark" size={22} color={P.gold} />
+                    <Ionicons name="checkmark" size={22} color={D.primary} />
                   )}
                 </Pressable>
               );
@@ -182,26 +170,26 @@ function SelectField({
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignSelf: "stretch", gap: 8, marginBottom: 20 },
-  label: { fontFamily: "IBMPlexSans_500Medium", fontSize: 14, color: P.label },
+  wrap: { alignSelf: "stretch", gap: 6, marginBottom: 4 },
+  label: { fontFamily: F.m, fontSize: 14, color: D.sub },
   input: {
-    height: 52,
-    backgroundColor: P.field,
+    height: 54,
+    backgroundColor: D.card,
     borderWidth: 1.5,
-    borderColor: P.border,
-    borderRadius: 12,
+    borderColor: D.hair,
+    borderRadius: 14,
     paddingHorizontal: 16,
-    fontFamily: "IBMPlexSans_400Regular",
+    fontFamily: F.r,
     fontSize: 17,
-    color: P.ink,
+    color: D.ink,
   },
-  inputFocused: { backgroundColor: P.fieldFocus, borderColor: P.gold },
+  inputFocused: { backgroundColor: D.raised, borderColor: D.primary },
   trailing: {
     position: "absolute",
     right: 4,
     top: 4,
-    width: 44,
-    height: 44,
+    width: 46,
+    height: 46,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -213,15 +201,15 @@ const styles = StyleSheet.create({
   },
   value: {
     flex: 1,
-    fontFamily: "IBMPlexSans_400Regular",
+    fontFamily: F.r,
     fontSize: 17,
-    color: P.ink,
+    color: D.ink,
   },
-  scrim: { flex: 1, backgroundColor: P.scrim },
+  scrim: { flex: 1, backgroundColor: "rgba(0,0,0,0.72)" },
   sheet: {
-    backgroundColor: P.sheet,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    backgroundColor: D.card,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     paddingBottom: 34,
     maxHeight: "60%",
   },
@@ -230,13 +218,13 @@ const styles = StyleSheet.create({
     width: 36,
     height: 5,
     borderRadius: 3,
-    backgroundColor: P.border,
-    marginTop: 8,
+    backgroundColor: D.line,
+    marginTop: 10,
   },
   sheetTitle: {
-    fontFamily: "IBMPlexSans_600SemiBold",
+    fontFamily: F.s,
     fontSize: 17,
-    color: P.ink,
+    color: D.ink,
     textAlign: "center",
     paddingVertical: 16,
   },
@@ -248,13 +236,13 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   optionText: {
-    fontFamily: "IBMPlexSans_400Regular",
+    fontFamily: F.r,
     fontSize: 17,
-    color: P.ink,
+    color: D.ink,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: P.divider,
+    backgroundColor: D.line,
     marginLeft: 20,
   },
 });

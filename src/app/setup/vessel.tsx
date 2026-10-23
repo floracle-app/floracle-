@@ -38,7 +38,7 @@ export default function VesselStep() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: D.bg }}
+      style={{ flex: 1 }}
       contentContainerStyle={{ paddingBottom: 24 }}
       keyboardShouldPersistTaps="handled"
     >

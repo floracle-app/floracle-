@@ -1,35 +1,26 @@
-import {
-  BitcountGridDouble_500Medium,
-  useFonts,
-} from "@expo-google-fonts/bitcount-grid-double";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
   Image,
-  ImageBackground,
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
-  useColorScheme,
   View,
 } from "react-native";
+import AnimatedWallpaper from "../Components/AnimatedWallpaper";
+import FormField from "../Components/FormField";
 import KeyboardScreen from "../Components/KeyboardScreen";
 import { WelcomeOverlay } from "../Components/WelcomeOverlay";
+import { D, F, R } from "../Components/dashTheme";
 import { setCurrentUserId } from "../auth";
 import { API_URL } from "../config";
 import type { LoginRequest, User } from "../types/api";
 
 export default function Index() {
-  const [logoFont] = useFonts({
-    BitcountGridDouble_500Medium,
-  });
   const [welcome, setWelcome] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [emailFocused, setEmailFocused] = useState(false);
-  const [passwordFocused, setPasswordFocused] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -62,139 +53,91 @@ export default function Index() {
       setLoading(false);
     }
   };
-  const dark = useColorScheme() === "dark";
 
-  if (!logoFont) {
-    return null;
-  }
   return (
-    <ImageBackground
-      source={require("../../assets/images/floracle-updated-bg.jpg")}
-      style={styles.container}
-      resizeMode="cover"
-    >
-      <KeyboardScreen
-        contentContainerStyle={{
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <View>
-          <View style={{ flexDirection: "column", alignItems: "center" }}>
+    <AnimatedWallpaper>
+      <KeyboardScreen contentContainerStyle={s.scroll}>
+        <View style={s.content}>
+
+          {/* Logo + wordmark */}
+          <View style={s.brand}>
             <Image
-              style={styles.logo}
+              style={s.logo}
               source={require("../../assets/images/updated_floracle_logo.png")}
-            ></Image>
-            <Text style={styles.logo_wordmark}>Floracle </Text>
+            />
+            <Text style={s.wordmark}>Floracle</Text>
           </View>
 
-          <Text
-            style={{
-              color: "white",
-              fontSize: 32,
-              marginBottom: 20,
-              fontFamily: "IBM Plex Sans",
-              fontWeight: "500",
-              textAlign: "center",
-              marginTop: 32,
-            }}
-          >
-            Plants tell{"\n"}what they need
-          </Text>
-          <Text
-            style={{
-              fontFamily: "IBM Plex Sans",
-              color: "#A9A8CE",
-              fontSize: 18,
-              marginBottom: 20,
-              textAlign: "center",
-            }}
-          >
-            Sign in to see what your sensors have logged.
-          </Text>
-          <Text style={styles.label}>Email:</Text>
-          <TextInput
-            value={email}
-            onChangeText={setEmail}
-            style={[styles.input, emailFocused && styles.inputFocused]}
-            onFocus={() => setEmailFocused(true)}
-            onBlur={() => setEmailFocused(false)}
-            placeholder="Email"
-            placeholderTextColor={dark ? "#9796BF" : "#6F6C90"}
-            selectionColor={dark ? "#D9A94A" : "#6F6C90"}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoComplete="email"
-          ></TextInput>
-          <Text style={styles.label}>Password:</Text>
-          <TextInput
-            value={password}
-            onChangeText={setPassword}
-            style={[styles.input, passwordFocused && styles.inputFocused]}
-            onFocus={() => setPasswordFocused(true)}
-            onBlur={() => setPasswordFocused(false)}
-            placeholder="Password"
-            secureTextEntry={true}
-            placeholderTextColor={dark ? "#9796BF" : "#6F6C90"}
-            selectionColor={dark ? "#D9A94A" : "#6F6C90"}
-          ></TextInput>
-          {error ? (
-            <Text
-              style={{
-                color: "#E5877F",
-                fontSize: 14,
-                marginTop: 16,
-                textAlign: "center",
-              }}
+          {/* Headline */}
+          <View style={s.headline}>
+            <Text style={s.title}>Plants tell{"\n"}what they need</Text>
+            <Text style={s.sub}>Sign in to see what your sensors have logged.</Text>
+          </View>
+
+          {/* Form */}
+          <View style={s.form}>
+            <FormField
+              label="Email"
+              value={email}
+              onChangeText={setEmail}
+              placeholder="you@example.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+              textContentType="emailAddress"
+            />
+            <FormField
+              label="Password"
+              value={password}
+              onChangeText={setPassword}
+              placeholder="Your password"
+              secureTextEntry
+              autoComplete="password"
+              textContentType="password"
+            />
+            {error ? (
+              <Text style={s.error}>{error}</Text>
+            ) : null}
+          </View>
+
+          {/* CTA */}
+          <View style={s.actions}>
+            <Pressable
+              style={({ pressed }) => [
+                s.btn,
+                !canSubmit && { opacity: 0.4 },
+                pressed && { opacity: 0.82 },
+              ]}
+              onPress={signIn}
+              disabled={!canSubmit || welcome !== null}
+              accessibilityRole="button"
             >
-              {error}
+              {loading ? (
+                <ActivityIndicator color={D.onPrimary} />
+              ) : (
+                <Text style={s.btnText}>Sign in</Text>
+              )}
+            </Pressable>
+
+            <View style={s.divider} />
+
+            <Text style={s.legal}>
+              New here?{" "}
+              <Text
+                style={s.link}
+                onPress={() => router.replace("./create_account")}
+              >
+                Create an account.
+              </Text>
             </Text>
-          ) : null}
-          <Pressable
-            style={({ pressed }) => [
-              styles.createAccountPressable,
-              !canSubmit && { opacity: 0.4 },
-              pressed && styles.createAccountPressablePressed,
-            ]}
-            onPress={signIn}
-            disabled={!canSubmit || welcome !== null}
-          >
-            {loading ? (
-              <ActivityIndicator color="black" />
-            ) : (
-              <Text style={styles.createAccountText}>Sign in</Text>
-            )}
-          </Pressable>
-          <Text
-            style={{
-              color: "#A9A8CE",
-              fontSize: 14,
-              marginTop: 40,
-              textAlign: "center",
-            }}
-          >
-            New here?{" "}
-            <Text
-              style={{ color: "#D9A94A", fontWeight: "600" }}
-              onPress={() => {
-                router.replace("./create_account");
-              }}
-            >
-              Create an account.
+            <Text style={s.tiny}>
+              By signing in you agree to our Terms of Service and Privacy Policy.
             </Text>
-          </Text>
-          <Text
-            style={{
-              color: "#A9A8CE",
-              fontSize: 14,
-              marginTop: 20,
-              textAlign: "center",
-            }}
-          >
-            By signing in, you agree to our Terms of Service and Privacy Policy.
-          </Text>
+          </View>
+
         </View>
       </KeyboardScreen>
+
       <WelcomeOverlay
         visible={welcome !== null}
         variant="signin"
@@ -202,83 +145,101 @@ export default function Index() {
         subtitle="Signed in"
         onDone={() => router.replace("./dashboard")}
       />
-    </ImageBackground>
+    </AnimatedWallpaper>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#15171A",
-    padding: 20,
-  },
-  logo: {
-    width: 220,
-    height: 220,
-    marginBottom: -55,
-    marginTop: -20,
-  },
-  logo_wordmark: {
-    fontSize: 24,
-    alignSelf: "center",
-    color: "#DDA858",
-    marginBottom: 12,
-    marginLeft: 8,
-    fontFamily: "BitcountGridDouble_500Medium",
-  },
-  createAccountText: {
-    fontSize: 16,
-    fontWeight: "500",
-    color: "black",
-  },
-  createAccountPressable: {
-    borderWidth: 1,
-    borderColor: "#4A4C85",
-    backgroundColor: "#D9A94A",
-    borderRadius: 12,
-    padding: 10,
-    margin: 10,
-    width: 350,
-    height: 60,
-    justifyContent: "center",
-    alignItems: "center",
-    fontWeight: "bold",
-    marginTop: 30,
-  },
-  createAccountPressablePressed: {
-    backgroundColor: "#BF9139",
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: "#4A4C85",
-    backgroundColor: "",
-    borderRadius: 12,
-    padding: 10,
-    margin: 10,
-    width: 350,
-    height: 60,
-    justifyContent: "center",
-    alignItems: "center",
-    color: "white",
-  },
-  inputFocused: {
-    borderColor: "#D9A94A",
-    backgroundColor: "rgb(26, 26, 45)",
-  },
-  label: {
-    color: "#d6d6e3",
-    fontSize: 14,
-    alignSelf: "flex-start",
-    marginLeft: 10,
-    marginTop: 2,
-  },
-  content: {
+const s = StyleSheet.create({
+  scroll: {
     flexGrow: 1,
     justifyContent: "center",
-    paddingHorizontal: 24,
-    paddingVertical: 48,
-    gap: 32,
+  },
+  content: {
+    paddingHorizontal: 28,
+    paddingVertical: 32,
+    gap: 28,
+  },
+  brand: {
+    alignItems: "center",
+    gap: 0,
+  },
+  logo: {
+    width: 180,
+    height: 180,
+    marginBottom: -44,
+    marginTop: -16,
+  },
+  wordmark: {
+    fontFamily: "BitcountGridDouble_500Medium",
+    fontSize: 28,
+    color: D.primary,
+    letterSpacing: 1,
+  },
+  headline: {
+    gap: 10,
+    alignItems: "center",
+  },
+  title: {
+    fontFamily: F.x,
+    fontSize: 36,
+    lineHeight: 42,
+    letterSpacing: -0.5,
+    color: D.ink,
+    textAlign: "center",
+  },
+  sub: {
+    fontFamily: F.r,
+    fontSize: 16,
+    lineHeight: 23,
+    color: D.sub,
+    textAlign: "center",
+  },
+  form: {
+    gap: 4,
+  },
+  error: {
+    fontFamily: F.r,
+    fontSize: 14,
+    color: D.redText,
+    textAlign: "center",
+    marginTop: 4,
+  },
+  actions: {
+    gap: 12,
+  },
+  btn: {
+    height: 56,
+    borderRadius: R.pill,
+    backgroundColor: D.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  btnText: {
+    fontFamily: F.d,
+    fontSize: 18,
+    color: D.onPrimary,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: "rgba(255,255,255,0.10)",
+    marginVertical: 4,
+  },
+  legal: {
+    fontFamily: F.r,
+    fontSize: 14,
+    lineHeight: 20,
+    color: D.sub,
+    textAlign: "center",
+  },
+  link: {
+    fontFamily: F.s,
+    color: D.primary,
+  },
+  tiny: {
+    fontFamily: F.r,
+    fontSize: 12,
+    lineHeight: 17,
+    color: D.faint,
+    textAlign: "center",
   },
 });

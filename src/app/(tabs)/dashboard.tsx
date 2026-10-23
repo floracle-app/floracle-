@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
 import { D, F, R, SHADOW, STATUS } from "../../Components/dashTheme";
 import { GardenZone, setPendingZone, useZones } from "../../store/garden";
 
@@ -294,28 +295,20 @@ export default function Dashboard() {
   const [adding, setAdding] = useState(false);
 
   return (
-    <View style={{ flex: 1, backgroundColor: D.bg }}>
-      <ScrollView
+    <AnimatedWallpaper>
+      {/* Soft gradient that fades the wallpaper into the card background colour */}
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: 460 }]}>
+        <LinearGradient
+          colors={["rgba(17,22,19,0)", "rgba(17,22,19,0)", D.bg]}
+          locations={[0, 0.35, 0.75]}
+          style={StyleSheet.absoluteFill}
+        />
+      </View>
+
+<ScrollView
         contentContainerStyle={{ paddingTop: top + 8, paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
       >
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: 460 }]}>
-          <Image
-            source={require("../../../assets/images/floracle-circuit-slate.png")}
-            style={s.wall}
-            resizeMode="cover"
-          />
-          <Image
-            source={require("../../../assets/images/vine-5.png")}
-            style={s.vine}
-            resizeMode="contain"
-          />
-          <LinearGradient
-            colors={["rgba(21,23,26,0)", "rgba(21,23,26,0)", D.bg]}
-            locations={[0, 0.3, 0.7]}
-            style={StyleSheet.absoluteFill}
-          />
-        </View>
 
         <View style={s.topBar}>
           <Text style={s.meta}>{today}</Text>
@@ -365,14 +358,12 @@ export default function Dashboard() {
       </ScrollView>
 
       <AddSheet visible={adding} zones={zones} onClose={() => setAdding(false)} />
-    </View>
+    </AnimatedWallpaper>
   );
 }
 
 const s = StyleSheet.create({
-  wall: { position: "absolute", top: 0, left: 0, right: 0, height: 460, opacity: 0.7 },
-  vine: { position: "absolute", top: -30, right: -60, height: 320, width: 220 },
-  topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: 20, paddingRight: 12 },
+topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: 20, paddingRight: 12 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: D.raised, alignItems: "center", justifyContent: "center", marginLeft: 4 },
   hello: { fontFamily: F.x, fontSize: 30, lineHeight: 35, letterSpacing: -0.4, color: D.ink },

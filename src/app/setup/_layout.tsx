@@ -5,6 +5,7 @@ import {
   useKeyboardState,
 } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
 import { D, F, R } from "../../Components/dashTheme";
 import {
   STEPS,
@@ -73,19 +74,21 @@ export default function SetupLayout() {
   const typing = useKeyboardState((k) => k.isVisible);
   return (
     <WizardProvider>
+      <AnimatedWallpaper>
       <KeyboardAvoidingView
         behavior="padding"
-        style={{ flex: 1, backgroundColor: D.bg }}
+        style={{ flex: 1 }}
       >
         <Stack
           screenOptions={{
             headerShown: false,
             animation: "slide_from_right",
-            contentStyle: { backgroundColor: D.bg },
+            contentStyle: { backgroundColor: "transparent" },
           }}
         />
         <Footer typing={typing} />
       </KeyboardAvoidingView>
+      </AnimatedWallpaper>
     </WizardProvider>
   );
 }

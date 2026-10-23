@@ -1,10 +1,143 @@
-import { Text, View } from "react-native";
-import { D, F } from "../../Components/dashTheme";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
+import { D, F, R, SHADOW } from "../../Components/dashTheme";
+import { clearCurrentUserId } from "../../auth";
+import { clearUserId } from "../../session";
 
-export default function Settings() {
+type RowProps = {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  value?: string;
+  onPress?: () => void;
+  destructive?: boolean;
+};
+
+function Row({ icon, label, value, onPress, destructive }: RowProps) {
   return (
-    <View style={{ flex: 1, backgroundColor: D.bg, alignItems: "center", justifyContent: "center" }}>
-      <Text style={{ fontFamily: F.m, fontSize: 17, color: D.sub }}>Settings (coming soon)</Text>
-    </View>
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      style={({ pressed }) => [s.row, pressed && onPress && { opacity: 0.65 }]}
+      accessibilityRole={onPress ? "button" : "none"}
+    >
+      <View style={[s.rowIcon, destructive && { backgroundColor: "rgba(229,112,95,0.14)" }]}>
+        <Ionicons name={icon} size={20} color={destructive ? D.red : D.primary} />
+      </View>
+      <Text style={[s.rowLabel, destructive && { color: D.red }]}>{label}</Text>
+      {value ? <Text style={s.rowValue}>{value}</Text> : null}
+      {!destructive && <Ionicons name="chevron-forward" size={18} color={D.faint} />}
+    </Pressable>
   );
 }
+
+export default function Settings() {
+  const { top } = useSafeAreaInsets();
+
+  const handleLogout = async () => {
+    clearCurrentUserId();
+    await clearUserId();
+    router.replace("/");
+  };
+
+  return (
+    <AnimatedWallpaper>
+      <ScrollView
+        contentContainerStyle={{ paddingTop: top + 20, paddingBottom: 60 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <Text style={s.heading}>Settings</Text>
+
+        <Text style={s.section}>Account</Text>
+        <View style={s.card}>
+          <Row icon="person-outline" label="Profile" />
+          <View style={s.divider} />
+          <Row icon="lock-closed-outline" label="Change password" />
+          <View style={s.divider} />
+          <Row icon="mail-outline" label="Email notifications" value="On" />
+        </View>
+
+        <Text style={s.section}>Garden</Text>
+        <View style={s.card}>
+          <Row icon="thermometer-outline" label="Units" value="°F / in" />
+          <View style={s.divider} />
+          <Row icon="time-outline" label="Watering reminders" value="Daily" />
+          <View style={s.divider} />
+          <Row icon="hardware-chip-outline" label="Sensor devices" />
+        </View>
+
+        <Text style={s.section}>App</Text>
+        <View style={s.card}>
+          <Row icon="information-circle-outline" label="About Floracle" />
+          <View style={s.divider} />
+          <Row
+            icon="log-out-outline"
+            label="Sign out"
+            onPress={handleLogout}
+            destructive
+          />
+        </View>
+      </ScrollView>
+    </AnimatedWallpaper>
+  );
+}
+
+const s = StyleSheet.create({
+  heading: {
+    fontFamily: F.x,
+    fontSize: 32,
+    letterSpacing: -0.4,
+    color: D.ink,
+    paddingHorizontal: 20,
+    marginBottom: 8,
+  },
+  section: {
+    fontFamily: F.s,
+    fontSize: 12,
+    letterSpacing: 0.8,
+    color: D.faint,
+    paddingHorizontal: 20,
+    marginTop: 28,
+    marginBottom: 8,
+  },
+  card: {
+    marginHorizontal: 16,
+    backgroundColor: D.card,
+    borderRadius: R.card,
+    paddingHorizontal: 18,
+    ...SHADOW,
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 56,
+    paddingVertical: 4,
+  },
+  rowIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: D.raised,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  rowLabel: {
+    fontFamily: F.m,
+    fontSize: 15,
+    color: D.ink,
+    flex: 1,
+  },
+  rowValue: {
+    fontFamily: F.r,
+    fontSize: 14,
+    color: D.sub,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: D.line,
+    marginLeft: 48,
+  },
+});
