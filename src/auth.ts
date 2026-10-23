@@ -9,3 +9,7 @@ export function setCurrentUserId(id: string | null) {
 export function getCurrentUserId() {
   return currentUserId;
 }
+
+export function clearCurrentUserId() {
+  currentUserId = null;
+}

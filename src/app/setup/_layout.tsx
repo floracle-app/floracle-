@@ -1,17 +1,36 @@
 import { Stack, usePathname } from "expo-router";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import {
   KeyboardAvoidingView,
   useKeyboardState,
 } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StepDots } from "../../Components/StepDots";
+import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
+import { D, F, R } from "../../Components/dashTheme";
 import {
   STEPS,
   Step,
   WizardProvider,
   useWizard,
 } from "../../Components/WizardContext";
+
+// Progress dots: the current step stretches into a forest-green pill.
+function Dots({ index, total }: { index: number; total: number }) {
+  return (
+    <View
+      style={s.dots}
+      accessible
+      accessibilityLabel={`Step ${index + 1} of ${total}`}
+    >
+      {Array.from({ length: total }, (_, i) => (
+        <View
+          key={i}
+          style={[s.dot, i === index ? s.dotOn : i < index ? s.dotDone : null]}
+        />
+      ))}
+    </View>
+  );
+}
 
 function Footer({ typing }: { typing: boolean }) {
   const { footer } = useWizard();
@@ -23,41 +42,26 @@ function Footer({ typing }: { typing: boolean }) {
 
   return (
     <View
-      style={{
-        paddingHorizontal: 24,
-        paddingTop: 16,
-        paddingBottom: typing ? 12 : bottom + 16,
-        gap: typing ? 0 : 20,
-        backgroundColor: "#15171A",
-      }}
+      style={[
+        s.footer,
+        { paddingBottom: typing ? 12 : bottom + 16, gap: typing ? 0 : 18 },
+      ]}
     >
-      {!typing && <StepDots index={index} total={STEPS.length} />}
+      {!typing && <Dots index={index} total={STEPS.length} />}
       <Pressable
         onPress={footer?.onPress}
         disabled={off}
         accessibilityRole="button"
-        style={({ pressed }) => ({
-          height: 52,
-          borderRadius: 12,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: footer?.disabled
-            ? "#2B2F33"
-            : pressed
-              ? "#BF9139"
-              : "#D9A94A",
-        })}
+        style={({ pressed }) => [
+          s.cta,
+          { backgroundColor: grey ? D.line : D.primary },
+          pressed && !grey && { opacity: 0.85 },
+        ]}
       >
         {footer?.loading ? (
-          <ActivityIndicator color="#15171A" />
+          <ActivityIndicator color={D.onPrimary} />
         ) : (
-          <Text
-            style={{
-              fontFamily: "IBMPlexSans_600SemiBold",
-              fontSize: 17,
-              color: grey ? "#6E7378" : "#15171A",
-            }}
-          >
+          <Text style={[s.ctaText, { color: grey ? D.faint : D.onPrimary }]}>
             {footer?.label}
           </Text>
         )}
@@ -70,19 +74,47 @@ export default function SetupLayout() {
   const typing = useKeyboardState((k) => k.isVisible);
   return (
     <WizardProvider>
+      <AnimatedWallpaper>
       <KeyboardAvoidingView
         behavior="padding"
-        style={{ flex: 1, backgroundColor: "#15171A" }}
+        style={{ flex: 1 }}
       >
         <Stack
           screenOptions={{
             headerShown: false,
             animation: "slide_from_right",
-            contentStyle: { backgroundColor: "#15171A" },
+            contentStyle: { backgroundColor: "transparent" },
           }}
         />
         <Footer typing={typing} />
       </KeyboardAvoidingView>
+      </AnimatedWallpaper>
     </WizardProvider>
   );
 }
+
+const s = StyleSheet.create({
+  footer: {
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    backgroundColor: D.card,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    shadowColor: D.shadow,
+    shadowOpacity: 0.1,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: -4 },
+    elevation: 8,
+  },
+  dots: { flexDirection: "row", alignSelf: "center", gap: 6 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: D.line },
+  dotDone: { backgroundColor: D.sage },
+  dotOn: { width: 24, backgroundColor: D.primary },
+  cta: {
+    height: 56,
+    borderRadius: R.pill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ctaText: { fontFamily: F.d, fontSize: 17 },
+});

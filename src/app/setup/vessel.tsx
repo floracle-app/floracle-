@@ -1,8 +1,8 @@
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import FormField from "../../Components/FormField";
-import { C } from "../../Components/StepHero";
+import SoftField from "../../Components/SoftField";
+import { D, F, R } from "../../Components/dashTheme";
 import { StepArt, StepNav } from "../../Components/StepTop";
 import { useWizard, useWizardFooter } from "../../Components/WizardContext";
 
@@ -38,7 +38,7 @@ export default function VesselStep() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: C.bg }}
+      style={{ flex: 1 }}
       contentContainerStyle={{ paddingBottom: 24 }}
       keyboardShouldPersistTaps="handled"
     >
@@ -62,7 +62,7 @@ export default function VesselStep() {
           recognize.
         </Text>
 
-        <FormField
+        <SoftField
           label="Vessel name"
           value={name}
           onChangeText={setName}
@@ -71,7 +71,7 @@ export default function VesselStep() {
           returnKeyType="done"
         />
 
-        <View style={{ gap: 8, marginTop: -20 }}>
+        <View style={{ gap: 8 }}>
           <Text style={s.label}>Pot size</Text>
           <View style={s.segment} accessibilityRole="radiogroup">
             {SIZES.map((x) => {
@@ -99,57 +99,14 @@ export default function VesselStep() {
 
 const s = StyleSheet.create({
   body: { paddingHorizontal: 24, paddingTop: 10, gap: 24 },
-  subtitle: {
-    fontFamily: "IBMPlexSans_400Regular",
-    fontSize: 17,
-    lineHeight: 25,
-    color: C.sub,
-  },
-  label: {
-    fontFamily: "IBMPlexSans_500Medium",
-    fontSize: 14,
-    color: C.sub,
-  },
-  segment: {
-    flexDirection: "row",
-    gap: 4,
-    padding: 4,
-    backgroundColor: C.field,
-    borderWidth: 1.5,
-    borderColor: C.border,
-    borderRadius: 12,
-  },
-  segItem: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: 9,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  segItemOn: { backgroundColor: "rgba(214,176,92,0.18)" },
-  segText: {
-    fontFamily: "IBMPlexSans_400Regular",
-    fontSize: 15,
-    color: C.sub,
-  },
-  segTextOn: { fontFamily: "IBMPlexSans_500Medium", color: C.gold },
-  hint: {
-    fontFamily: "IBMPlexSans_400Regular",
-    fontSize: 13,
-    color: C.sub,
-  },
-  kicker: {
-    fontFamily: "IBMPlexSans_500Medium",
-    fontSize: 14,
-    color: C.gold,
-    marginTop: 16,
-  },
-  title: {
-    fontFamily: "IBMPlexSans_600SemiBold",
-    fontSize: 30,
-    lineHeight: 34,
-    letterSpacing: -0.9,
-    color: C.ink,
-    marginTop: 8,
-  },
+  subtitle: { fontFamily: F.r, fontSize: 17, lineHeight: 25, color: D.sub },
+  label: { fontFamily: F.s, fontSize: 14, color: D.sub },
+  segment: { flexDirection: "row", gap: 4, padding: 4, backgroundColor: D.raised, borderRadius: R.pill },
+  segItem: { flex: 1, minHeight: 46, borderRadius: R.pill, alignItems: "center", justifyContent: "center" },
+  segItemOn: { backgroundColor: D.primary },
+  segText: { fontFamily: F.m, fontSize: 15, color: D.sub },
+  segTextOn: { fontFamily: F.d, color: D.onPrimary },
+  hint: { fontFamily: F.r, fontSize: 13, color: D.sub },
+  kicker: { fontFamily: F.s, fontSize: 14, color: D.primary, marginTop: 16 },
+  title: { fontFamily: F.x, fontSize: 32, lineHeight: 37, letterSpacing: -0.6, color: D.ink, marginTop: 6 },
 });

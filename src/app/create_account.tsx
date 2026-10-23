@@ -2,16 +2,17 @@ import { router } from "expo-router";
 import { useState } from "react";
 import {
   Image,
-  ImageBackground,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import AnimatedWallpaper from "../Components/AnimatedWallpaper";
 import BackButton from "../Components/BackButton";
 import FormField from "../Components/FormField";
 import KeyboardScreen from "../Components/KeyboardScreen";
 import { WelcomeOverlay } from "../Components/WelcomeOverlay";
+import { D, F, R } from "../Components/dashTheme";
 import { setCurrentUserId } from "../auth";
 import { API_URL } from "../config";
 import type { SignupRequest, User } from "../types/api";
@@ -36,6 +37,8 @@ export default function CreateAccount() {
     !loading;
 
   const createAccount = async () => {
+    console.log("Create account clicked", { email, zipCode });
+
     setError("");
     setLoading(true);
     try {
@@ -46,7 +49,7 @@ export default function CreateAccount() {
         password,
         zipcode: zipCode, // lowercase "zipcode" - the backend expects this exact name
       };
-      const res = await fetch(`${API_URL}/users/create`, {
+      const res = await fetch(`${API_URL}/api/users/create`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -63,17 +66,14 @@ export default function CreateAccount() {
       setCreated(true);
     } catch {
       setError("Can't reach the server. Is the backend running?");
+      console.error("Network request failed:");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <ImageBackground
-      source={require("../../assets/images/floracle-updated-bg.jpg")}
-      style={styles.bg}
-      resizeMode="cover"
-    >
+    <AnimatedWallpaper>
       <WelcomeOverlay
         visible={created}
         title="Welcome to Floracle"
@@ -192,18 +192,17 @@ export default function CreateAccount() {
           </View>
         </View>
       </KeyboardScreen>
-    </ImageBackground>
+    </AnimatedWallpaper>
   );
 }
 
 const styles = StyleSheet.create({
-  bg: { flex: 1, backgroundColor: "#15171A" },
   content: {
     flexGrow: 1,
     paddingHorizontal: 24,
     paddingTop: 44,
-    paddingBottom: 20,
-    gap: 16,
+    paddingBottom: 24,
+    gap: 20,
   },
   header: {
     flexDirection: "row",
@@ -212,53 +211,54 @@ const styles = StyleSheet.create({
   },
   logo: { width: 140, height: 88 },
   title: {
-    fontFamily: "IBMPlexSans_500Medium",
-    fontSize: 28,
-    lineHeight: 34,
-    color: "#EEEDE8",
+    fontFamily: F.x,
+    fontSize: 30,
+    lineHeight: 36,
+    letterSpacing: -0.4,
+    color: D.ink,
   },
   subtitle: {
-    fontFamily: "IBMPlexSans_400Regular",
+    fontFamily: F.r,
     fontSize: 15,
-    lineHeight: 21,
-    color: "#B4B4B8",
+    lineHeight: 22,
+    color: D.sub,
   },
-  form: { gap: 12 },
+  form: { gap: 4 },
   nameRow: { flexDirection: "row", gap: 12 },
   nameCol: { flex: 1 },
   helper: {
-    fontFamily: "IBMPlexSans_400Regular",
+    fontFamily: F.r,
     fontSize: 13,
     lineHeight: 18,
-    color: "#B4B4B8",
+    color: D.sub,
   },
   bottom: { marginTop: "auto", gap: 12 },
   button: {
-    height: 52,
-    borderRadius: 12,
-    backgroundColor: "#D9A94A",
+    height: 56,
+    borderRadius: R.pill,
+    backgroundColor: D.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   buttonText: {
-    fontFamily: "IBMPlexSans_600SemiBold",
-    fontSize: 17,
-    color: "#15171A",
+    fontFamily: F.d,
+    fontSize: 18,
+    color: D.onPrimary,
   },
   legal: {
-    fontFamily: "IBMPlexSans_400Regular",
+    fontFamily: F.r,
     fontSize: 13,
     lineHeight: 18,
-    color: "#B4B4B8",
+    color: D.sub,
     textAlign: "center",
   },
-  link: { color: "#D9A94A" },
-  divider: { height: 1, backgroundColor: "rgba(238,237,232,0.12)" },
+  link: { color: D.primary },
+  divider: { height: 1, backgroundColor: D.line },
   signInRow: { flexDirection: "row", justifyContent: "center" },
   signIn: {
-    fontFamily: "IBMPlexSans_600SemiBold",
+    fontFamily: F.s,
     fontSize: 13,
     lineHeight: 18,
-    color: "#D9A94A",
+    color: D.primary,
   },
 });

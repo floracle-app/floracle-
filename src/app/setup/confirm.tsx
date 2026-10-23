@@ -3,14 +3,23 @@ import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { getCurrentUserId } from "../../auth";
-import { C } from "../../Components/StepHero";
+import { API_URL } from "../../config";
+import { D, F, R, SHADOW } from "../../Components/dashTheme";
 import { StepNav } from "../../Components/StepTop";
 import { useWizard, useWizardFooter } from "../../Components/WizardContext";
-import { API_URL } from "../../config";
+import {
+  addToGarden,
+  clearPendingZone,
+  findZone,
+  getPendingZone,
+  useZones,
+} from "../../store/garden";
 
 // true  = skip the backend, just log what WOULD be saved (flow still works)
-// false = really POST zone + vessel (needs the create-zone endpoint from Katie)
-const USE_MOCK = false;
+// false = really POST zone + vessel, but ONLY for the first plant the user adds
+//         (the one real zone + pot). Plants added later from the dashboard "+"
+//         are mockups: they stay in the app and never touch the backend.
+const USE_MOCK = true;
 
 // Photo credits are hidden for the demo. Set to true before launch:
 // CC BY photos legally require attribution.
@@ -31,50 +40,78 @@ async function post(path: string, body: object) {
     body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`${path} failed (${res.status})`);
-  return res.json();
+  const text = await res.text();
+  try {
+    return text ? JSON.parse(text) : null;
+  } catch {
+    return null; // saved, but the reply was not valid JSON
+  }
 }
 
 export default function ConfirmStep() {
   const { data } = useWizard();
+  const zones = useZones();
+  const isFirstPlant = zones.every((z) => z.vessels.length === 0);
   const p = data.plant;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   const userId = data.userId ?? getCurrentUserId() ?? undefined;
   const size = data.vesselSize ?? "medium";
+  // zone typed in the wizard, or the one picked on the dashboard "+" sheet
+  const zoneName = data.zoneName ?? getPendingZone() ?? undefined;
   const missing =
-    !p || !data.zoneName || !data.vesselName
+    !p || !zoneName || !data.vesselName
       ? "Something is missing. Go back and fill in every step."
       : "";
 
   const finish = useCallback(async () => {
-    if (!p || saving) return;
+    if (!p || !zoneName || saving) return;
     setError("");
-    const payload = {
-      zone: { userId, name: data.zoneName },
-      // Per the ERD, the vessel points at a catalog plant (plant_id).
-      vessel: {
-        plantId: p.id,
-        vesselLabel: data.vesselName,
-        vesselSize: SIZE_IN[size],
-      },
+    const vessel = {
+      plantId: p.id,
+      vesselLabel: data.vesselName,
+      vesselSize: SIZE_IN[size],
     };
     setSaving(true);
     try {
-      if (USE_MOCK) {
-        console.log("WOULD SAVE:", JSON.stringify(payload, null, 2));
+      // reuse the zone's backend id if this zone was already saved
+      let zoneServerId = findZone(zoneName)?.serverId;
+      let vesselServerId: string | undefined;
+      if (USE_MOCK || !isFirstPlant) {
+        console.log(
+          USE_MOCK ? "WOULD SAVE:" : "MOCKUP (not saved to backend):",
+          JSON.stringify({ zone: { userId, name: zoneName }, vessel }, null, 2),
+        );
       } else {
         if (!userId) throw new Error("No user id. Sign in again.");
-        const zone = await post("/zone", payload.zone);
-        await post("/api/vessels", { ...payload.vessel, zoneId: zone.id });
+        if (!zoneServerId) {
+          const zone = await post("/api/zones/create", { userId, name: zoneName });
+          if (!zone?.id) throw new Error("Zone was not created.");
+          zoneServerId = String(zone.id);
+        }
+        const saved = await post("/api/vessels/create", {
+          ...vessel,
+          zoneId: zoneServerId,
+        });
+        if (saved?.id) vesselServerId = String(saved.id);
       }
-      router.replace("/demo_page");
+      addToGarden({
+        zoneName,
+        zoneServerId,
+        vesselServerId,
+        vesselName: data.vesselName ?? "",
+        plant: p,
+        size,
+      });
+      clearPendingZone();
+      router.replace("/dashboard");
     } catch (e) {
       setError(String(e));
     } finally {
       setSaving(false);
     }
-  }, [data, p, size, saving, userId]);
+  }, [data, p, size, saving, userId, zoneName, isFirstPlant]);
 
   useWizardFooter({
     label: "Go to dashboard",
@@ -95,7 +132,7 @@ export default function ConfirmStep() {
 
   const rows: { icon: keyof typeof Ionicons.glyphMap; k: string; v: string }[] =
     [
-      { icon: "location-outline", k: "Zone", v: data.zoneName ?? "—" },
+      { icon: "location-outline", k: "Zone", v: zoneName ?? "—" },
       { icon: "cube-outline", k: "Pot", v: data.vesselName ?? "—" },
       { icon: "resize-outline", k: "Size", v: SIZE_LABEL[size] },
     ];
@@ -109,7 +146,7 @@ export default function ConfirmStep() {
     {
       icon: "thermometer-outline" as const,
       k: "Temperature",
-      v: `${p.min_temp}–${p.max_temp}°C`,
+      v: `${Math.round((p.min_temp * 9) / 5 + 32)}–${Math.round((p.max_temp * 9) / 5 + 32)}°F`,
     },
     {
       icon: "sunny-outline" as const,
@@ -140,7 +177,7 @@ export default function ConfirmStep() {
             />
           ) : (
             <View style={[s.photo, s.photoEmpty]}>
-              <Ionicons name="leaf" size={48} color={C.sub} />
+              <Ionicons name="leaf" size={48} color={D.primary} />
             </View>
           )}
           <View style={{ padding: 16 }}>
@@ -157,7 +194,7 @@ export default function ConfirmStep() {
         <View style={s.list}>
           {rows.map((r, i) => (
             <View key={r.k} style={[s.row, i > 0 && s.divider]}>
-              <Ionicons name={r.icon} size={20} color={C.gold} />
+              <Ionicons name={r.icon} size={20} color={D.primary} />
               <Text style={s.rowKey}>{r.k}</Text>
               <Text style={s.rowVal} numberOfLines={1}>
                 {r.v}
@@ -171,7 +208,7 @@ export default function ConfirmStep() {
         <View style={s.list}>
           {care.map((r, i) => (
             <View key={r.k} style={[s.row, i > 0 && s.divider]}>
-              <Ionicons name={r.icon} size={20} color={C.gold} />
+              <Ionicons name={r.icon} size={20} color={D.primary} />
               <Text style={s.rowKey}>{r.k}</Text>
               <Text style={s.rowVal}>{r.v}</Text>
             </View>
@@ -192,92 +229,23 @@ export default function ConfirmStep() {
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.bg },
+  screen: { flex: 1 },
   body: { paddingTop: 20, paddingBottom: 32 },
-  kicker: { fontFamily: "IBMPlexSans_500Medium", fontSize: 14, color: C.gold },
-  title: {
-    fontFamily: "IBMPlexSans_600SemiBold",
-    fontSize: 30,
-    lineHeight: 34,
-    letterSpacing: -0.9,
-    color: C.ink,
-    marginTop: 8,
-  },
-  subtitle: {
-    fontFamily: "IBMPlexSans_400Regular",
-    fontSize: 17,
-    lineHeight: 25,
-    color: C.sub,
-    marginTop: 10,
-  },
-  plantCard: {
-    marginTop: 24,
-    borderRadius: 20,
-    backgroundColor: C.field,
-    overflow: "hidden",
-  },
-  photo: { width: "100%", height: 200, backgroundColor: C.raised },
+  kicker: { fontFamily: F.s, fontSize: 14, color: D.primary },
+  title: { fontFamily: F.x, fontSize: 32, lineHeight: 37, letterSpacing: -0.6, color: D.ink, marginTop: 6 },
+  subtitle: { fontFamily: F.r, fontSize: 17, lineHeight: 25, color: D.sub, marginTop: 10 },
+  plantCard: { marginTop: 24, borderRadius: R.card + 4, backgroundColor: D.card, overflow: "hidden", ...SHADOW },
+  photo: { width: "100%", height: 210, backgroundColor: D.sageSoft },
   photoEmpty: { alignItems: "center", justifyContent: "center" },
-  common: { fontFamily: "IBMPlexSans_600SemiBold", fontSize: 22, color: C.ink },
-  latin: {
-    fontFamily: "IBMPlexSans_400Regular",
-    fontStyle: "italic",
-    fontSize: 15,
-    color: C.sub,
-    marginTop: 2,
-  },
-  credit: {
-    fontFamily: "IBMPlexSans_400Regular",
-    fontSize: 12,
-    color: C.sub,
-    marginTop: 8,
-  },
-  section: {
-    fontFamily: "IBMPlexSans_500Medium",
-    fontSize: 13,
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
-    color: C.sub,
-    marginTop: 28,
-    marginBottom: 8,
-  },
-  list: { borderRadius: 16, backgroundColor: C.field, overflow: "hidden" },
-  row: {
-    minHeight: 54,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  divider: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: C.border,
-  },
-  rowKey: {
-    fontFamily: "IBMPlexSans_400Regular",
-    fontSize: 16,
-    color: C.sub,
-    flex: 1,
-  },
-  rowVal: {
-    fontFamily: "IBMPlexSans_500Medium",
-    fontSize: 16,
-    color: C.ink,
-    maxWidth: "55%",
-    textAlign: "right",
-  },
-  note: {
-    fontFamily: "IBMPlexSans_400Regular",
-    fontSize: 14,
-    lineHeight: 20,
-    color: C.sub,
-    marginTop: 12,
-  },
-  error: {
-    fontFamily: "IBMPlexSans_500Medium",
-    fontSize: 15,
-    color: "#E07A6B",
-    marginTop: 16,
-  },
+  common: { fontFamily: F.x, fontSize: 24, color: D.ink },
+  latin: { fontFamily: F.r, fontStyle: "italic", fontSize: 15, color: D.sub, marginTop: 2 },
+  credit: { fontFamily: F.r, fontSize: 12, color: D.sub, marginTop: 8 },
+  section: { fontFamily: F.d, fontSize: 19, color: D.ink, marginTop: 28, marginBottom: 8 },
+  list: { borderRadius: R.card, backgroundColor: D.card, overflow: "hidden", ...SHADOW },
+  row: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingVertical: 12 },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: D.line },
+  rowKey: { fontFamily: F.r, fontSize: 16, color: D.sub, flex: 1 },
+  rowVal: { fontFamily: F.s, fontSize: 16, color: D.ink, maxWidth: "55%", textAlign: "right" },
+  note: { fontFamily: F.r, fontSize: 14, lineHeight: 20, color: D.sub, marginTop: 12 },
+  error: { fontFamily: F.s, fontSize: 15, color: D.redText, marginTop: 16 },
 });

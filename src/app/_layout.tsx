@@ -1,5 +1,51 @@
-import { Stack } from "expo-router";
+import {
+  BitcountGridDouble_500Medium,
+} from "@expo-google-fonts/bitcount-grid-double";
+import {
+  Fredoka_600SemiBold,
+  Fredoka_700Bold,
+} from "@expo-google-fonts/fredoka";
+import {
+  Nunito_400Regular,
+  Nunito_600SemiBold,
+  Nunito_700Bold,
+  Nunito_900Black,
+} from "@expo-google-fonts/nunito";
+import { useFonts } from "expo-font";
+import { DarkTheme, Stack, ThemeProvider } from "expo-router";
+
+const theme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: "#15171A",
+    card: "#15171A",
+  },
+};
 
 export default function RootLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  const [loaded, error] = useFonts({
+    BitcountGridDouble_500Medium,
+    Fredoka_600SemiBold,
+    Fredoka_700Bold,
+    Nunito_400Regular,
+    Nunito_600SemiBold,
+    Nunito_700Bold,
+    Nunito_900Black,
+  });
+
+  // Wait for the fonts so text doesn't flash in the wrong typeface.
+  // If loading fails, carry on with system fonts instead of a blank screen.
+  if (!loaded && !error) return null;
+
+  return (
+    <ThemeProvider value={theme}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: "#15171A" },
+        }}
+      />
+    </ThemeProvider>
+  );
 }

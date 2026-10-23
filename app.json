@@ -1,5 +1,6 @@
 {
   "expo": {
+    "backgroundColor": "#15171A",
     "name": "floracle",
     "slug": "floracle",
     "version": "1.0.0",

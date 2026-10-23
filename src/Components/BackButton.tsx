@@ -9,7 +9,7 @@ export default function BackButton({ dark = true }) {
 
   return (
     <Pressable
-      onPress={() => router.back()}
+      onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
       accessibilityRole="button"
       accessibilityLabel="Back"
       style={({ pressed }) => ({

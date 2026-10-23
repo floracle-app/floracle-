@@ -30,6 +30,10 @@ yarn-error.*
 .DS_Store
 *.pem
 
+# Windows
+Thumbs.db
+Desktop.ini
+
 # local env files
 .env*.local
 .env
@@ -46,6 +50,17 @@ yarn-error.*
 # ai tooling
 .vscode/
 .claude/
+CLAUDE.md
 
 #scripts
 /scripts/.plants-cache.json
+
+# design references (local only, not for version control)
+/designs/
+assets/images/birdie-bonsai.jpeg
+assets/images/floracle-circuit-slate.png
+assets/images/floracle-updated-bg.jpg
+assets/images/Floracle_Background_Img.png
+assets/images/floracle_logo.png
+assets/images/monstera_black_pot.png
+assets/images/spider-plant.jpg
