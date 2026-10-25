@@ -9,6 +9,7 @@ export type PotSize = "small" | "medium" | "large";
 export type GardenVessel = {
   id: string;
   serverId?: string;
+  plantId?: string;       // backend UUID; absent on vessels saved before this field existed
   nickname: string;
   plantName: string;
   species: string;
@@ -69,6 +70,7 @@ export function addToGarden(a: {
   const vessel: GardenVessel = {
     id: uid("v"),
     serverId: a.vesselServerId,
+    plantId: a.plant.id,
     nickname: a.vesselName.trim() || a.plant.common_name,
     plantName: a.plant.common_name,
     species: a.plant.species,
