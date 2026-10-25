@@ -3,6 +3,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { ReactNode, useEffect, useRef } from "react";
 import {
+  ActivityIndicator,
   Animated,
   Easing,
   Image,
@@ -15,11 +16,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { D, F, R, SHADOW } from "../../Components/dashTheme";
 import { useReadings } from "../../Components/useReadings";
-import type { Plant } from "../../Components/WizardContext";
-import plantsData from "../../data/plants.json";
+import { usePlant } from "../../Components/usePlant";
 import { useZones } from "../../store/garden";
-
-const PLANTS = plantsData as Plant[];
 const BARS = 30;
 const RAYS = 9;
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -245,17 +243,17 @@ function TempCard({
   maxC,
 }: {
   c: number | null;
-  minC: number;
-  maxC: number;
+  minC: number | null;
+  maxC: number | null;
 }) {
   const f = c != null ? cToF(c) : null;
   const pos = useSpring(f != null ? tPos(f) : 0);
   const verdict =
-    c != null
+    c != null && minC != null && maxC != null
       ? rangeVerdict(c, minC, maxC, "Too cold", "Too warm", "Comfortable")
       : undefined;
-  const lo = tPos(cToF(minC));
-  const hi = tPos(cToF(maxC));
+  const lo = minC != null ? tPos(cToF(minC)) : null;
+  const hi = maxC != null ? tPos(cToF(maxC)) : null;
   return (
     <View style={s.card}>
       <CardHead
@@ -286,15 +284,17 @@ function TempCard({
           </Animated.View>
         ) : null}
       </View>
-      <View style={s.bracketWrap}>
-        <View style={[s.bracket, { left: `${lo}%`, width: `${hi - lo}%` }]} />
-        <Text
-          style={[s.bracketLabel, { left: `${(lo + hi) / 2}%` }]}
-          numberOfLines={1}
-        >
-          Ideal {Math.round(cToF(minC))}–{Math.round(cToF(maxC))}°F
-        </Text>
-      </View>
+      {lo != null && hi != null ? (
+        <View style={s.bracketWrap}>
+          <View style={[s.bracket, { left: `${lo}%`, width: `${hi - lo}%` }]} />
+          <Text
+            style={[s.bracketLabel, { left: `${(lo + hi) / 2}%` }]}
+            numberOfLines={1}
+          >
+            Ideal {Math.round(cToF(minC!))}–{Math.round(cToF(maxC!))}°F
+          </Text>
+        </View>
+      ) : null}
       <View style={s.scaleRow}>
         <Text style={s.scaleText}>{T_MIN}°</Text>
         <Text style={s.scaleText}>{T_MAX}°</Text>
@@ -344,14 +344,14 @@ function LightCard({
   maxL,
 }: {
   lux: number | null;
-  minL: number;
-  maxL: number;
+  minL: number | null;
+  maxL: number | null;
 }) {
-  const scaleMax = Math.max(20000, Math.ceil((maxL * 1.5) / 1000) * 1000);
+  const scaleMax = maxL != null ? Math.max(20000, Math.ceil((maxL * 1.5) / 1000) * 1000) : 20000;
   const lit =
     lux != null ? clamp(Math.ceil((lux / scaleMax) * RAYS), 0, RAYS) : 0;
   const verdict =
-    lux != null
+    lux != null && minL != null && maxL != null
       ? rangeVerdict(lux, minL, maxL, "Too dim", "Too bright", "Good light")
       : undefined;
   return (
@@ -367,7 +367,7 @@ function LightCard({
         {Array.from({ length: RAYS }, (_, i) => {
           const from = (i / RAYS) * scaleMax;
           const to = ((i + 1) / RAYS) * scaleMax;
-          const inIdeal = to > minL && from < maxL;
+          const inIdeal = minL != null && maxL != null && to > minL && from < maxL;
           return (
             <View
               key={i}
@@ -385,7 +385,7 @@ function LightCard({
       </View>
       <StatusLine verdict={verdict} />
       <Text style={s.hint} numberOfLines={1}>
-        Ideal {minL / 1000}–{maxL / 1000}k lux
+        {minL != null && maxL != null ? `Ideal ${minL / 1000}–${maxL / 1000}k lux` : "—"}
       </Text>
     </View>
   );
@@ -396,24 +396,23 @@ export default function VesselScreen() {
   const zones = useZones();
   const zone = zones.find((z) => z.vessels.some((v) => v.id === id));
   const vessel = zone?.vessels.find((v) => v.id === id);
-  const plant = vessel
-    ? PLANTS.find((p) => p.species === vessel.species)
-    : undefined;
 
-  const soilMin = plant?.min_soil_moist ?? 40;
-  const soilMax = plant?.max_soil_moist ?? 65;
-  const tMin = plant?.min_temp ?? 18;
-  const tMax = plant?.max_temp ?? 27;
-  const lMin = plant?.min_light_lux ?? 5000;
-  const lMax = plant?.max_light_lux ?? 13000;
+  const { plant, status } = usePlant(vessel?.plantId, vessel?.species);
+
+  const soilMin = plant?.min_soil_moist ?? null;
+  const soilMax = plant?.max_soil_moist ?? null;
+  const tMin = plant?.min_temp ?? null;
+  const tMax = plant?.max_temp ?? null;
+  const lMin = plant?.min_light_lux ?? null;
+  const lMax = plant?.max_light_lux ?? null;
 
   const { cur, prev } = useReadings({
-    live: zones[0]?.vessels[0]?.id === id, // only the first pot is real
+    live: zones[0]?.vessels[0]?.id === id,
     seed: {
-      soil: Math.round((soilMin + soilMax) / 2),
-      temp: Math.round(((tMin + tMax) / 2) * 10) / 10,
+      soil: soilMin != null && soilMax != null ? Math.round((soilMin + soilMax) / 2) : 50,
+      temp: tMin != null && tMax != null ? Math.round(((tMin + tMax) / 2) * 10) / 10 : 20,
       humidity: 50,
-      lux: Math.round((lMin + lMax) / 2 / 10) * 10,
+      lux: lMin != null && lMax != null ? Math.round((lMin + lMax) / 2 / 10) * 10 : 5000,
     },
   });
 
@@ -432,7 +431,10 @@ export default function VesselScreen() {
   }
 
   const soilNow = cur?.soil ?? null;
-  const soil = soilNow != null ? soilVerdict(soilNow, soilMin, soilMax) : null;
+  const soil =
+    soilNow != null && soilMin != null && soilMax != null
+      ? soilVerdict(soilNow, soilMin, soilMax)
+      : null;
   const delta = soilNow != null && prev?.soil != null ? soilNow - prev.soil : 0;
 
   return (
@@ -491,7 +493,7 @@ export default function VesselScreen() {
           }
         />
 
-        {cur && soilNow != null && soil ? (
+        {cur && soilNow != null ? (
           <>
             <View style={s.valueRow}>
               <Text style={s.big} numberOfLines={1}>
@@ -506,54 +508,57 @@ export default function VesselScreen() {
               </View>
             </View>
 
-            <View style={s.bars}>
-              {Array.from({ length: BARS }, (_, i) => {
-                const th = (i / BARS) * 100;
-                const filled = th <= soilNow;
-                const inIdeal = th >= soilMin && th < soilMax;
-                return (
+            {soil ? (
+              <>
+                <View style={s.bars}>
+                  {Array.from({ length: BARS }, (_, i) => {
+                    const th = (i / BARS) * 100;
+                    const filled = th <= soilNow;
+                    const inIdeal = th >= soilMin! && th < soilMax!;
+                    return (
+                      <View
+                        key={i}
+                        style={[
+                          s.bar,
+                          {
+                            backgroundColor: filled
+                              ? soil.color
+                              : inIdeal
+                                ? D.band
+                                : D.track,
+                          },
+                        ]}
+                      />
+                    );
+                  })}
+                </View>
+                <View style={s.bracketWrap}>
                   <View
-                    key={i}
                     style={[
-                      s.bar,
-                      {
-                        backgroundColor: filled
-                          ? soil.color
-                          : inIdeal
-                            ? D.band
-                            : D.track,
-                      },
+                      s.bracket,
+                      { left: `${soilMin!}%`, width: `${soilMax! - soilMin!}%` },
                     ]}
                   />
-                );
-              })}
-            </View>
-            <View style={s.bracketWrap}>
-              <View
-                style={[
-                  s.bracket,
-                  { left: `${soilMin}%`, width: `${soilMax - soilMin}%` },
-                ]}
-              />
-              <Text
-                style={[
-                  s.bracketLabel,
-                  { left: `${(soilMin + soilMax) / 2}%` },
-                ]}
-                numberOfLines={1}
-              >
-                Ideal {soilMin}–{soilMax}%
-              </Text>
-            </View>
-            <View style={s.scaleRow}>
-              <Text style={s.scaleText}>0</Text>
-              <Text style={s.scaleText}>100</Text>
-            </View>
-
-            <View style={s.divider} />
-            <Text style={s.message} numberOfLines={2}>
-              {soil.message}
-            </Text>
+                  <Text
+                    style={[
+                      s.bracketLabel,
+                      { left: `${(soilMin! + soilMax!) / 2}%` },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    Ideal {soilMin}–{soilMax}%
+                  </Text>
+                </View>
+                <View style={s.scaleRow}>
+                  <Text style={s.scaleText}>0</Text>
+                  <Text style={s.scaleText}>100</Text>
+                </View>
+                <View style={s.divider} />
+                <Text style={s.message} numberOfLines={2}>
+                  {soil.message}
+                </Text>
+              </>
+            ) : null}
           </>
         ) : (
           <Text style={[s.body, { marginTop: 14 }]}>
@@ -567,7 +572,12 @@ export default function VesselScreen() {
         <Text style={s.secTitle} numberOfLines={1}>
           In {zone.name}
         </Text>
-        <Text style={s.scaleText}>Zone readings</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          {status === "loading" && (
+            <ActivityIndicator size="small" color={D.sub} />
+          )}
+          <Text style={s.scaleText}>Zone readings</Text>
+        </View>
       </View>
 
       <TempCard c={cur?.temp ?? null} minC={tMin} maxC={tMax} />
