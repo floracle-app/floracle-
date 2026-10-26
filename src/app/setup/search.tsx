@@ -1,38 +1,38 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
-    Image,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  ActivityIndicator,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
 import { D, F, R, SHADOW } from "../../Components/dashTheme";
-import { StepArt, StepNav } from "../../Components/StepTop";
 import {
-    Plant,
-    useWizard,
-    useWizardFooter,
-} from "../../Components/WizardContext";
+  fetchPlants,
+  importFromLookup,
+  type PlantbookCandidate,
+  searchWiderCatalog,
+} from "../../Components/searchPlants";
+import { StepArt, StepNav } from "../../Components/StepTop";
+import { Plant, useWizard, useWizardFooter } from "../../Components/WizardContext";
 import plantsData from "../../data/plants.json";
 
 export type { Plant } from "../../Components/WizardContext";
 
-// 200 plants bundled with the app (built by scripts/seed-plants.mjs).
-// Swap this for GET /api/plants/search?q= once the backend has the catalog.
-const PLANTS = (plantsData as Plant[]).filter((p) => !!p.photo_url);
+// ── Offline fallback ──────────────────────────────────────────────────────────
+// 200 plants bundled with the app. Used only when the backend is unreachable.
+
+const LOCAL_PLANTS = (plantsData as Plant[]).filter((p) => !!p.photo_url);
 
 const startsAnyWord = (text: string, t: string) =>
   text.split(/[\s-]+/).some((w) => w.startsWith(t));
 
-// 0 = common name starts with it ("mon" -> Monstera)
-// 1 = a word in the common name starts with it ("mon" -> Chinese money plant)
-// 2 = a word in the botanical name starts with it
-// 3 = it appears somewhere inside either name (last resort)
-function score(p: Plant, t: string): number {
+function scoreLocal(p: Plant, t: string): number {
   const common = p.common_name.toLowerCase();
   const species = p.species.toLowerCase();
   if (common.startsWith(t)) return 0;
@@ -42,24 +42,79 @@ function score(p: Plant, t: string): number {
   return -1;
 }
 
-function searchPlants(q: string): Plant[] {
+function searchLocalPlants(q: string): Plant[] {
   const t = q.trim().toLowerCase();
   if (t.length < 2) return [];
-  return PLANTS.map((p) => ({ p, s: score(p, t) }))
+  return LOCAL_PLANTS.map((p) => ({ p, s: scoreLocal(p, t) }))
     .filter((x) => x.s >= 0)
-    .sort((a, b) => a.s - b.s) // stable: keeps list order within a tier
+    .sort((a, b) => a.s - b.s)
     .slice(0, 8)
     .map((x) => x.p);
 }
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+const toTitleCase = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase());
+
+// ── Search state ──────────────────────────────────────────────────────────────
+
+type SearchState =
+  | { kind: "idle" }
+  | { kind: "loading" }
+  | { kind: "results"; plants: Plant[] }
+  | { kind: "empty" }
+  | { kind: "error"; plants: Plant[] }   // offline — plants = local fallback
+  | { kind: "wider-loading" }
+  | {
+      kind: "wider-results";
+      candidates: PlantbookCandidate[];
+      savingPid: string | null;
+      errorPid: string | null;
+      saveError: string | null;
+    }
+  | { kind: "wider-empty" }
+  | { kind: "wider-error" };
+
+// ── Screen ────────────────────────────────────────────────────────────────────
 
 export default function SearchStep() {
   const { data, setData } = useWizard();
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
   const [picked, setPicked] = useState<Plant | null>(data.plant ?? null);
+  const [state, setState] = useState<SearchState>({ kind: "idle" });
 
-  // Runs on every keystroke. Filtering 200 items takes well under a millisecond.
-  const results = useMemo(() => searchPlants(query), [query]);
+  // Debounced backend search. Each keystroke resets the 300 ms timer.
+  // The AbortController cancels in-flight requests when the query changes,
+  // so a slow earlier response can never overwrite a newer one.
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) {
+      setState({ kind: "idle" });
+      return;
+    }
+
+    setState({ kind: "loading" });
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const plants = await fetchPlants(q, controller.signal);
+        if (controller.signal.aborted) return;
+        setState(plants.length ? { kind: "results", plants } : { kind: "empty" });
+      } catch (e) {
+        if (controller.signal.aborted) return;
+        // Backend unreachable — fall back to the bundled list.
+        const fallback = searchLocalPlants(q);
+        setState({ kind: "error", plants: fallback });
+      }
+    }, 300);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
 
   const next = useCallback(() => {
     if (!picked) return;
@@ -67,9 +122,276 @@ export default function SearchStep() {
     router.push("/setup/confirm");
   }, [picked]);
 
+  const searchWider = useCallback(() => {
+    const q = query.trim();
+    setState({ kind: "wider-loading" });
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+      setState((prev) =>
+        prev.kind === "wider-loading" ? { kind: "wider-error" } : prev,
+      );
+    }, 8000);
+    (async () => {
+      try {
+        const candidates = await searchWiderCatalog(q, controller.signal);
+        if (timedOut || controller.signal.aborted) return;
+        clearTimeout(timer);
+        setState((prev) => {
+          if (prev.kind !== "wider-loading") return prev;
+          return candidates.length
+            ? { kind: "wider-results", candidates, savingPid: null, errorPid: null, saveError: null }
+            : { kind: "wider-empty" };
+        });
+      } catch {
+        if (timedOut || controller.signal.aborted) return;
+        clearTimeout(timer);
+        setState((prev) =>
+          prev.kind === "wider-loading" ? { kind: "wider-error" } : prev,
+        );
+      }
+    })();
+  }, [query]);
+
+  const importCandidate = useCallback(async (pid: string) => {
+    setState((prev) =>
+      prev.kind === "wider-results"
+        ? { ...prev, savingPid: pid, errorPid: null, saveError: null }
+        : prev,
+    );
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+      setState((prev) =>
+        prev.kind === "wider-results"
+          ? { ...prev, savingPid: null, errorPid: pid, saveError: "Timed out — try again." }
+          : prev,
+      );
+    }, 8000);
+    try {
+      const plant = await importFromLookup(pid, controller.signal);
+      if (timedOut || controller.signal.aborted) return;
+      clearTimeout(timer);
+      setPicked(plant);
+      setState({ kind: "results", plants: [plant] });
+    } catch {
+      if (timedOut || controller.signal.aborted) return;
+      clearTimeout(timer);
+      setState((prev) =>
+        prev.kind === "wider-results"
+          ? { ...prev, savingPid: null, errorPid: pid, saveError: "Couldn't add this plant — try again." }
+          : prev,
+      );
+    }
+  }, []);
+
   useWizardFooter({ label: "Continue", onPress: next, disabled: !picked });
 
-  const searching = query.trim().length >= 2;
+  // ── Render helpers ──────────────────────────────────────────────────────────
+
+  function renderWiderList(
+    candidates: PlantbookCandidate[],
+    savingPid: string | null,
+    errorPid: string | null,
+    saveError: string | null,
+  ) {
+    return (
+      <View style={{ marginTop: 16 }}>
+        <View style={s.offlineBadge}>
+          <Ionicons name="globe-outline" size={14} color={D.sub} />
+          <Text style={s.offlineText}>From the wider plant catalog</Text>
+        </View>
+        <Text style={s.count}>
+          {candidates.length} {candidates.length === 1 ? "result" : "results"}
+        </Text>
+        <View style={s.list}>
+          {candidates.map((c, i) => {
+            const saving = savingPid === c.pid;
+            const hasErr = errorPid === c.pid && !!saveError;
+            const busy = !!savingPid;
+            return (
+              <Pressable
+                key={c.pid}
+                onPress={() => !busy && importCandidate(c.pid)}
+                disabled={busy}
+                accessibilityRole="button"
+                accessibilityLabel={`${toTitleCase(c.name)}, add to your plants`}
+                style={({ pressed }) => [
+                  s.row,
+                  i > 0 && s.divider,
+                  !busy && pressed && { backgroundColor: D.sageSoft },
+                  busy && !saving && { opacity: 0.45 },
+                ]}
+              >
+                <View style={[s.thumb, s.thumbEmpty]}>
+                  {saving ? (
+                    <ActivityIndicator size="small" color={D.primary} />
+                  ) : (
+                    <Ionicons name="leaf" size={22} color={D.sub} />
+                  )}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.common}>{toTitleCase(c.name)}</Text>
+                  <Text style={s.latin}>{c.category}</Text>
+                  {hasErr && (
+                    <Text style={[s.latin, { color: D.red, marginTop: 2 }]}>
+                      {saveError}
+                    </Text>
+                  )}
+                </View>
+                {!saving && (
+                  <Ionicons name="add-circle-outline" size={22} color={D.primary} />
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    );
+  }
+
+  function renderList(plants: Plant[], offline = false) {
+    return (
+      <View style={{ marginTop: 16 }}>
+        {offline && (
+          <View style={s.offlineBadge}>
+            <Ionicons name="cloud-offline-outline" size={14} color={D.sub} />
+            <Text style={s.offlineText}>Offline results</Text>
+          </View>
+        )}
+        <Text style={s.count}>
+          {plants.length} {plants.length === 1 ? "result" : "results"}
+        </Text>
+        <View style={s.list}>
+          {plants.map((p, i) => {
+            const on = picked?.id === p.id;
+            return (
+              <Pressable
+                key={p.id ?? p.species}
+                onPress={() => setPicked(p)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={`${p.common_name}, ${p.species}`}
+                style={({ pressed }) => [
+                  s.row,
+                  i > 0 && s.divider,
+                  (on || pressed) && { backgroundColor: D.sageSoft },
+                ]}
+              >
+                {p.photo_url ? (
+                  <Image
+                    source={{ uri: p.photo_url }}
+                    style={s.thumb}
+                    accessibilityIgnoresInvertColors
+                  />
+                ) : (
+                  <View style={[s.thumb, s.thumbEmpty]}>
+                    <Ionicons name="leaf" size={22} color={D.sub} />
+                  </View>
+                )}
+                <View style={{ flex: 1 }}>
+                  <Text style={s.common}>{p.common_name}</Text>
+                  <Text style={s.latin}>{p.species}</Text>
+                </View>
+                {on && (
+                  <Ionicons name="checkmark" size={22} color={D.primary} />
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    );
+  }
+
+  function renderBody() {
+    switch (state.kind) {
+      case "idle":
+        return (
+          <>
+            <View style={{ marginTop: 24 }}>
+              <StepArt
+                source={require("../../../assets/images/monstera_stone_pot.png")}
+                height={236}
+                shadowWidth={150}
+                label="A monstera in a stone pot"
+              />
+            </View>
+            <Text style={s.hint}>
+              Not sure of the name? Try the leaf shape, like "split leaf".
+            </Text>
+          </>
+        );
+      case "loading":
+        return (
+          <View style={s.center}>
+            <ActivityIndicator size="large" color={D.primary} />
+          </View>
+        );
+      case "results":
+        return renderList(state.plants);
+      case "empty":
+        return (
+          <View style={s.center}>
+            <Ionicons name="search-outline" size={40} color={D.faint} />
+            <Text style={s.emptyText}>No plants found</Text>
+            <Text style={s.emptyHint}>Try a different name or spelling.</Text>
+            <Pressable
+              onPress={searchWider}
+              accessibilityRole="button"
+              style={({ pressed }) => [s.widerBtn, pressed && { opacity: 0.7 }]}
+            >
+              <Text style={s.widerBtnText}>Search the wider plant database</Text>
+            </Pressable>
+          </View>
+        );
+      case "error":
+        return renderList(state.plants, true);
+      case "wider-loading":
+        return (
+          <View style={s.center}>
+            <ActivityIndicator size="large" color={D.primary} />
+            <Text style={s.emptyHint}>Searching the wider catalog…</Text>
+          </View>
+        );
+      case "wider-results":
+        return renderWiderList(
+          state.candidates,
+          state.savingPid,
+          state.errorPid,
+          state.saveError,
+        );
+      case "wider-empty":
+        return (
+          <View style={s.center}>
+            <Ionicons name="search-outline" size={40} color={D.faint} />
+            <Text style={s.emptyText}>Nothing found there either</Text>
+            <Text style={s.emptyHint}>
+              Try the botanical name, e.g. "Monstera deliciosa".
+            </Text>
+          </View>
+        );
+      case "wider-error":
+        return (
+          <View style={s.center}>
+            <Ionicons name="cloud-offline-outline" size={40} color={D.faint} />
+            <Text style={s.emptyText}>The wider search is busy right now</Text>
+            <Text style={s.emptyHint}>Try again later.</Text>
+            <Pressable
+              onPress={searchWider}
+              accessibilityRole="button"
+              style={({ pressed }) => [s.widerBtn, pressed && { opacity: 0.7 }]}
+            >
+              <Text style={s.widerBtnText}>Retry</Text>
+            </Pressable>
+          </View>
+        );
+    }
+  }
 
   return (
     <ScrollView
@@ -87,12 +409,7 @@ export default function SearchStep() {
           Search by common or botanical name. We'll pull its care needs for you.
         </Text>
 
-        <View
-          style={[
-            s.field,
-            focused && s.fieldOn,
-          ]}
-        >
+        <View style={[s.field, focused && s.fieldOn]}>
           <Ionicons name="search" size={20} color={D.sub} />
           <TextInput
             value={query}
@@ -111,65 +428,7 @@ export default function SearchStep() {
           />
         </View>
 
-        {searching ? (
-          <View style={{ marginTop: 16 }}>
-            <Text style={s.count}>
-              {results.length} {results.length === 1 ? "result" : "results"}
-            </Text>
-            <View style={s.list}>
-              {results.map((p, i) => {
-                const on = picked?.id === p.id;
-                return (
-                  <Pressable
-                    key={p.id}
-                    onPress={() => setPicked(p)}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: on }}
-                    accessibilityLabel={`${p.common_name}, ${p.species}`}
-                    style={({ pressed }) => [
-                      s.row,
-                      i > 0 && s.divider,
-                      (on || pressed) && { backgroundColor: D.sageSoft },
-                    ]}
-                  >
-                    {p.photo_url ? (
-                      <Image
-                        source={{ uri: p.photo_url }}
-                        style={s.thumb}
-                        accessibilityIgnoresInvertColors
-                      />
-                    ) : (
-                      <View style={[s.thumb, s.thumbEmpty]}>
-                        <Ionicons name="leaf" size={22} color={D.sub} />
-                      </View>
-                    )}
-                    <View style={{ flex: 1 }}>
-                      <Text style={s.common}>{p.common_name}</Text>
-                      <Text style={s.latin}>{p.species}</Text>
-                    </View>
-                    {on && (
-                      <Ionicons name="checkmark" size={22} color={D.primary} />
-                    )}
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-        ) : (
-          <>
-            <View style={{ marginTop: 24 }}>
-              <StepArt
-                source={require("../../../assets/images/monstera_stone_pot.png")}
-                height={236}
-                shadowWidth={150}
-                label="A monstera in a stone pot"
-              />
-            </View>
-            <Text style={s.hint}>
-              Not sure of the name? Try the leaf shape, like "split leaf".
-            </Text>
-          </>
-        )}
+        {renderBody()}
       </View>
     </ScrollView>
   );
@@ -183,6 +442,7 @@ const s = StyleSheet.create({
   field: { marginTop: 24, minHeight: 56, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, ...SHADOW, borderRadius: R.pill, borderWidth: 2, borderColor: D.hair, backgroundColor: D.card },
   fieldOn: { borderColor: D.primary },
   input: { flex: 1, fontFamily: F.m, fontSize: 17, color: D.ink, paddingVertical: 12 },
+  center: { alignItems: "center", paddingVertical: 48, gap: 12 },
   count: { fontFamily: F.m, fontSize: 13, color: D.sub },
   list: { marginTop: 8, borderRadius: R.card, backgroundColor: D.card, overflow: "hidden", ...SHADOW },
   row: { minHeight: 70, flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 10 },
@@ -192,4 +452,10 @@ const s = StyleSheet.create({
   common: { fontFamily: F.s, fontSize: 17, color: D.ink },
   latin: { fontFamily: F.r, fontStyle: "italic", fontSize: 14, color: D.sub, marginTop: 2 },
   hint: { fontFamily: F.r, fontSize: 15, lineHeight: 22, color: D.sub, textAlign: "center", marginTop: 16 },
+  emptyText: { fontFamily: F.d, fontSize: 18, color: D.ink },
+  emptyHint: { fontFamily: F.r, fontSize: 14, color: D.sub },
+  offlineBadge: { flexDirection: "row", alignItems: "center", gap: 5, marginBottom: 6 },
+  offlineText: { fontFamily: F.s, fontSize: 13, color: D.sub },
+  widerBtn: { marginTop: 20, paddingVertical: 12, paddingHorizontal: 24, borderRadius: R.pill, borderWidth: 1.5, borderColor: D.primary },
+  widerBtnText: { fontFamily: F.s, fontSize: 15, color: D.primary },
 });
