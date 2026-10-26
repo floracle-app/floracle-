@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -79,7 +79,9 @@ type SearchState =
 
 export default function SearchStep() {
   const { data, setData } = useWizard();
-  const [query, setQuery] = useState("");
+  const params = useLocalSearchParams<{ q?: string }>();
+  const inputRef = useRef<TextInput>(null);
+  const [query, setQuery] = useState(params.q ?? "");
   const [focused, setFocused] = useState(false);
   const [picked, setPicked] = useState<Plant | null>(data.plant ?? null);
   const [state, setState] = useState<SearchState>({ kind: "idle" });
@@ -312,19 +314,30 @@ export default function SearchStep() {
     switch (state.kind) {
       case "idle":
         return (
-          <>
-            <View style={{ marginTop: 24 }}>
-              <StepArt
-                source={require("../../../assets/images/monstera_stone_pot.png")}
-                height={236}
-                shadowWidth={150}
-                label="A monstera in a stone pot"
-              />
-            </View>
-            <Text style={s.hint}>
-              Not sure of the name? Try the leaf shape, like "split leaf".
-            </Text>
-          </>
+          <View style={{ marginTop: 20 }}>
+            <Pressable
+              onPress={() => router.push("/setup/scan")}
+              accessibilityRole="button"
+              accessibilityLabel="Scan your plant"
+              style={({ pressed }) => [s.scanCard, pressed && { opacity: 0.85 }]}
+            >
+              <View style={s.scanIconWrap}>
+                <Ionicons name="scan-outline" size={34} color={D.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.scanTitle}>Scan your plant</Text>
+                <Text style={s.scanSub}>Point your camera — we'll identify it</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={D.faint} />
+            </Pressable>
+            <Pressable
+              onPress={() => inputRef.current?.focus()}
+              accessibilityRole="button"
+              style={{ alignItems: "center", marginTop: 18, paddingVertical: 4 }}
+            >
+              <Text style={s.searchLink}>Search by name instead</Text>
+            </Pressable>
+          </View>
         );
       case "loading":
         return (
@@ -412,6 +425,7 @@ export default function SearchStep() {
         <View style={[s.field, focused && s.fieldOn]}>
           <Ionicons name="search" size={20} color={D.sub} />
           <TextInput
+            ref={inputRef}
             value={query}
             onChangeText={(t) => {
               setQuery(t);
@@ -458,4 +472,9 @@ const s = StyleSheet.create({
   offlineText: { fontFamily: F.s, fontSize: 13, color: D.sub },
   widerBtn: { marginTop: 20, paddingVertical: 12, paddingHorizontal: 24, borderRadius: R.pill, borderWidth: 1.5, borderColor: D.primary },
   widerBtnText: { fontFamily: F.s, fontSize: 15, color: D.primary },
+  scanCard: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingVertical: 18, borderRadius: R.card, backgroundColor: D.card, ...SHADOW },
+  scanIconWrap: { width: 52, height: 52, borderRadius: 16, backgroundColor: D.mustardSoft, alignItems: "center", justifyContent: "center" },
+  scanTitle: { fontFamily: F.s, fontSize: 17, color: D.ink },
+  scanSub: { fontFamily: F.r, fontSize: 13, color: D.sub, marginTop: 2 },
+  searchLink: { fontFamily: F.s, fontSize: 14, color: D.primary },
 });
