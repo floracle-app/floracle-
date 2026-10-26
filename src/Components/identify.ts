@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { API_URL } from "../config";
 
 export const USE_MOCK_IDENTIFY = true;
@@ -71,19 +72,69 @@ async function mockIdentify(): Promise<IdentifyResult[]> {
 
 async function realIdentify(uri: string): Promise<IdentifyResult[]> {
   const formData = new FormData();
+
+  if (Platform.OS === "web") {
+    // Web: fetch supports Blob-based FormData parts
+    const blob = await fetch(uri).then((r) => r.blob());
+    formData.append("image", blob, "plant.jpg");
+
+    let res: Response;
+    try {
+      res = await fetch(`${API_URL}/api/plants/identify`, {
+        method: "POST",
+        body: formData,
+      });
+    } catch (e) {
+      console.log("[identify] network error:", (e as Error).message);
+      throw new IdentifyError("network");
+    }
+
+    if (!res.ok) {
+      let body = "";
+      try { body = await res.text(); } catch {}
+      console.log(`[identify] HTTP ${res.status}:`, body);
+      if (res.status === 404) throw new IdentifyError("not_found");
+      if (res.status === 429) throw new IdentifyError("rate_limit");
+      throw new IdentifyError("network");
+    }
+
+    const data = await res.json();
+    return data.results as IdentifyResult[];
+  }
+
+  // Native: Expo SDK 57's fetch is web-standard and rejects { uri, name, type }
+  // parts. XMLHttpRequest still uses RN's native networking layer and accepts them.
   formData.append("image", { uri, name: "plant.jpg", type: "image/jpeg" } as any);
 
-  const res = await fetch(`${API_URL}/api/plants/identify`, {
-    method: "POST",
-    body: formData,
+  return new Promise<IdentifyResult[]>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_URL}/api/plants/identify`);
+    xhr.onload = () => {
+      if (xhr.status === 404) {
+        console.log(`[identify] HTTP ${xhr.status}:`, xhr.responseText);
+        return reject(new IdentifyError("not_found"));
+      }
+      if (xhr.status === 429) {
+        console.log(`[identify] HTTP ${xhr.status}:`, xhr.responseText);
+        return reject(new IdentifyError("rate_limit"));
+      }
+      if (xhr.status < 200 || xhr.status >= 300) {
+        console.log(`[identify] HTTP ${xhr.status}:`, xhr.responseText);
+        return reject(new IdentifyError("network"));
+      }
+      try {
+        resolve(JSON.parse(xhr.responseText).results as IdentifyResult[]);
+      } catch {
+        console.log("[identify] parse error:", xhr.responseText);
+        reject(new IdentifyError("network"));
+      }
+    };
+    xhr.onerror = () => {
+      console.log("[identify] network error: XHR onerror");
+      reject(new IdentifyError("network"));
+    };
+    xhr.send(formData);
   });
-
-  if (res.status === 404) throw new IdentifyError("not_found");
-  if (res.status === 429) throw new IdentifyError("rate_limit");
-  if (!res.ok) throw new IdentifyError("network");
-
-  const data = await res.json();
-  return data.results as IdentifyResult[];
 }
 
 // ── Public ────────────────────────────────────────────────────────────────────
