@@ -1,12 +1,11 @@
 import { useFocusEffect } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { ReactNode, useCallback, useEffect } from 'react';
-import { AppState, AppStateStatus, Image, StyleSheet, View } from 'react-native';
+import { AppState, AppStateStatus, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { D } from './dashTheme';
 
-const POSTER = require('../../assets/images/sketch-theme.jpg');
-const VIDEO  = require('../../assets/videos/wallpaper_loop.mp4');
+const VIDEO = require('../../assets/videos/wallpaper_loop.mp4');
 
 export default function VideoBackground({ children }: { children?: ReactNode }) {
   const reduceMotion = useReducedMotion();
@@ -38,14 +37,6 @@ export default function VideoBackground({ children }: { children?: ReactNode }) 
 
   return (
     <View style={s.root}>
-      {/* Still poster — shown instantly and used as fallback for Reduce Motion */}
-      <Image
-        source={POSTER}
-        style={StyleSheet.absoluteFill}
-        resizeMode="cover"
-        accessibilityIgnoresInvertColors
-      />
-
       {/* Looping video — skipped entirely when Reduce Motion is enabled */}
       {!reduceMotion && (
         <VideoView
