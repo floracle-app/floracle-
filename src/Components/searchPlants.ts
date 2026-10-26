@@ -89,3 +89,51 @@ export async function fetchPlants(
   cache.set(key, plants);
   return plants;
 }
+
+// ── Open Plantbook wider catalog ──────────────────────────────────────────────
+
+export type PlantbookCandidate = {
+  name: string;
+  pid: string;
+  category: string;
+};
+
+const widerCache = new Map<string, PlantbookCandidate[]>();
+
+export async function searchWiderCatalog(
+  query: string,
+  signal: AbortSignal,
+): Promise<PlantbookCandidate[]> {
+  const key = query.trim().toLowerCase();
+  if (widerCache.has(key)) return widerCache.get(key)!;
+
+  const res = await fetch(
+    `${API_URL}/api/plant-lookup/search?q=${encodeURIComponent(key)}`,
+    { signal },
+  );
+  if (!res.ok) throw new Error(`Wider search failed (${res.status})`);
+
+  const data: PlantbookCandidate[] = await res.json();
+  widerCache.set(key, data);
+  return data;
+}
+
+const fromLookupCache = new Map<string, Plant>();
+
+export async function importFromLookup(
+  pid: string,
+  signal: AbortSignal,
+): Promise<Plant> {
+  if (fromLookupCache.has(pid)) return fromLookupCache.get(pid)!;
+
+  const res = await fetch(
+    `${API_URL}/api/plants/from-lookup/${encodeURIComponent(pid)}`,
+    { method: "POST", signal },
+  );
+  if (!res.ok) throw new Error(`Import failed (${res.status})`);
+
+  const raw: BackendPlant = await res.json();
+  const plant = toPlant(raw);
+  fromLookupCache.set(pid, plant);
+  return plant;
+}
