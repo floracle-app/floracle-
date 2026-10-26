@@ -3,7 +3,7 @@ import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import VideoBackground from './VideoBackground';
 
 // Flip to true once assets/videos/wallpaper_loop.mp4 is your real video file.
-export const USE_VIDEO_BACKGROUND = false;
+export const USE_VIDEO_BACKGROUND = true;
 import { Dimensions, Image, StyleSheet, View } from 'react-native';
 import Animated, {
   cancelAnimation,

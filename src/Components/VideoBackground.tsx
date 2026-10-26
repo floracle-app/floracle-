@@ -21,18 +21,17 @@ export default function VideoBackground({ children }: { children?: ReactNode }) 
   useFocusEffect(
     useCallback(() => {
       if (!reduceMotion) player.play();
-      return () => player.pause();
+      return () => { try { player.pause(); } catch {} };
     }, [player, reduceMotion]),
   );
 
   // Play/pause when the app goes to the background (home button, task switcher)
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state: AppStateStatus) => {
-      if (state === 'active') {
-        if (!reduceMotion) player.play();
-      } else {
-        player.pause();
-      }
+      try {
+        if (state === 'active') { if (!reduceMotion) player.play(); }
+        else { player.pause(); }
+      } catch {}
     });
     return () => sub.remove();
   }, [player, reduceMotion]);
