@@ -1,5 +1,9 @@
 import { useFocusEffect } from 'expo-router';
 import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import VideoBackground from './VideoBackground';
+
+// Flip to true once assets/videos/wallpaper_loop.mp4 is your real video file.
+export const USE_VIDEO_BACKGROUND = false;
 import { Dimensions, Image, StyleSheet, View } from 'react-native';
 import Animated, {
   cancelAnimation,
@@ -361,6 +365,7 @@ function GlobeEffects({
 // ── Root component ────────────────────────────────────────────────────────────
 
 export default function AnimatedWallpaper({ children }: { children?: ReactNode }) {
+  if (USE_VIDEO_BACKGROUND) return <VideoBackground>{children}</VideoBackground>;
   const reduceMotion = useReducedMotion();
   const isFocused    = useIsFocused();
   const paused       = !isFocused;
