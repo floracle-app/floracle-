@@ -38,6 +38,7 @@ const DASH   = 220;   // standard streak length, in image-px
 const DASH_L = 380;   // slow-glow mode — wider, dimmer sweep
 
 const SW            = Dimensions.get('window').width;
+const SH            = Dimensions.get('window').height;
 const IMG_DISPLAY_H = SW * (IMG_H / IMG_W);
 
 // ── Static data ───────────────────────────────────────────────────────────────
@@ -46,7 +47,7 @@ type BeamEntry = { d: string; len: number };
 
 const BEAMS: BeamEntry[] = [...(rawBeams as BeamEntry[])]
   .sort((a, b) => b.len - a.len)
-  .slice(0, 12);
+  .slice(0, 6);
 
 const GLOBES: [number, number, number][] = [
   [1006, 1789, 500],
@@ -421,5 +422,5 @@ export default function AnimatedWallpaper({ children }: { children?: ReactNode }
 const s = StyleSheet.create({
   root:    { flex: 1, backgroundColor: '#15171A' },
   image:   { position: 'absolute', top: 0, left: 0, width: SW, height: IMG_DISPLAY_H },
-  svgWrap: { position: 'absolute', top: 0, left: 0, width: SW, height: IMG_DISPLAY_H },
+  svgWrap: { position: 'absolute', top: 0, left: 0, width: SW, height: Math.min(IMG_DISPLAY_H, SH), overflow: 'hidden' },
 });
