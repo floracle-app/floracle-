@@ -1,7 +1,7 @@
 import { Platform } from "react-native";
 import { API_URL } from "../config";
 
-export const USE_MOCK_IDENTIFY = true;
+export const USE_MOCK_IDENTIFY = false;
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 

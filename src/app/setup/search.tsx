@@ -384,7 +384,7 @@ export default function SearchStep() {
             <Ionicons name="search-outline" size={40} color={D.faint} />
             <Text style={s.emptyText}>Nothing found there either</Text>
             <Text style={s.emptyHint}>
-              Try the botanical name, e.g. "Monstera deliciosa".
+              Try the common name — the catalog may not have newer Latin names.
             </Text>
           </View>
         );

@@ -88,6 +88,7 @@ async function compressPhoto(
 
 async function resolveSpecies(
   scientificName: string,
+  commonNames: string[] = [],
 ): Promise<{ plant: ReturnType<typeof fetchPlants> extends Promise<(infer T)[]> ? T : never } | { fallbackQuery: string }> {
   const normalized = normalizeSpecies(scientificName);
   const controller = new AbortController();
@@ -100,7 +101,7 @@ async function resolveSpecies(
     return { fallbackQuery: normalized };
   }
 
-  // Step b: try the wider catalog, import if exact match
+  // Step b: try the wider catalog by scientific name, import if exact match
   try {
     const candidates = await searchWiderCatalog(normalized, controller.signal);
     const exact = candidates.find(
@@ -111,7 +112,21 @@ async function resolveSpecies(
       return { plant } as any;
     }
   } catch {
-    // not fatal — fall through to manual search
+    // not fatal — fall through
+  }
+
+  // Step b2: retry wider catalog with the first common name (e.g. "African violet")
+  // No exact-match needed — the catalog returns the scientific name, not the common name
+  if (commonNames.length) {
+    try {
+      const candidates = await searchWiderCatalog(commonNames[0], controller.signal);
+      if (candidates.length) {
+        const plant = await importFromLookup(candidates[0].pid, controller.signal);
+        return { plant } as any;
+      }
+    } catch {
+      // not fatal — fall through to manual search
+    }
   }
 
   // Step c: fall back to manual search with the name prefilled
@@ -464,7 +479,7 @@ export default function ScanScreen() {
   const handlePickResult = useCallback(
     async (uri: string, chosen: IdentifyResult) => {
       setState({ kind: "resolving", uri, chosen });
-      const outcome = await resolveSpecies(chosen.scientificName);
+      const outcome = await resolveSpecies(chosen.scientificName, chosen.commonNames);
       if ("plant" in outcome) {
         setData({ plant: outcome.plant as any });
         router.replace("/setup/confirm");
