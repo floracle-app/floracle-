@@ -7,7 +7,7 @@ export default function Plants() {
     <AnimatedWallpaper>
       <View style={s.center}>
         <Image
-          source={require("../../../assets/images/monstera_black_pot.png")}
+          source={require("../../../assets/images/monstera_stone_pot.png")}
           style={s.plantImg}
           resizeMode="contain"
         />
