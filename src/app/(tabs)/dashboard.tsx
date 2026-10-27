@@ -1,5 +1,4 @@
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { Href, router } from "expo-router";
 import { ReactNode, useState } from "react";
 import {
@@ -296,14 +295,6 @@ export default function Dashboard() {
 
   return (
     <AnimatedWallpaper>
-      {/* Soft gradient that fades the wallpaper into the card background colour */}
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: 460 }]}>
-        <LinearGradient
-          colors={["rgba(17,22,19,0)", "rgba(17,22,19,0)", D.bg]}
-          locations={[0, 0.35, 0.75]}
-          style={StyleSheet.absoluteFill}
-        />
-      </View>
 
 <ScrollView
         contentContainerStyle={{ paddingTop: top + 8, paddingBottom: 120 }}
