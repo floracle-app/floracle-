@@ -31,14 +31,11 @@ function mockNext(r: Reading): Reading {
   };
 }
 
-// Backend (Katie): readings are looked up by the sensor's MAC address, not by vessel/zone id.
-// Replies may be a list or one row:
+// Readings are looked up by sensor MAC address, not by vessel/zone id.
 //   GET /api/vessels/getData/sensor/{mac} -> { valTimestamp, soilTemperature, rawMoisture, moisturePercent }
 //   GET /api/zones/getData/sensor/{mac}   -> { valTimestamp, ambientTemperature, ambientHumidity, lux }
-// The vessel sensor is the one createVessel hardcodes on the backend. The zone sensor is a
-// different board in the final setup, so set ZONE_SENSOR_MAC to the MAC it posts with.
 const VESSEL_SENSOR_MAC = "E8:F6:0A:D5:13:44";
-const ZONE_SENSOR_MAC = "00:00:00:00:00:00"; // Katie's fake zone sensor
+const ZONE_SENSOR_MAC = "00:00:00:00:00:00"; // placeholder — update to real zone sensor MAC
 const VESSEL_PATH = "/api/vessels/getData/sensor";
 const ZONE_PATH = "/api/zones/getData/sensor";
 

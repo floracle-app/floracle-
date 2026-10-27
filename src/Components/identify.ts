@@ -31,13 +31,11 @@ const MOCK_RESULTS: IdentifyResult[] = [
     score: 0.91,
   },
   {
-    // Tests the × normalization path in resolve()
     scientificName: "Hibiscus × rosa-sinensis",
     commonNames: ["Chinese Hibiscus"],
     score: 0.06,
   },
   {
-    // Not in our local table — tests the wider-catalog fallback
     scientificName: "Begonia maculata",
     commonNames: ["Polka Dot Begonia"],
     score: 0.03,
