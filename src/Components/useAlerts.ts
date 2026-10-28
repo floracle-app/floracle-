@@ -1,0 +1,60 @@
+// Alerts from the backend (GET /api/alerts) plus a resolve action (PATCH /api/alerts/{id}/resolve).
+import { useCallback, useEffect, useState } from "react";
+import { API_URL } from "../config";
+import type { AlertItem } from "../types/api";
+
+type Opts = {
+    resolved?: boolean; // true = closed alerts, false = open alerts, undefined = both
+    vesselId?: string; // only alerts for this vessel
+    pollMs?: number; // how often to refresh (default 10s, 0 = never)
+};
+
+export function useAlerts({ resolved, vesselId, pollMs = 10000 }: Opts = {}) {
+    const [alerts, setAlerts] = useState<AlertItem[]>([]);
+    const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
+
+    const load = useCallback(async () => {
+        try {
+            const qs = new URLSearchParams();
+            if (resolved !== undefined) qs.set("resolved", String(resolved));
+            if (vesselId) qs.set("vesselId", vesselId);
+            const q = qs.toString();
+            const res = await fetch(`${API_URL}/api/alerts${q ? `?${q}` : ""}`);
+            if (!res.ok) throw new Error(String(res.status));
+            const data: AlertItem[] = await res.json();
+            // newest first
+            data.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+            setAlerts(data);
+            setStatus("ok");
+        } catch {
+            setStatus("error"); // backend unreachable: keep showing the last list
+        }
+    }, [resolved, vesselId]);
+
+    useEffect(() => {
+        load();
+        if (!pollMs) return;
+        const id = setInterval(load, pollMs);
+        return () => clearInterval(id);
+    }, [load, pollMs]);
+
+    const resolve = useCallback(
+        async (id: string) => {
+            try {
+                const res = await fetch(`${API_URL}/api/alerts/${id}/resolve`, {
+                    method: "PATCH",
+                });
+                if (res.ok) await load();
+                else console.warn("Resolve failed with status", res.status);
+                return res.ok;
+            } catch (e) {
+                // In a browser this is usually a CORS block (the API must allow the PATCH method).
+                console.warn("Resolve request failed", e);
+                return false;
+            }
+        },
+        [load],
+    );
+
+    return { alerts, status, reload: load, resolve };
+}
