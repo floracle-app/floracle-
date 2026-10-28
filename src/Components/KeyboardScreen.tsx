@@ -1,5 +1,5 @@
 import { StyleProp, ViewStyle } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import KeyboardAwareScroll from "./KeyboardAwareScroll";
 
 // Scrolls the focused field above the keyboard. Needs <KeyboardProvider>
 // in the root layout (src/app/_layout.tsx).
@@ -11,7 +11,7 @@ export default function KeyboardScreen({
   contentContainerStyle?: StyleProp<ViewStyle>;
 }) {
   return (
-    <KeyboardAwareScrollView
+    <KeyboardAwareScroll
       style={{ flex: 1 }}
       contentContainerStyle={[{ flexGrow: 1 }, contentContainerStyle]}
       keyboardShouldPersistTaps="handled"
@@ -20,6 +20,6 @@ export default function KeyboardScreen({
       showsVerticalScrollIndicator={false}
     >
       {children}
-    </KeyboardAwareScrollView>
+    </KeyboardAwareScroll>
   );
 }

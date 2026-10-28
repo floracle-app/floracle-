@@ -1,15 +1,20 @@
 import * as Haptics from "expo-haptics";
 import { useEffect, useRef } from "react";
+import React from "react";
 import {
     AccessibilityInfo,
     Animated,
     Easing,
+    Platform,
     StyleSheet,
     View,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
-const AnimatedPath = Animated.createAnimatedComponent(Path);
+const SafePath = Platform.OS === "web"
+  ? React.forwardRef<any, any>(({ collapsable: _c, ...props }, ref) => <Path ref={ref} {...props} />)
+  : Path;
+const AnimatedPath = Animated.createAnimatedComponent(SafePath);
 
 const GREEN = "#7BC47F";
 const GOLD = "#D9A94A";

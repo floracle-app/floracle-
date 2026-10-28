@@ -1,9 +1,6 @@
 import { Stack, usePathname } from "expo-router";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import {
-  KeyboardAvoidingView,
-  useKeyboardState,
-} from "react-native-keyboard-controller";
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from "react-native";
+import { useIsKeyboardVisible } from "../../Components/useIsKeyboardVisible";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
 import { D, F, R } from "../../Components/dashTheme";
@@ -73,7 +70,7 @@ function Footer({ typing }: { typing: boolean }) {
 }
 
 export default function SetupLayout() {
-  const typing = useKeyboardState((k) => k.isVisible);
+  const typing = useIsKeyboardVisible();
   return (
     <WizardProvider>
       <AnimatedWallpaper>
