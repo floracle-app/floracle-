@@ -1,6 +1,7 @@
 // Alerts from the backend (GET /api/alerts) plus a resolve action (PATCH /api/alerts/{id}/resolve).
 import { useCallback, useEffect, useState } from "react";
 import { API_URL } from "../config";
+import { getCurrentUserId } from "../auth";
 import type { AlertItem } from "../types/api";
 
 type Opts = {
@@ -15,7 +16,14 @@ export function useAlerts({ resolved, vesselId, pollMs = 10000 }: Opts = {}) {
 
     const load = useCallback(async () => {
         try {
-            const qs = new URLSearchParams();
+            // Only show alerts for the logged-in user's vessels. No user = nothing to show.
+            const userId = getCurrentUserId();
+            if (!userId) {
+                setAlerts([]);
+                setStatus("ok");
+                return;
+            }
+            const qs = new URLSearchParams({ userId });
             if (resolved !== undefined) qs.set("resolved", String(resolved));
             if (vesselId) qs.set("vesselId", vesselId);
             const q = qs.toString();
