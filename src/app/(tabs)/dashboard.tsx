@@ -1,10 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Href, router } from "expo-router";
 import { ReactNode, useState } from "react";
+import { useAlerts } from "../../Components/useAlerts";
 import {
   Image,
   Modal,
   Pressable,
+    RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -291,20 +293,41 @@ function AddSheet({
 export default function Dashboard() {
   const { top } = useSafeAreaInsets();
   const zones = useZones();
+  const { alerts, reload } = useAlerts({ resolved: false });
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await reload();
+    setRefreshing(false);
+  };
+
   const [adding, setAdding] = useState(false);
 
   return (
     <AnimatedWallpaper>
 
 <ScrollView
-        contentContainerStyle={{ paddingTop: top + 8, paddingBottom: 120 }}
-        showsVerticalScrollIndicator={false}
-      >
-
+  contentContainerStyle={{ paddingTop: top + 8, paddingBottom: 120 }}
+  showsVerticalScrollIndicator={false}
+  refreshControl={
+  <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={D.sub} />
+}
+  >
         <View style={s.topBar}>
           <Text style={s.meta}>{today}</Text>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <IconBtn name="notifications-outline" color={D.ink} label="Alerts" />
+            <IconBtn
+                name="refresh-outline"
+                color={D.ink}
+                label="Refresh alerts"
+                onPress={onRefresh}
+            />
+            <IconBtn
+                name="notifications-outline"
+                color={alerts.length ? D.gold : D.ink}
+                label={`Alerts, ${alerts.length} open`}
+                onPress={() => router.push("/alerts" as Href)}
+            />
             <IconBtn
               name="add"
               color={D.gold}
@@ -329,19 +352,64 @@ export default function Dashboard() {
 
         <PlantStrip zones={zones} onAdd={() => setAdding(true)} />
 
-        <Section title="Needs attention">
-          <Card style={s.empty}>
-            <View style={s.emptyIcon}>
-              <Ionicons name="checkmark" size={20} color={D.green} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={s.itemTitle}>All set</Text>
-              <Text style={[s.body, { marginTop: 2 }]}>
-                Nothing to show yet. We'll flag anything that needs you here.
-              </Text>
-            </View>
+  <Section
+      title="Needs attention"
+      action={alerts.length ? String(alerts.length) : undefined}
+  >
+    {alerts.length === 0 ? (
+        <Card style={s.empty}>
+          <View style={s.emptyIcon}>
+            <Ionicons name="checkmark" size={20} color={D.green} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={s.itemTitle}>All set</Text>
+            <Text style={[s.body, { marginTop: 2 }]}>
+              Nothing to show yet. We'll flag anything that needs you here.
+            </Text>
+          </View>
+        </Card>
+    ) : (
+        <Pressable
+            onPress={() => router.push("/alerts" as Href)}
+            accessibilityRole="button"
+            accessibilityLabel="See all alerts"
+        >
+          <Card style={{ paddingVertical: 4 }}>
+            {alerts.slice(0, 3).map((a, i) => (
+                <View
+                    key={a.id}
+                    style={[s.tRow, i < Math.min(alerts.length, 3) - 1 && s.divider]}
+                >
+                  <View
+                      style={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: 4,
+                        backgroundColor:
+                            a.severity === "HIGH"
+                                ? D.red
+                                : a.severity === "MEDIUM"
+                                    ? D.orange
+                                    : D.blue,
+                      }}
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.itemTitle} numberOfLines={1}>
+                      {a.vesselLabel ? `${a.vesselLabel}: ${a.message}` : a.message}
+                    </Text>
+                    {a.suggestionTitle ? (
+                        <Text style={s.body} numberOfLines={1}>
+                          {a.suggestionTitle}
+                        </Text>
+                    ) : null}
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={D.faint} />
+                </View>
+            ))}
           </Card>
-        </Section>
+        </Pressable>
+    )}
+  </Section>
 
         <Section title="Your zones" action={zones.length ? String(zones.length) : undefined}>
           <ZonesTable zones={zones} />
