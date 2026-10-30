@@ -6,6 +6,7 @@ import {
   Image,
   Modal,
   Pressable,
+    RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -292,20 +293,35 @@ function AddSheet({
 export default function Dashboard() {
   const { top } = useSafeAreaInsets();
   const zones = useZones();
-  const { alerts } = useAlerts({ resolved: false });
+  const { alerts, reload } = useAlerts({ resolved: false });
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await reload();
+    setRefreshing(false);
+  };
+
   const [adding, setAdding] = useState(false);
 
   return (
     <AnimatedWallpaper>
 
 <ScrollView
-        contentContainerStyle={{ paddingTop: top + 8, paddingBottom: 120 }}
-        showsVerticalScrollIndicator={false}
-      >
-
+  contentContainerStyle={{ paddingTop: top + 8, paddingBottom: 120 }}
+  showsVerticalScrollIndicator={false}
+  refreshControl={
+  <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={D.sub} />
+}
+  >
         <View style={s.topBar}>
           <Text style={s.meta}>{today}</Text>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <IconBtn
+                name="refresh-outline"
+                color={D.ink}
+                label="Refresh alerts"
+                onPress={onRefresh}
+            />
             <IconBtn
                 name="notifications-outline"
                 color={alerts.length ? D.gold : D.ink}
