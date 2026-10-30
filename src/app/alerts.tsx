@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
     ActivityIndicator,
     Pressable,
+    RefreshControl,
     ScrollView,
     StyleSheet,
     Text,
@@ -63,6 +64,12 @@ function AlertCard({
                     <Ionicons name={t.icon} size={20} color={t.tint} />
                 </View>
                 <View style={{ flex: 1 }}>
+                    {alert.vesselLabel ? (
+                        <Text style={s.plant}>
+                            {alert.vesselLabel}
+                            {alert.plantName ? ` · ${alert.plantName}` : ""}
+                        </Text>
+                    ) : null}
                     <Text style={s.title}>{alert.message}</Text>
                     <View style={s.metaRow}>
                         <View style={[s.dot, { backgroundColor: open ? sev.dot : D.green }]} />
@@ -103,8 +110,16 @@ function AlertCard({
 export default function AlertsScreen() {
     const { top } = useSafeAreaInsets();
     const [showResolved, setShowResolved] = useState(false);
-    const { alerts, status, resolve } = useAlerts({ resolved: showResolved });
+    const { alerts, status, resolve, reload } = useAlerts({ resolved: showResolved });
     const [resolveError, setResolveError] = useState<string | null>(null);
+    const [refreshing, setRefreshing] = useState(false);
+
+    // Pull down on the list to check for new alerts right away.
+    const onRefresh = async () => {
+        setRefreshing(true);
+        await reload();
+        setRefreshing(false);
+    };
 
     const handleResolve = async (id: string) => {
         setResolveError(null);
@@ -122,6 +137,9 @@ export default function AlertsScreen() {
             <ScrollView
                 contentContainerStyle={{ paddingTop: top + 8, paddingBottom: 60 }}
                 showsVerticalScrollIndicator={false}
+                refreshControl={
+                    <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={D.sub} />
+                }
             >
                 <View style={s.topBar}>
                     <Pressable
@@ -230,6 +248,7 @@ const s = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
+    plant: { fontFamily: F.s, fontSize: 12.5, color: D.sub, marginBottom: 2 },
     title: { fontFamily: F.s, fontSize: 15, color: D.ink },
     metaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 3 },
     dot: { width: 7, height: 7, borderRadius: 3.5 },

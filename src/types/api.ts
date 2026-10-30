@@ -44,6 +44,8 @@ export type AlertType =
 export type AlertItem = {
   id: string; // UUID string
   vesselId: string;
+  vesselLabel?: string | null;
+  plantName?: string | null;
   type: AlertType;
   severity: AlertSeverity;
   message: string;

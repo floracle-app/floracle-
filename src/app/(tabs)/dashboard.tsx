@@ -379,7 +379,7 @@ export default function Dashboard() {
                   />
                   <View style={{ flex: 1 }}>
                     <Text style={s.itemTitle} numberOfLines={1}>
-                      {a.message}
+                      {a.vesselLabel ? `${a.vesselLabel}: ${a.message}` : a.message}
                     </Text>
                     {a.suggestionTitle ? (
                         <Text style={s.body} numberOfLines={1}>
