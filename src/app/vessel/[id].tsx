@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { Href, router, Stack, useLocalSearchParams } from "expo-router";
 import { ReactNode, useEffect, useRef } from "react";
 import {
   ActivityIndicator,
@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { D, F, R, SHADOW } from "../../Components/dashTheme";
+import { useAlerts } from "../../Components/useAlerts";
 import { useReadings } from "../../Components/useReadings";
 import { usePlant } from "../../Components/usePlant";
 import { useZones } from "../../store/garden";
@@ -398,6 +399,7 @@ export default function VesselScreen() {
   const vessel = zone?.vessels.find((v) => v.id === id);
 
   const { plant, status } = usePlant(vessel?.plantId, vessel?.species);
+  const { alerts } = useAlerts({ vesselId: id, resolved: false });
 
   const soilMin = plant?.min_soil_moist ?? null;
   const soilMax = plant?.max_soil_moist ?? null;
@@ -480,6 +482,41 @@ export default function VesselScreen() {
 
       <LiveRow at={cur?.at ?? null} />
 
+      {/* Open alerts for this plant */}
+      {alerts.length > 0 ? (
+          <Pressable
+              onPress={() => router.push("/alerts" as Href)}
+              accessibilityRole="button"
+              accessibilityLabel="See alerts for this plant"
+              style={s.card}
+          >
+            <CardHead icon="notifications-outline" label="NEEDS ATTENTION" tint={D.gold} />
+            {alerts.slice(0, 3).map((a) => (
+                <View key={a.id} style={s.alertRow}>
+                  <View
+                      style={[
+                        s.dot,
+                        {
+                          backgroundColor:
+                              a.severity === "HIGH" ? D.red : a.severity === "MEDIUM" ? D.orange : D.blue,
+                        },
+                      ]}
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.alertTitle} numberOfLines={1}>
+                      {a.message}
+                    </Text>
+                    {a.suggestionTitle ? (
+                        <Text style={s.body} numberOfLines={1}>
+                          {a.suggestionTitle}
+                        </Text>
+                    ) : null}
+                  </View>
+                  <Ionicons name="chevron-forward" size={16} color={D.faint} />
+                </View>
+            ))}
+          </Pressable>
+      ) : null}
       {/* Vessel reading: soil moisture */}
       <View style={s.card}>
         <CardHead
@@ -654,7 +691,9 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  liveDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: D.green },
+  liveDot: { width: 7, height: 7, borderRadius: 3.5 },
+alertRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 12 },
+alertTitle: { fontFamily: F.s, fontSize: 14, color: D.ink },
   liveHalo: {
     position: "absolute",
     width: 7,
