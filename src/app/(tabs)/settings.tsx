@@ -6,6 +6,7 @@ import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
 import { D, F, R, SHADOW } from "../../Components/dashTheme";
 import { clearCurrentUserId } from "../../auth";
 import { clearUserId } from "../../session";
+import { useNotificationSetting } from "../../Components/useNotificationSetting";
 
 type RowProps = {
   icon: keyof typeof Ionicons.glyphMap;
@@ -35,7 +36,7 @@ function Row({ icon, label, value, onPress, destructive }: RowProps) {
 
 export default function Settings() {
   const { top } = useSafeAreaInsets();
-
+  const { enabled: notifOn, toggle: toggleNotif } = useNotificationSetting();
   const handleLogout = async () => {
     clearCurrentUserId();
     await clearUserId();
@@ -56,7 +57,9 @@ export default function Settings() {
           <View style={s.divider} />
           <Row icon="lock-closed-outline" label="Change password" />
           <View style={s.divider} />
-          <Row icon="mail-outline" label="Email notifications" value="On" />
+          <Row icon="mail-outline" label="Alert notifications"
+               value={notifOn === null ? "…" : notifOn ? "On" : "Off"}
+               onPress={toggleNotif} />
         </View>
 
         <Text style={s.section}>Garden</Text>
