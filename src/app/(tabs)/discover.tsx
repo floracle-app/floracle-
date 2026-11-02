@@ -1,22 +1,32 @@
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, View } from "react-native";
+import { Href, router } from "expo-router";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
-import { D, F } from "../../Components/dashTheme";
+import { D, F, R } from "../../Components/dashTheme";
 
 export default function Discover() {
   return (
-    <AnimatedWallpaper>
-      <View style={s.center}>
-        <View style={s.iconWrap}>
-          <Ionicons name="compass" size={36} color={D.primary} />
+      <AnimatedWallpaper>
+        <View style={s.center}>
+          <View style={s.iconWrap}>
+            <Ionicons name="compass" size={36} color={D.primary} />
+          </View>
+          <Text style={s.title}>Discover</Text>
+          <Text style={s.sub}>
+            Browse plant care guides, identify species by photo,
+            and explore recommendations tailored to your zones.
+          </Text>
+          <Pressable
+              onPress={() => router.push("/quiz" as Href)}
+              accessibilityRole="button"
+              accessibilityLabel="Find your plant"
+              style={({ pressed }) => [s.cta, pressed && { opacity: 0.8 }]}
+          >
+            <Ionicons name="leaf-outline" size={18} color={D.onPrimary} />
+            <Text style={s.ctaText}>Find your plant</Text>
+          </Pressable>
         </View>
-        <Text style={s.title}>Discover</Text>
-        <Text style={s.sub}>
-          Browse plant care guides, identify species by photo,
-          and explore recommendations tailored to your zones.
-        </Text>
-      </View>
-    </AnimatedWallpaper>
+      </AnimatedWallpaper>
   );
 }
 
@@ -53,4 +63,16 @@ const s = StyleSheet.create({
     color: D.sub,
     textAlign: "center",
   },
+  cta: {
+    marginTop: 28,
+    minHeight: 52,
+    borderRadius: R.pill,
+    backgroundColor: D.primary,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: 28,
+  },
+  ctaText: { fontFamily: F.d, fontSize: 16, color: D.onPrimary },
 });
