@@ -68,7 +68,11 @@ export default function Settings() {
           <View style={s.divider} />
           <Row icon="time-outline" label="Watering reminders" value="Daily" />
           <View style={s.divider} />
-          <Row icon="hardware-chip-outline" label="Sensor devices" />
+          <Row
+            icon="hardware-chip-outline"
+            label="Sensor devices"
+            onPress={() => router.push("/setup/sensor")}
+          />
         </View>
 
         <Text style={s.section}>App</Text>

@@ -1,0 +1,333 @@
+// Bluetooth (BLE) pairing with the Floracle sensor boards.
+// The UUIDs and the protocol must match vessel-sensor-pairing.ino and
+// zone-sensor-pairing.ino in the arduino-sketches repo.
+import { Buffer } from "buffer";
+import { PermissionsAndroid, Platform } from "react-native";
+import type { BleManager } from "react-native-ble-plx";
+
+// Mock devices for UI work without hardware. Always on for web, where
+// react-native-ble-plx does not run. Set to true on a phone to skip real boards.
+export const USE_MOCK_BLE = Platform.OS === "web";
+
+export const SERVICE_UUID = "6f1a0001-5d0c-4c1e-9a52-3c6f1b7a0001";
+const SSID_UUID = "6f1a0002-5d0c-4c1e-9a52-3c6f1b7a0001";
+const PASS_UUID = "6f1a0003-5d0c-4c1e-9a52-3c6f1b7a0001";
+const COMMAND_UUID = "6f1a0004-5d0c-4c1e-9a52-3c6f1b7a0001";
+const STATUS_UUID = "6f1a0005-5d0c-4c1e-9a52-3c6f1b7a0001";
+const USER_UUID = "6f1a0006-5d0c-4c1e-9a52-3c6f1b7a0001";
+const DEVICE_ID_UUID = "6f1a0007-5d0c-4c1e-9a52-3c6f1b7a0001";
+const DEVICE_TYPE_UUID = "6f1a0008-5d0c-4c1e-9a52-3c6f1b7a0001";
+const API_URL_UUID = "6f1a0009-5d0c-4c1e-9a52-3c6f1b7a0001";
+
+const CMD_CONNECT = 1;
+const CMD_DISCONNECT = 2;
+const CMD_FORGET = 3;
+
+export type SensorKind = "vessel" | "zone";
+
+// A board seen while scanning. The kind comes from the advertised name.
+export type FoundDevice = {
+  id: string;
+  name: string;
+  kind: SensorKind;
+  rssi: number | null;
+};
+
+export type BleDevice = { id: string; name: string | null };
+
+// What a connected board reports about itself.
+export type DeviceInfo = {
+  sensorId: string; // MAC address, the same value the board sends as "sensorId" in readings
+  kind: SensorKind;
+};
+
+export type Subscription = { remove: () => void };
+
+const NAME_PREFIX: Record<SensorKind, string> = {
+  vessel: "Floracle-Vessel-",
+  zone: "Floracle-Zone-",
+};
+
+function kindFromName(name: string | null | undefined): SensorKind | null {
+  if (!name) return null;
+  if (name.startsWith(NAME_PREFIX.vessel)) return "vessel";
+  if (name.startsWith(NAME_PREFIX.zone)) return "zone";
+  return null;
+}
+
+// Same rules as the firmware: trim spaces and trailing slashes, require http(s).
+// Returns "" when the value is not a usable URL.
+export function normalizeApiUrl(value: string): string {
+  let v = value.trim();
+  while (v.endsWith("/")) v = v.slice(0, -1);
+  return /^https?:\/\/\S+$/.test(v) ? v : "";
+}
+
+// Permissions
+
+export async function requestPermissions(): Promise<boolean> {
+  if (Platform.OS !== "android") return true; // iOS asks when Bluetooth is first used
+  const p = PermissionsAndroid.PERMISSIONS;
+  const wanted =
+    Number(Platform.Version) >= 31
+      ? [p.BLUETOOTH_SCAN, p.BLUETOOTH_CONNECT, p.ACCESS_FINE_LOCATION]
+      : [p.ACCESS_FINE_LOCATION];
+  const result = await PermissionsAndroid.requestMultiple(wanted);
+  return Object.values(result).every(
+    (r) => r === PermissionsAndroid.RESULTS.GRANTED,
+  );
+}
+
+// Mock implementation
+
+const MOCK_DEVICES: FoundDevice[] = [
+  { id: "mock-vessel", name: "Floracle-Vessel-13AC", kind: "vessel", rssi: -52 },
+  { id: "mock-zone", name: "Floracle-Zone-7F20", kind: "zone", rssi: -64 },
+];
+const MOCK_INFO: Record<string, DeviceInfo> = {
+  "mock-vessel": { sensorId: "AA:BB:CC:00:13:AC", kind: "vessel" },
+  "mock-zone": { sensorId: "AA:BB:CC:00:7F:20", kind: "zone" },
+};
+let mockTimers: ReturnType<typeof setTimeout>[] = [];
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function mockStartScan(onDevices: (d: FoundDevice[]) => void): void {
+  mockStopScan();
+  MOCK_DEVICES.forEach((_, i) => {
+    mockTimers.push(
+      setTimeout(() => onDevices(MOCK_DEVICES.slice(0, i + 1)), 1200 * (i + 1)),
+    );
+  });
+}
+
+function mockStopScan(): void {
+  mockTimers.forEach(clearTimeout);
+  mockTimers = [];
+}
+
+function mockWatchStatus(
+  onStatus: (status: string) => void,
+): Subscription {
+  onStatus("idle");
+  const timers = [
+    setTimeout(() => onStatus("connecting"), 800),
+    setTimeout(() => onStatus("connected 192.168.1.42"), 3000),
+  ];
+  return { remove: () => timers.forEach(clearTimeout) };
+}
+
+// Real implementation (react-native-ble-plx)
+
+let manager: BleManager | null = null;
+function getManager(): BleManager {
+  if (!manager) {
+    const { BleManager: Manager } = require("react-native-ble-plx");
+    manager = new Manager() as BleManager;
+  }
+  return manager;
+}
+
+const encode = (s: string) => Buffer.from(s, "utf8").toString("base64");
+const decode = (b64: string | null) =>
+  b64 ? Buffer.from(b64, "base64").toString("utf8") : "";
+const command = (n: number) => Buffer.from([n]).toString("base64");
+
+function stateMessage(state: string): string {
+  switch (state) {
+    case "PoweredOff":
+      return "Bluetooth is turned off. Turn it on and try again.";
+    case "Unauthorized":
+      return "Bluetooth permission is denied. Allow it in Settings.";
+    case "Unsupported":
+      return "This device does not support Bluetooth LE.";
+    default:
+      return "Bluetooth is not ready. Try again.";
+  }
+}
+
+// Scanning right after the manager is created fails on iOS, so wait until Bluetooth is on.
+function whenPoweredOn(timeoutMs = 6000): Promise<void> {
+  const mgr = getManager();
+  return new Promise((resolve, reject) => {
+    let last = "Unknown";
+    let sub: Subscription | undefined;
+    const timer = setTimeout(() => {
+      sub?.remove();
+      reject(new Error(stateMessage(last)));
+    }, timeoutMs);
+    sub = mgr.onStateChange((state) => {
+      last = state;
+      if (state === "PoweredOn") {
+        clearTimeout(timer);
+        sub?.remove();
+        resolve();
+      }
+    }, true);
+  });
+}
+
+// Bumped by stopScan() so a scan that is still waiting for Bluetooth can tell it was cancelled.
+let scanToken = 0;
+
+function realStartScan(
+  onDevices: (d: FoundDevice[]) => void,
+  onError: (message: string) => void,
+): void {
+  const token = ++scanToken;
+  const found = new Map<string, FoundDevice>();
+  whenPoweredOn()
+    .then(() => {
+      if (token !== scanToken) return;
+      getManager().startDeviceScan(
+        [SERVICE_UUID],
+        { allowDuplicates: false },
+        (error, device) => {
+          if (error) {
+            onError(error.message);
+            return;
+          }
+          const name = device?.localName ?? device?.name;
+          const kind = kindFromName(name);
+          if (!device || !name || !kind) return; // not one of ours (or old firmware)
+          found.set(device.id, { id: device.id, name, kind, rssi: device.rssi });
+          onDevices([...found.values()].sort((a, b) => (b.rssi ?? -999) - (a.rssi ?? -999)));
+        },
+      );
+    })
+    .catch((e) => {
+      if (token === scanToken) onError(e.message);
+    });
+}
+
+function realStopScan(): void {
+  scanToken++;
+  getManager().stopDeviceScan();
+}
+
+const read = async (device: BleDevice, uuid: string) =>
+  decode(
+    (await getManager().readCharacteristicForDevice(device.id, SERVICE_UUID, uuid)).value,
+  );
+
+const write = (device: BleDevice, uuid: string, b64: string) =>
+  getManager().writeCharacteristicWithResponseForDevice(device.id, SERVICE_UUID, uuid, b64);
+
+// Public API (switches on USE_MOCK_BLE)
+
+// Lists nearby boards as they are found. Call stopScan() when done.
+export function startScan(
+  onDevices: (devices: FoundDevice[]) => void,
+  onError: (message: string) => void,
+): void {
+  USE_MOCK_BLE ? mockStartScan(onDevices) : realStartScan(onDevices, onError);
+}
+
+export function stopScan(): void {
+  USE_MOCK_BLE ? mockStopScan() : realStopScan();
+}
+
+export async function connect(found: { id: string; name: string | null }): Promise<BleDevice> {
+  if (USE_MOCK_BLE) {
+    await wait(500);
+    return { id: found.id, name: found.name };
+  }
+  // The default 23-byte MTU is too small for a long Wi-Fi name, password or backend URL.
+  const raw = await getManager().connectToDevice(found.id, {
+    requestMTU: 185,
+    timeout: 10000,
+  });
+  await raw.discoverAllServicesAndCharacteristics();
+  return { id: raw.id, name: raw.name };
+}
+
+export async function disconnect(device: BleDevice): Promise<void> {
+  if (USE_MOCK_BLE) return;
+  await getManager().cancelDeviceConnection(device.id).catch(() => {});
+}
+
+// Reads the board's sensor ID and type. Throws if the firmware is too old to report them.
+export async function readDeviceInfo(device: BleDevice): Promise<DeviceInfo> {
+  if (USE_MOCK_BLE) {
+    await wait(300);
+    return MOCK_INFO[device.id];
+  }
+  let sensorId: string;
+  let kind: string;
+  try {
+    sensorId = (await read(device, DEVICE_ID_UUID)).toUpperCase();
+    kind = await read(device, DEVICE_TYPE_UUID);
+  } catch {
+    throw new Error("This sensor did not report its ID. Update its firmware.");
+  }
+  if (!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(sensorId) || (kind !== "vessel" && kind !== "zone")) {
+    throw new Error("This sensor reported an unexpected ID. Update its firmware.");
+  }
+  return { sensorId, kind };
+}
+
+// Calls onStatus with "idle", "connecting", "connected <ip>" or "failed: ...".
+export function watchStatus(
+  device: BleDevice,
+  onStatus: (status: string) => void,
+): Subscription {
+  if (USE_MOCK_BLE) return mockWatchStatus(onStatus);
+  const mgr = getManager();
+  read(device, STATUS_UUID)
+    .then(onStatus)
+    .catch(() => {});
+  const sub = mgr.monitorCharacteristicForDevice(
+    device.id,
+    SERVICE_UUID,
+    STATUS_UUID,
+    (error, c) => {
+      if (!error && c) onStatus(decode(c.value));
+    },
+  );
+  return { remove: () => sub.remove() };
+}
+
+// Sends the backend base URL and confirms the board kept it. Returns the URL the board
+// is using. Throws if the URL is invalid or the board did not accept it.
+export async function sendApiUrl(device: BleDevice, url: string): Promise<string> {
+  const normalized = normalizeApiUrl(url);
+  if (!normalized) throw new Error("Enter a URL that starts with http:// or https://");
+  if (USE_MOCK_BLE) {
+    await wait(300);
+    return normalized;
+  }
+  await write(device, API_URL_UUID, encode(normalized));
+  const accepted = await read(device, API_URL_UUID);
+  if (accepted !== normalized) {
+    throw new Error("The sensor did not accept the backend URL. Try again.");
+  }
+  return accepted;
+}
+
+// Sends the Wi-Fi settings and tells the board to connect. Watch progress with watchStatus().
+export async function sendWifiCredentials(
+  device: BleDevice,
+  ssid: string,
+  password: string,
+  username = "",
+): Promise<void> {
+  if (USE_MOCK_BLE) {
+    await wait(400);
+    return;
+  }
+  await write(device, SSID_UUID, encode(ssid));
+  // Always written so a username from an earlier attempt is cleared.
+  await write(device, USER_UUID, encode(username));
+  await write(device, PASS_UUID, encode(password));
+  await write(device, COMMAND_UUID, command(CMD_CONNECT));
+}
+
+export async function sendDisconnectWifi(device: BleDevice): Promise<void> {
+  if (USE_MOCK_BLE) return;
+  await write(device, COMMAND_UUID, command(CMD_DISCONNECT));
+}
+
+// Erases the board's saved Wi-Fi settings and backend URL so it can be paired again.
+export async function forgetDevice(device: BleDevice): Promise<void> {
+  if (USE_MOCK_BLE) return;
+  await write(device, COMMAND_UUID, command(CMD_FORGET));
+}

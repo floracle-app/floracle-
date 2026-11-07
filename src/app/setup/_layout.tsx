@@ -32,7 +32,7 @@ function Dots({ index, total }: { index: number; total: number }) {
 function Footer({ typing }: { typing: boolean }) {
   const { footer } = useWizard();
   const raw = usePathname().split("/").pop() as string;
-  if (raw === "scan") return null;
+  if (raw === "scan" || raw === "sensor") return null;
   const step = (raw === "scan" ? "search" : raw) as Step;
   const index = Math.max(0, STEPS.indexOf(step));
   const { bottom } = useSafeAreaInsets();
