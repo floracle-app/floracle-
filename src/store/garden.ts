@@ -117,3 +117,29 @@ const subscribe = (l: () => void) => {
   return () => { listeners.delete(l); };
 };
 export const useZones = () => useSyncExternalStore(subscribe, () => zones);
+
+// A paired sensor and what it measures, for the Sensor devices screens.
+export type GardenSensor = {
+  sensorId: string;
+  kind: "vessel" | "zone";
+  title: string;    // vessel nickname or zone name
+  subtitle: string; // "Plant sensor in Kitchen" or "Room sensor"
+};
+
+export function listSensors(all: GardenZone[]): GardenSensor[] {
+  return all.flatMap((z) => [
+    ...(z.sensorId
+      ? [{ sensorId: z.sensorId, kind: "zone" as const, title: z.name, subtitle: "Room sensor" }]
+      : []),
+    ...z.vessels.flatMap((v) =>
+      v.sensorId
+        ? [{
+            sensorId: v.sensorId,
+            kind: "vessel" as const,
+            title: v.nickname,
+            subtitle: `Plant sensor in ${z.name}`,
+          }]
+        : [],
+    ),
+  ]);
+}

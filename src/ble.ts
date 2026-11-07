@@ -19,12 +19,26 @@ const USER_UUID = "6f1a0006-5d0c-4c1e-9a52-3c6f1b7a0001";
 const DEVICE_ID_UUID = "6f1a0007-5d0c-4c1e-9a52-3c6f1b7a0001";
 const DEVICE_TYPE_UUID = "6f1a0008-5d0c-4c1e-9a52-3c6f1b7a0001";
 const API_URL_UUID = "6f1a0009-5d0c-4c1e-9a52-3c6f1b7a0001";
+const INTERVAL_UUID = "6f1a000a-5d0c-4c1e-9a52-3c6f1b7a0001";
 
 const CMD_CONNECT = 1;
 const CMD_DISCONNECT = 2;
 const CMD_FORGET = 3;
 
 export type SensorKind = "vessel" | "zone";
+
+// How often a sensor sends a reading. The board accepts this range (in seconds) and ignores
+// anything else. The backend marks a sensor offline after 6 hours, so the maximum stays far below.
+export const MIN_INTERVAL_S = 5;
+export const MAX_INTERVAL_S = 3600;
+export const INTERVAL_OPTIONS = [5, 30, 60, 300, 900, 3600];
+
+// 5 -> "5 sec", 60 -> "1 min", 300 -> "5 min", 3600 -> "1 hour"
+export function formatInterval(seconds: number): string {
+  if (seconds >= 3600 && seconds % 3600 === 0) return `${seconds / 3600} hour`;
+  if (seconds >= 60 && seconds % 60 === 0) return `${seconds / 60} min`;
+  return `${seconds} sec`;
+}
 
 // A board seen while scanning. The kind comes from the advertised name.
 export type FoundDevice = {
@@ -82,6 +96,7 @@ const MOCK_INFO: Record<string, DeviceInfo> = {
   "mock-zone": { sensorId: "AA:BB:CC:00:7F:20", kind: "zone" },
 };
 let mockTimers: ReturnType<typeof setTimeout>[] = [];
+const mockIntervals = new Map<string, number>();
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function mockStartScan(onDevices: (d: FoundDevice[]) => void): void {
@@ -323,4 +338,85 @@ export async function sendDisconnectWifi(device: BleDevice): Promise<void> {
 export async function forgetDevice(device: BleDevice): Promise<void> {
   if (USE_MOCK_BLE) return;
   await write(device, COMMAND_UUID, command(CMD_FORGET));
+}
+
+// How many seconds the board waits between readings. Returns null when the board's firmware
+// has no such setting, so the app can hide the control instead of failing.
+export async function readSendInterval(device: BleDevice): Promise<number | null> {
+  if (USE_MOCK_BLE) {
+    await wait(200);
+    return mockIntervals.get(device.id) ?? MIN_INTERVAL_S;
+  }
+  try {
+    const seconds = parseInt(await read(device, INTERVAL_UUID), 10);
+    return Number.isFinite(seconds) ? seconds : null;
+  } catch {
+    return null;
+  }
+}
+
+// Changes how often the board sends readings and confirms it kept the value. Returns the
+// interval the board is using. Throws if the value is out of range or the board did not accept it.
+export async function setSendInterval(device: BleDevice, seconds: number): Promise<number> {
+  if (!Number.isInteger(seconds) || seconds < MIN_INTERVAL_S || seconds > MAX_INTERVAL_S) {
+    throw new Error(`Choose between ${formatInterval(MIN_INTERVAL_S)} and ${formatInterval(MAX_INTERVAL_S)}.`);
+  }
+  if (USE_MOCK_BLE) {
+    await wait(300);
+    mockIntervals.set(device.id, seconds);
+    return seconds;
+  }
+  await write(device, INTERVAL_UUID, encode(String(seconds)));
+  const accepted = parseInt(await read(device, INTERVAL_UUID), 10);
+  if (accepted !== seconds) {
+    throw new Error("The sensor did not accept that interval. Try again.");
+  }
+  return accepted;
+}
+
+
+// Finds the board with this sensor ID, connects to it, and checks its ID. The board advertises
+// as "Floracle-Vessel-XXXX" or "Floracle-Zone-XXXX", where XXXX is the last 4 hex digits of its
+// ID, so a sensor the app already knows can be reached without the user picking it from a list.
+// Set cancel.current to true to abandon the attempt, for example when leaving the screen.
+export async function connectToSensor(
+  sensorId: string,
+  kind: SensorKind,
+  cancel?: { current: boolean },
+  timeoutMs = 15000,
+): Promise<BleDevice> {
+  const wanted = NAME_PREFIX[kind] + sensorId.replace(/:/g, "").slice(-4).toUpperCase();
+  const found = await new Promise<FoundDevice>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      stopScan();
+      reject(new Error("Could not find this sensor. Make sure it is powered on and near your phone."));
+    }, timeoutMs);
+    startScan(
+      (devices) => {
+        const hit = devices.find((d) => d.name === wanted);
+        if (!hit) return;
+        clearTimeout(timer);
+        stopScan();
+        resolve(hit);
+      },
+      (message) => {
+        clearTimeout(timer);
+        stopScan();
+        reject(new Error(message));
+      },
+    );
+  });
+  if (cancel?.current) throw new Error("Cancelled");
+  const device = await connect(found);
+  try {
+    if (cancel?.current) throw new Error("Cancelled");
+    const info = await readDeviceInfo(device);
+    if (info.sensorId !== sensorId.toUpperCase()) {
+      throw new Error("Found a different sensor with a similar name. Move the other one away and try again.");
+    }
+  } catch (e) {
+    await disconnect(device);
+    throw e;
+  }
+  return device;
 }

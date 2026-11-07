@@ -73,7 +73,7 @@ export default function Settings() {
           <Row
             icon="hardware-chip-outline"
             label="Sensor devices"
-            onPress={() => router.push("/setup/sensor")}
+            onPress={() => router.push("/sensors")}
           />
         </View>
 
