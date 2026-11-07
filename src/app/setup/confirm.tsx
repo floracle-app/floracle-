@@ -12,14 +12,14 @@ import {
   clearPendingZone,
   findZone,
   getPendingZone,
-  useZones,
 } from "../../store/garden";
 
 // true  = skip the backend, just log what WOULD be saved (flow still works)
-// false = really POST zone + vessel, but ONLY for the first plant the user adds
-//         (the one real zone + pot). Plants added later from the dashboard "+"
-//         are mockups: they stay in the app and never touch the backend.
-const USE_MOCK = true;
+// false = really POST zone + vessel, but ONLY for a plant with a paired soil sensor.
+//         The backend links readings to a vessel through its sensor, so a vessel
+//         cannot be saved without one. Plants without a sensor are mockups: they
+//         stay in the app and never touch the backend.
+const USE_MOCK = false;
 
 // Photo credits are hidden for the demo. Set to true before launch:
 // CC BY photos legally require attribution.
@@ -33,9 +33,9 @@ const SIZE_LABEL = {
   large: "Large pot",
 } as const;
 
-async function post(path: string, body: object) {
+async function send(method: "POST" | "PUT", path: string, body: object) {
   const res = await fetch(`${getApiUrl()}${path}`, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
@@ -50,14 +50,13 @@ async function post(path: string, body: object) {
 
 export default function ConfirmStep() {
   const { data } = useWizard();
-  const zones = useZones();
-  const isFirstPlant = zones.every((z) => z.vessels.length === 0);
   const p = data.plant;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   const userId = data.userId ?? getCurrentUserId() ?? undefined;
   const size = data.vesselSize ?? "medium";
+  const sensorId = data.vesselSensorId;
   // zone typed in the wizard, or the one picked on the dashboard "+" sheet
   const zoneName = data.zoneName ?? getPendingZone() ?? undefined;
   const missing =
@@ -72,25 +71,34 @@ export default function ConfirmStep() {
       plantId: p.id,
       vesselLabel: data.vesselName,
       vesselSize: SIZE_IN[size],
+      sensorId,
     };
     setSaving(true);
     try {
       // reuse the zone's backend id if this zone was already saved
       let zoneServerId = findZone(zoneName)?.serverId;
       let vesselServerId: string | undefined;
-      if (USE_MOCK || !isFirstPlant) {
+      if (USE_MOCK || !sensorId) {
         console.log(
-          USE_MOCK ? "WOULD SAVE:" : "MOCKUP (not saved to backend):",
+          USE_MOCK ? "WOULD SAVE:" : "MOCKUP (no sensor, not saved to backend):",
           JSON.stringify({ zone: { userId, name: zoneName }, vessel }, null, 2),
         );
       } else {
         if (!userId) throw new Error("No user id. Sign in again.");
+        const zoneSensorId = data.zoneSensorId;
         if (!zoneServerId) {
-          const zone = await post("/api/zones/create", { userId, name: zoneName });
+          const zone = await send("POST", "/api/zones/create", {
+            userId,
+            name: zoneName,
+            sensorId: zoneSensorId,
+          });
           if (!zone?.id) throw new Error("Zone was not created.");
           zoneServerId = String(zone.id);
+        } else if (zoneSensorId && !findZone(zoneName)?.sensorId) {
+          // the zone was saved earlier without a room sensor, and one was paired now
+          await send("PUT", `/api/zones/${zoneServerId}/sensor`, { sensorId: zoneSensorId });
         }
-        const saved = await post("/api/vessels/create", {
+        const saved = await send("POST", "/api/vessels/create", {
           ...vessel,
           zoneId: zoneServerId,
         });
@@ -99,7 +107,9 @@ export default function ConfirmStep() {
       addToGarden({
         zoneName,
         zoneServerId,
+        zoneSensorId: data.zoneSensorId,
         vesselServerId,
+        vesselSensorId: sensorId,
         vesselName: data.vesselName ?? "",
         plant: p,
         size,
@@ -111,7 +121,7 @@ export default function ConfirmStep() {
     } finally {
       setSaving(false);
     }
-  }, [data, p, size, saving, userId, zoneName, isFirstPlant]);
+  }, [data, p, size, saving, userId, zoneName, sensorId]);
 
   useWizardFooter({
     label: "Go to dashboard",

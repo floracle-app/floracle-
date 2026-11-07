@@ -9,10 +9,11 @@ import {
   Text,
   View,
 } from "react-native";
+import SensorPairRow from "../../Components/SensorPairRow";
 import SoftField from "../../Components/SoftField";
 import { D, F, R } from "../../Components/dashTheme";
 import { useWizard, useWizardFooter } from "../../Components/WizardContext";
-import { useZones } from "../../store/garden";
+import { findZone, useZones } from "../../store/garden";
 
 const SUGGESTIONS = ["Bedroom", "Kitchen", "Office"];
 const LIGHT = ["Low", "Medium", "Bright"] as const;
@@ -20,7 +21,7 @@ type Light = (typeof LIGHT)[number];
 
 export default function ZoneStep() {
   const { userId } = useLocalSearchParams<{ userId?: string }>();
-  const { setData } = useWizard();
+  const { data, setData } = useWizard();
   const existingZones = useZones();
   const isFirstZone = existingZones.length === 0;
   const [name, setName] = useState("");
@@ -121,6 +122,10 @@ export default function ZoneStep() {
             })}
           </View>
         </View>
+
+        {!findZone(name)?.sensorId && (
+          <SensorPairRow kind="zone" sensorId={data.zoneSensorId} />
+        )}
       </View>
     </ScrollView>
   );

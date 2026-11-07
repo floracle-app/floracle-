@@ -10,6 +10,7 @@ export type GardenVessel = {
   id: string;
   serverId?: string;
   plantId?: string;       // backend UUID; absent on vessels saved before this field existed
+  sensorId?: string;      // MAC of the soil sensor paired over BLE; absent if none was paired
   nickname: string;
   plantName: string;
   species: string;
@@ -20,6 +21,7 @@ export type GardenVessel = {
 export type GardenZone = {
   id: string;
   serverId?: string;
+  sensorId?: string;      // MAC of the room sensor (temperature, humidity, light); the backend does not link it to the zone
   name: string;
   vessels: GardenVessel[];
 };
@@ -62,7 +64,9 @@ export const findZone = (name: string) => zones.find((z) => same(z.name, name));
 export function addToGarden(a: {
   zoneName: string;
   zoneServerId?: string;
+  zoneSensorId?: string;
   vesselServerId?: string;
+  vesselSensorId?: string;
   vesselName: string;
   plant: Plant;
   size: PotSize;
@@ -71,6 +75,7 @@ export function addToGarden(a: {
     id: uid("v"),
     serverId: a.vesselServerId,
     plantId: a.plant.id,
+    sensorId: a.vesselSensorId,
     nickname: a.vesselName.trim() || a.plant.common_name,
     plantName: a.plant.common_name,
     species: a.plant.species,
@@ -84,6 +89,7 @@ export function addToGarden(a: {
           ? {
               ...z,
               serverId: z.serverId ?? a.zoneServerId,
+              sensorId: z.sensorId ?? a.zoneSensorId, // never replace a sensor the zone already has
               vessels: [...z.vessels, vessel],
             }
           : z,
@@ -93,6 +99,7 @@ export function addToGarden(a: {
         {
           id: uid("z"),
           serverId: a.zoneServerId,
+          sensorId: a.zoneSensorId,
           name: a.zoneName.trim(),
           vessels: [vessel],
         },

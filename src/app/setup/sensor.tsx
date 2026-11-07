@@ -30,6 +30,7 @@ import {
 } from "../../ble";
 import { D, F, R, SHADOW } from "../../Components/dashTheme";
 import { StepNav } from "../../Components/StepTop";
+import { useWizard } from "../../Components/WizardContext";
 import { getApiUrl, isLocalOnlyUrl, normalizeApiUrl } from "../../config";
 
 type Phase = "idle" | "scanning" | "connecting" | "setup";
@@ -44,6 +45,7 @@ const KIND_LABEL: Record<SensorKind, string> = {
 // list only that type of board.
 export default function SensorSetup() {
   const { kind } = useLocalSearchParams<{ kind?: SensorKind }>();
+  const { setData } = useWizard();
   const [phase, setPhase] = useState<Phase>("idle");
   const [devices, setDevices] = useState<FoundDevice[]>([]);
   const [device, setDevice] = useState<BleDevice | null>(null);
@@ -65,6 +67,13 @@ export default function SensorSetup() {
   const paired = submitted && joined;
   const failed = status.startsWith("failed");
   const visible = kind ? devices.filter((d) => d.kind === kind) : devices;
+
+  // Give the sensor's ID to the setup wizard as soon as the board is on Wi-Fi, so it is kept
+  // even if the user leaves with the back button.
+  useEffect(() => {
+    if (!paired || !info || !kind) return;
+    setData(kind === "vessel" ? { vesselSensorId: info.sensorId } : { zoneSensorId: info.sensorId });
+  }, [paired, info, kind]);
 
   useEffect(
     () => () => {
@@ -114,6 +123,9 @@ export default function SensorSetup() {
       const d = await connect(found);
       deviceRef.current = d;
       const i = await readDeviceInfo(d);
+      if (kind && i.kind !== kind) {
+        throw new Error(`That is a ${KIND_LABEL[i.kind]}. Pick a ${KIND_LABEL[kind]}.`);
+      }
       sub.current = watchStatus(d, setStatus);
       setDevice(d);
       setInfo(i);
@@ -123,7 +135,7 @@ export default function SensorSetup() {
       setError(e instanceof Error ? e.message : String(e));
       setPhase("idle");
     }
-  }, [releaseDevice]);
+  }, [releaseDevice, kind]);
 
   const send = useCallback(async () => {
     if (!device || !ssid.trim()) return;

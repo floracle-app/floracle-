@@ -409,7 +409,8 @@ export default function VesselScreen() {
   const lMax = plant?.max_light_lux ?? null;
 
   const { cur, prev } = useReadings({
-    live: zones[0]?.vessels[0]?.id === id,
+    vesselSensorId: vessel?.sensorId,
+    zoneSensorId: zone?.sensorId,
     seed: {
       soil: soilMin != null && soilMax != null ? Math.round((soilMin + soilMax) / 2) : 50,
       temp: tMin != null && tMax != null ? Math.round(((tMin + tMax) / 2) * 10) / 10 : 20,

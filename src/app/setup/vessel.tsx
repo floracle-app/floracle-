@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import SensorPairRow from "../../Components/SensorPairRow";
 import SoftField from "../../Components/SoftField";
 import { D, F, R } from "../../Components/dashTheme";
 import { StepArt, StepNav } from "../../Components/StepTop";
@@ -92,6 +93,8 @@ export default function VesselStep() {
           </View>
           <Text style={s.hint}>{current.hint}</Text>
         </View>
+
+        <SensorPairRow kind="vessel" sensorId={data.vesselSensorId} />
       </View>
     </ScrollView>
   );
