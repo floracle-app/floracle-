@@ -4,6 +4,7 @@
 import { Buffer } from "buffer";
 import { PermissionsAndroid, Platform } from "react-native";
 import type { BleManager } from "react-native-ble-plx";
+import { normalizeApiUrl } from "./config";
 
 // Mock devices for UI work without hardware. Always on for web, where
 // react-native-ble-plx does not run. Set to true on a phone to skip real boards.
@@ -53,14 +54,6 @@ function kindFromName(name: string | null | undefined): SensorKind | null {
   if (name.startsWith(NAME_PREFIX.vessel)) return "vessel";
   if (name.startsWith(NAME_PREFIX.zone)) return "zone";
   return null;
-}
-
-// Same rules as the firmware: trim spaces and trailing slashes, require http(s).
-// Returns "" when the value is not a usable URL.
-export function normalizeApiUrl(value: string): string {
-  let v = value.trim();
-  while (v.endsWith("/")) v = v.slice(0, -1);
-  return /^https?:\/\/\S+$/.test(v) ? v : "";
 }
 
 // Permissions

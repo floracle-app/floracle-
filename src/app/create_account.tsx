@@ -14,7 +14,7 @@ import KeyboardScreen from "../Components/KeyboardScreen";
 import { WelcomeOverlay } from "../Components/WelcomeOverlay";
 import { D, F, R } from "../Components/dashTheme";
 import { setCurrentUserId } from "../auth";
-import { API_URL } from "../config";
+import { getApiUrl } from "../config";
 import type { SignupRequest, User } from "../types/api";
 
 export default function CreateAccount() {
@@ -49,7 +49,7 @@ export default function CreateAccount() {
         password,
         zipcode: zipCode, // lowercase "zipcode" - the backend expects this exact name
       };
-      const res = await fetch(`${API_URL}/api/users/create`, {
+      const res = await fetch(`${getApiUrl()}/api/users/create`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),

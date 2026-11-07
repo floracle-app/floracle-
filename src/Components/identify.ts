@@ -1,5 +1,5 @@
 import { Platform } from "react-native";
-import { API_URL } from "../config";
+import { getApiUrl } from "../config";
 
 export const USE_MOCK_IDENTIFY = false;
 
@@ -78,7 +78,7 @@ async function realIdentify(uri: string): Promise<IdentifyResult[]> {
 
     let res: Response;
     try {
-      res = await fetch(`${API_URL}/api/plants/identify`, {
+      res = await fetch(`${getApiUrl()}/api/plants/identify`, {
         method: "POST",
         body: formData,
       });
@@ -106,7 +106,7 @@ async function realIdentify(uri: string): Promise<IdentifyResult[]> {
 
   return new Promise<IdentifyResult[]>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", `${API_URL}/api/plants/identify`);
+    xhr.open("POST", `${getApiUrl()}/api/plants/identify`);
     xhr.onload = () => {
       if (xhr.status === 404) {
         console.log(`[identify] HTTP ${xhr.status}:`, xhr.responseText);

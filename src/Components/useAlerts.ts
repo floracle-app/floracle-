@@ -1,6 +1,6 @@
 // Alerts from the backend (GET /api/alerts) plus a resolve action (PATCH /api/alerts/{id}/resolve).
 import { useCallback, useEffect, useState } from "react";
-import { API_URL } from "../config";
+import { getApiUrl } from "../config";
 import { getCurrentUserId } from "../auth";
 import type { AlertItem } from "../types/api";
 
@@ -27,7 +27,7 @@ export function useAlerts({ resolved, vesselId, pollMs = 10000 }: Opts = {}) {
             if (resolved !== undefined) qs.set("resolved", String(resolved));
             if (vesselId) qs.set("vesselId", vesselId);
             const q = qs.toString();
-            const res = await fetch(`${API_URL}/api/alerts${q ? `?${q}` : ""}`);
+            const res = await fetch(`${getApiUrl()}/api/alerts${q ? `?${q}` : ""}`);
             if (!res.ok) throw new Error(String(res.status));
             const data: AlertItem[] = await res.json();
             // newest first
@@ -49,7 +49,7 @@ export function useAlerts({ resolved, vesselId, pollMs = 10000 }: Opts = {}) {
     const resolve = useCallback(
         async (id: string) => {
             try {
-                const res = await fetch(`${API_URL}/api/alerts/${id}/resolve`, {
+                const res = await fetch(`${getApiUrl()}/api/alerts/${id}/resolve`, {
                     method: "PATCH",
                 });
                 if (res.ok) await load();

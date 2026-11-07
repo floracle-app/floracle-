@@ -1,6 +1,6 @@
 // Live readings for one pot (soil moisture) and its zone (temperature, humidity, light).
 import { useEffect, useRef, useState } from "react";
-import { API_URL } from "../config";
+import { getApiUrl } from "../config";
 
 // Any value is null when the backend has nothing for it yet.
 export type Reading = {
@@ -50,7 +50,7 @@ const parseTs = (v: any): Date => {
 
 async function getNewest(path: string, mac: string): Promise<any | null> {
   try {
-    const res = await fetch(`${API_URL}${path}/${encodeURIComponent(mac)}`);
+    const res = await fetch(`${getApiUrl()}${path}/${encodeURIComponent(mac)}`);
     if (!res.ok) return null;
     const text = await res.text();
     const data = text ? JSON.parse(text) : null;

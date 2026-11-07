@@ -19,7 +19,6 @@ import {
   connect,
   disconnect,
   forgetDevice,
-  normalizeApiUrl,
   readDeviceInfo,
   requestPermissions,
   sendApiUrl,
@@ -31,7 +30,7 @@ import {
 } from "../../ble";
 import { D, F, R, SHADOW } from "../../Components/dashTheme";
 import { StepNav } from "../../Components/StepTop";
-import { API_URL } from "../../config";
+import { getApiUrl, isLocalOnlyUrl, normalizeApiUrl } from "../../config";
 
 type Phase = "idle" | "scanning" | "connecting" | "setup";
 
@@ -39,10 +38,6 @@ const KIND_LABEL: Record<SensorKind, string> = {
   vessel: "plant sensor",
   zone: "room sensor",
 };
-
-// A phone or sensor cannot reach "localhost" or the Android emulator address, so these
-// are not offered as the default backend URL for a sensor.
-const unusableForSensor = (url: string) => /\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2)\b/.test(url);
 
 // Pairs one sensor board over Bluetooth: pick it, give it Wi-Fi and the backend URL,
 // then wait for it to report that it joined Wi-Fi. Pass ?kind=vessel or ?kind=zone to
@@ -58,7 +53,7 @@ export default function SensorSetup() {
   const [showPassword, setShowPassword] = useState(false);
   const [username, setUsername] = useState("");
   const [showEnterprise, setShowEnterprise] = useState(false);
-  const [apiUrl, setApiUrl] = useState(unusableForSensor(API_URL) ? "" : API_URL);
+  const [apiUrl, setApiUrl] = useState(isLocalOnlyUrl(getApiUrl()) ? "" : getApiUrl());
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);

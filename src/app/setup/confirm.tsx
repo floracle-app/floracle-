@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { getCurrentUserId } from "../../auth";
-import { API_URL } from "../../config";
+import { getApiUrl } from "../../config";
 import { D, F, R, SHADOW } from "../../Components/dashTheme";
 import { StepNav } from "../../Components/StepTop";
 import { useWizard, useWizardFooter } from "../../Components/WizardContext";
@@ -34,7 +34,7 @@ const SIZE_LABEL = {
 } as const;
 
 async function post(path: string, body: object) {
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await fetch(`${getApiUrl()}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),

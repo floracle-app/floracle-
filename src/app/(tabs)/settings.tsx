@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
 import { D, F, R, SHADOW } from "../../Components/dashTheme";
 import { clearCurrentUserId } from "../../auth";
+import { useApiUrl } from "../../config";
 import { clearUserId } from "../../session";
 import { useNotificationSetting } from "../../Components/useNotificationSetting";
 
@@ -28,7 +29,7 @@ function Row({ icon, label, value, onPress, destructive }: RowProps) {
         <Ionicons name={icon} size={20} color={destructive ? D.red : D.primary} />
       </View>
       <Text style={[s.rowLabel, destructive && { color: D.red }]}>{label}</Text>
-      {value ? <Text style={s.rowValue}>{value}</Text> : null}
+      {value ? <Text style={s.rowValue} numberOfLines={1}>{value}</Text> : null}
       {!destructive && <Ionicons name="chevron-forward" size={18} color={D.faint} />}
     </Pressable>
   );
@@ -37,6 +38,7 @@ function Row({ icon, label, value, onPress, destructive }: RowProps) {
 export default function Settings() {
   const { top } = useSafeAreaInsets();
   const { enabled: notifOn, toggle: toggleNotif } = useNotificationSetting();
+  const apiUrl = useApiUrl();
   const handleLogout = async () => {
     clearCurrentUserId();
     await clearUserId();
@@ -78,6 +80,13 @@ export default function Settings() {
         <Text style={s.section}>App</Text>
         <View style={s.card}>
           <Row icon="information-circle-outline" label="About Floracle" />
+          <View style={s.divider} />
+          <Row
+            icon="server-outline"
+            label="Server"
+            value={apiUrl.replace(/^https?:\/\//, "")}
+            onPress={() => router.push("/server")}
+          />
           <View style={s.divider} />
           <Row
             icon="log-out-outline"
@@ -141,6 +150,7 @@ const s = StyleSheet.create({
     fontFamily: F.r,
     fontSize: 14,
     color: D.sub,
+    maxWidth: "55%",
   },
   divider: {
     height: 1,

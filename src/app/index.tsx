@@ -14,7 +14,7 @@ import KeyboardScreen from "../Components/KeyboardScreen";
 import { WelcomeOverlay } from "../Components/WelcomeOverlay";
 import { D, F, R } from "../Components/dashTheme";
 import { setCurrentUserId } from "../auth";
-import { API_URL } from "../config";
+import { getApiUrl } from "../config";
 import type { LoginRequest, User } from "../types/api";
 
 export default function Index() {
@@ -34,7 +34,7 @@ export default function Index() {
         email: email.trim().toLowerCase(),
         password,
       };
-      const res = await fetch(`${API_URL}/api/users/login`, {
+      const res = await fetch(`${getApiUrl()}/api/users/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -132,6 +132,9 @@ export default function Index() {
             </Text>
             <Text style={s.tiny}>
               By signing in you agree to our Terms of Service and Privacy Policy.
+            </Text>
+            <Text style={s.tiny} onPress={() => router.push("/server")}>
+              Server settings
             </Text>
           </View>
 
