@@ -7,7 +7,8 @@ import { D } from './dashTheme';
 
 const VIDEO = require('../../assets/videos/wallpaper_loop.mp4');
 
-export default function VideoBackground({ children }: { children?: ReactNode }) {
+// dim: how much of the graphite background sits over the video (0 to 1).
+export default function VideoBackground({ children, dim = 0.45 }: { children?: ReactNode; dim?: number }) {
   const reduceMotion = useReducedMotion();
 
   const player = useVideoPlayer(VIDEO, (p) => {
@@ -49,7 +50,7 @@ export default function VideoBackground({ children }: { children?: ReactNode }) 
       )}
 
       {/* Dark overlay — keeps text readable regardless of video content */}
-      <View style={s.overlay} pointerEvents="none" />
+      <View style={[s.overlay, dim !== 0.45 && { backgroundColor: `rgba(21,23,26,${dim})` }]} pointerEvents="none" />
 
       {children}
     </View>
