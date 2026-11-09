@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ElementRef } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -80,7 +80,7 @@ type SearchState =
 export default function SearchStep() {
   const { data, setData } = useWizard();
   const params = useLocalSearchParams<{ q?: string }>();
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<ElementRef<typeof TextInput>>(null);
   const [query, setQuery] = useState(params.q ?? "");
   const [focused, setFocused] = useState(false);
   const [picked, setPicked] = useState<Plant | null>(data.plant ?? null);

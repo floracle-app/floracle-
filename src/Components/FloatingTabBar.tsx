@@ -4,7 +4,8 @@ import type { Tabs } from "expo-router";
 import type { ComponentProps } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { D, F, SHADOW } from "./dashTheme";
+import { D, F } from "./dashTheme";
+import GlassSurface from "./GlassSurface";
 
 type BottomTabBarProps = Parameters<
   NonNullable<ComponentProps<typeof Tabs>["tabBar"]>
@@ -20,6 +21,16 @@ const ICONS: Record<
   settings: ["settings", "settings-outline"],
 };
 
+const BAR_HEIGHT = 66;
+const barOffset = (bottomInset: number) => Math.max(bottomInset, 12);
+
+// Space the floating bar covers at the bottom of a tab screen. Add it to a ScrollView's
+// bottom padding so the last row can scroll clear of the bar.
+export function useTabBarSpace() {
+  const { bottom } = useSafeAreaInsets();
+  return BAR_HEIGHT + barOffset(bottom);
+}
+
 export default function FloatingTabBar({
   state,
   descriptors,
@@ -28,10 +39,12 @@ export default function FloatingTabBar({
   const { bottom } = useSafeAreaInsets();
   return (
     <View
-      style={[s.wrap, { bottom: Math.max(bottom, 12) }]}
+      style={[s.wrap, { bottom: barOffset(bottom) }]}
       pointerEvents="box-none"
     >
-      <View style={s.bar}>
+      {/* Android: no blur here. The screens behind the bar live outside this component,
+          so there is no BlurTargetView to sample; tint, edge and sheen carry the glass. */}
+      <GlassSurface radius={33} blur interactive style={s.bar}>
         {state.routes.map((route: any, index: number) => {
           const focused = state.index === index;
           const { options } = descriptors[route.key];
@@ -65,21 +78,20 @@ export default function FloatingTabBar({
             </Pressable>
           );
         })}
-      </View>
+      </GlassSurface>
     </View>
   );
 }
 
 const s = StyleSheet.create({
   wrap: { position: "absolute", left: 16, right: 16 },
+  // Fill, edge and rounding come from GlassSurface. No drop shadow: it would be clipped
+  // by the glass's overflow: hidden, and the lighter edge already lifts the bar.
   bar: {
     flexDirection: "row",
-    height: 66,
-    borderRadius: 33,
+    height: BAR_HEIGHT,
     paddingHorizontal: 8,
     alignItems: "center",
-    backgroundColor: D.card,
-    ...SHADOW,
   },
   tab: {
     flex: 1,

@@ -42,6 +42,12 @@ export const D = {
   shadow: "#000000",
 } as const;
 
+// A "#RRGGBB" token at a given opacity, e.g. alpha(D.ink, 0.2). For translucent layers like glass.
+export const alpha = (hex: string, a: number) => {
+  const n = parseInt(hex.slice(1, 7), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
+
 // Corner radii: big and friendly.
 export const R = { card: 24, tile: 16, pill: 999 } as const;
 

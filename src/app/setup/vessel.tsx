@@ -5,7 +5,9 @@ import SensorPairRow from "../../Components/SensorPairRow";
 import SoftField from "../../Components/SoftField";
 import { D, F, R } from "../../Components/dashTheme";
 import { StepArt, StepNav } from "../../Components/StepTop";
-import { useWizard, useWizardFooter } from "../../Components/WizardContext";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import WizardFooter from "../../Components/WizardFooter";
+import { useWizard } from "../../Components/WizardContext";
 
 const SIZES = [
   { key: "small", label: "Small", hint: 'Under 6" across. Dries out fast.' },
@@ -29,18 +31,13 @@ export default function VesselStep() {
     router.push("/setup/search");
   }, [name, size]);
 
-  useWizardFooter({
-    label: "Add vessel",
-    onPress: next,
-    disabled: !name.trim(),
-  });
-
+  const { bottom } = useSafeAreaInsets();
   const current = SIZES.find((x) => x.key === size)!;
 
   return (
     <ScrollView
       style={{ flex: 1 }}
-      contentContainerStyle={{ paddingBottom: 24 }}
+      contentContainerStyle={{ flexGrow: 1 }}
       keyboardShouldPersistTaps="handled"
     >
       <StepNav />
@@ -96,12 +93,24 @@ export default function VesselStep() {
 
         <SensorPairRow kind="vessel" sensorId={data.vesselSensorId} />
       </View>
+
+      {/* Footer: the last item in the scroll content, so it can never cover the form.
+          The spacer pushes it to the bottom of the screen when the form is short. */}
+      <View style={s.spacer} />
+      <WizardFooter
+        index={1}
+        label="Add vessel"
+        onPress={next}
+        disabled={!name.trim()}
+        bottomInset={bottom}
+      />
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
   body: { paddingHorizontal: 24, paddingTop: 10, gap: 24 },
+  spacer: { flexGrow: 1, minHeight: 24 },
   subtitle: { fontFamily: F.r, fontSize: 17, lineHeight: 25, color: D.sub },
   label: { fontFamily: F.s, fontSize: 14, color: D.sub },
   segment: { flexDirection: "row", gap: 4, padding: 4, backgroundColor: D.raised, borderRadius: R.pill },

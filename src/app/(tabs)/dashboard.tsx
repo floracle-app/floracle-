@@ -1,7 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Href, router } from "expo-router";
 import { ReactNode, useState } from "react";
-import { useAlerts } from "../../Components/useAlerts";
 import {
   Image,
   Modal,
@@ -16,9 +15,15 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
 import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
 import { D, F } from "../../Components/dashTheme";
+import { useAlerts } from "../../Components/useAlerts";
 import { usePlant } from "../../Components/usePlant";
 import { useReadings } from "../../Components/useReadings";
-import { GardenVessel, GardenZone, setPendingZone, useZones } from "../../store/garden";
+import {
+  GardenVessel,
+  GardenZone,
+  setPendingZone,
+  useZones,
+} from "../../store/garden";
 
 const today = new Date().toLocaleDateString("en-GB", {
   weekday: "long",
@@ -71,7 +76,10 @@ function IconBtn({
       onPress={onPress}
       accessibilityLabel={label}
       accessibilityRole="button"
-      style={({ pressed }) => [s.iconBtn, pressed && { backgroundColor: D.raised }]}
+      style={({ pressed }) => [
+        s.iconBtn,
+        pressed && { backgroundColor: D.raised },
+      ]}
     >
       <Ionicons name={name} size={20} color={D.ink} />
       {dot ? <View style={s.iconDot} /> : null}
@@ -85,11 +93,26 @@ const STROKE = 3;
 const RADIUS = (RING - STROKE) / 2;
 const CIRC = 2 * Math.PI * RADIUS;
 
-function Ring({ soil, color, children }: { soil: number | null; color: string; children: ReactNode }) {
+function Ring({
+  soil,
+  color,
+  children,
+}: {
+  soil: number | null;
+  color: string;
+  children: ReactNode;
+}) {
   return (
     <View style={s.ring}>
       <Svg width={RING} height={RING} style={StyleSheet.absoluteFill}>
-        <Circle cx={RING / 2} cy={RING / 2} r={RADIUS} stroke={D.track} strokeWidth={STROKE} fill="none" />
+        <Circle
+          cx={RING / 2}
+          cy={RING / 2}
+          r={RADIUS}
+          stroke={D.track}
+          strokeWidth={STROKE}
+          fill="none"
+        />
         {soil != null ? (
           <Circle
             cx={RING / 2}
@@ -100,7 +123,9 @@ function Ring({ soil, color, children }: { soil: number | null; color: string; c
             fill="none"
             strokeLinecap="round"
             strokeDasharray={[CIRC, CIRC]}
-            strokeDashoffset={CIRC * (1 - Math.min(100, Math.max(0, soil)) / 100)}
+            strokeDashoffset={
+              CIRC * (1 - Math.min(100, Math.max(0, soil)) / 100)
+            }
             rotation={-90}
             origin={`${RING / 2},${RING / 2}`}
           />
@@ -129,11 +154,18 @@ function SensedPot({ v }: { v: GardenVessel }) {
     seed: { soil: 50, temp: 20, humidity: 50, lux: 5000 },
   });
   const soil = cur?.soil ?? null;
-  const thirsty = soil != null && plant?.min_soil_moist != null && soil < plant.min_soil_moist;
+  const thirsty =
+    soil != null &&
+    plant?.min_soil_moist != null &&
+    soil < plant.min_soil_moist;
   return (
-    <PotItem v={v} soil={soil} color={thirsty ? D.red : D.water}
+    <PotItem
+      v={v}
+      soil={soil}
+      color={thirsty ? D.red : D.water}
       caption={soil == null ? "Waiting" : `${Math.round(soil)}%`}
-      captionColor={thirsty ? D.redText : D.sub} />
+      captionColor={thirsty ? D.redText : D.sub}
+    />
   );
 }
 
@@ -298,8 +330,17 @@ function AddSheet({
   ];
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-      <Pressable style={s.backdrop} onPress={close} accessibilityLabel="Close" />
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={close}
+    >
+      <Pressable
+        style={s.backdrop}
+        onPress={close}
+        accessibilityLabel="Close"
+      />
       <View style={[s.sheet, { paddingBottom: bottom + 20 }]}>
         <View style={s.grab} />
         <Text style={s.sheetTitle} accessibilityRole="header">
@@ -318,7 +359,11 @@ function AddSheet({
                 accessibilityState={{ selected: on }}
                 style={[s.opt, on && s.optOn]}
               >
-                <Ionicons name={o.icon} size={20} color={on ? D.primary : D.sub} />
+                <Ionicons
+                  name={o.icon}
+                  size={20}
+                  color={on ? D.primary : D.sub}
+                />
                 <View style={{ flex: 1 }}>
                   <Text style={s.itemTitle}>{o.title}</Text>
                   <Text style={s.meta}>{o.sub}</Text>
@@ -375,7 +420,9 @@ export default function Dashboard() {
     plants === 0
       ? "No plants yet"
       : `${plural(plants, "plant", "plants")} in ${plural(zones.length, "zone", "zones")}` +
-        (alerts.length ? ` · ${alerts.length} need${alerts.length === 1 ? "s" : ""} attention` : "");
+        (alerts.length
+          ? ` · ${alerts.length} need${alerts.length === 1 ? "s" : ""} attention`
+          : "");
 
   return (
     <AnimatedWallpaper dim={0.75}>
@@ -383,22 +430,37 @@ export default function Dashboard() {
         contentContainerStyle={{ paddingTop: top + 8, paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={D.sub} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={D.sub}
+          />
         }
       >
         <View style={s.topBar}>
           <Text style={s.meta}>{today}</Text>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <IconBtn name="refresh-outline" label="Refresh alerts" onPress={onRefresh} />
+            <IconBtn
+              name="refresh-outline"
+              label="Refresh alerts"
+              onPress={onRefresh}
+            />
             <IconBtn
               name="notifications-outline"
               label={`Alerts, ${alerts.length} open`}
               dot={alerts.length > 0}
               onPress={() => router.push("/alerts" as Href)}
             />
-            <IconBtn name="add" label="Add a plant" onPress={() => setAdding(true)} />
+            <IconBtn
+              name="add"
+              label="Add a plant"
+              onPress={() => setAdding(true)}
+            />
             <Pressable
-              style={({ pressed }) => [s.avatar, pressed && { backgroundColor: D.card }]}
+              style={({ pressed }) => [
+                s.avatar,
+                pressed && { backgroundColor: D.card },
+              ]}
               accessibilityLabel="Account"
               onPress={() => router.push("/(tabs)/settings")}
             >
@@ -425,7 +487,8 @@ export default function Dashboard() {
               <View style={{ flex: 1 }}>
                 <Text style={s.itemTitle}>All set</Text>
                 <Text style={s.body}>
-                  Nothing needs you right now. Alerts from your sensors show up here.
+                  Nothing needs you right now. Alerts from your sensors show up
+                  here.
                 </Text>
               </View>
             </Card>
@@ -439,7 +502,10 @@ export default function Dashboard() {
                 {alerts.slice(0, 3).map((a, i) => (
                   <View
                     key={a.id}
-                    style={[s.tRow, i < Math.min(alerts.length, 3) - 1 && s.divider]}
+                    style={[
+                      s.tRow,
+                      i < Math.min(alerts.length, 3) - 1 && s.divider,
+                    ]}
                   >
                     <View style={s.dotBox}>
                       <View
@@ -458,7 +524,9 @@ export default function Dashboard() {
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={s.itemTitle} numberOfLines={1}>
-                        {a.vesselLabel ? `${a.vesselLabel}: ${a.message}` : a.message}
+                        {a.vesselLabel
+                          ? `${a.vesselLabel}: ${a.message}`
+                          : a.message}
                       </Text>
                       {a.suggestionTitle ? (
                         <Text style={s.meta} numberOfLines={1}>
@@ -466,7 +534,11 @@ export default function Dashboard() {
                         </Text>
                       ) : null}
                     </View>
-                    <Ionicons name="chevron-forward" size={16} color={D.faint} />
+                    <Ionicons
+                      name="chevron-forward"
+                      size={16}
+                      color={D.faint}
+                    />
                   </View>
                 ))}
               </Card>
@@ -479,48 +551,184 @@ export default function Dashboard() {
         </Section>
       </ScrollView>
 
-      <AddSheet visible={adding} zones={zones} onClose={() => setAdding(false)} />
+      <AddSheet
+        visible={adding}
+        zones={zones}
+        onClose={() => setAdding(false)}
+      />
     </AnimatedWallpaper>
   );
 }
 
 const s = StyleSheet.create({
-  topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: 16, paddingRight: 4 },
-  iconBtn: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  iconDot: { position: "absolute", top: 10, right: 10, width: 8, height: 8, borderRadius: 4, backgroundColor: D.primary, borderWidth: 2, borderColor: D.bg },
-  avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: D.raised, borderWidth: 1, borderColor: D.hair, alignItems: "center", justifyContent: "center", marginLeft: 4, marginRight: 4 },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingLeft: 16,
+    paddingRight: 4,
+  },
+  iconBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  iconDot: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: D.primary,
+    borderWidth: 2,
+    borderColor: D.bg,
+  },
+  avatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: D.raised,
+    borderWidth: 1,
+    borderColor: D.hair,
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: 4,
+    marginRight: 4,
+  },
   title: { fontFamily: F.d, fontSize: 28, lineHeight: 36, color: D.ink },
   meta: { fontFamily: F.r, fontSize: 13, lineHeight: 18, color: D.sub },
-  secHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: 16 },
+  secHead: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+  },
   secTitle: { fontFamily: F.d, fontSize: 17, lineHeight: 24, color: D.ink },
-  secCount: { fontFamily: F.m, fontSize: 13, color: D.faint, fontVariant: ["tabular-nums"] },
-  card: { marginHorizontal: 16, marginTop: 8, backgroundColor: D.card, borderRadius: 16, borderWidth: 1, borderColor: D.hair, paddingHorizontal: 16 },
+  secCount: {
+    fontFamily: F.m,
+    fontSize: 13,
+    color: D.faint,
+    fontVariant: ["tabular-nums"],
+  },
+  card: {
+    marginHorizontal: 16,
+    marginTop: 8,
+    backgroundColor: D.card,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: D.hair,
+    paddingHorizontal: 16,
+  },
   divider: { borderBottomWidth: 1, borderBottomColor: D.line },
   itemTitle: { fontFamily: F.m, fontSize: 15, lineHeight: 20, color: D.ink },
   body: { fontFamily: F.r, fontSize: 14, lineHeight: 20, color: D.sub },
-  empty: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 16 },
-  rowIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: D.raised, alignItems: "center", justifyContent: "center" },
+  empty: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 16,
+  },
+  rowIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: D.raised,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   dotBox: { width: 36, alignItems: "center" },
   dot: { width: 8, height: 8, borderRadius: 4 },
   stripContent: { paddingHorizontal: 16, gap: 16, alignItems: "flex-start" },
   stripItem: { width: RING, alignItems: "center", gap: 8 },
-  ring: { width: RING, height: RING, alignItems: "center", justifyContent: "center" },
+  ring: {
+    width: RING,
+    height: RING,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   ringImg: { width: 56, height: 56, borderRadius: 28 },
-  ringAdd: { borderRadius: RING / 2, borderWidth: 1, borderStyle: "dashed", borderColor: D.faint },
-  initial: { backgroundColor: D.raised, alignItems: "center", justifyContent: "center" },
+  ringAdd: {
+    borderRadius: RING / 2,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: D.faint,
+  },
+  initial: {
+    backgroundColor: D.raised,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   initialText: { fontFamily: F.m, fontSize: 20, color: D.sub },
-  stripName: { fontFamily: F.m, fontSize: 13, lineHeight: 18, color: D.ink, maxWidth: RING },
-  stripCaption: { fontFamily: F.r, fontSize: 12, lineHeight: 16, fontVariant: ["tabular-nums"] },
-  tRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, paddingVertical: 12 },
+  stripName: {
+    fontFamily: F.m,
+    fontSize: 13,
+    lineHeight: 18,
+    color: D.ink,
+    maxWidth: RING,
+  },
+  stripCaption: {
+    fontFamily: F.r,
+    fontSize: 12,
+    lineHeight: 16,
+    fontVariant: ["tabular-nums"],
+  },
+  tRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 64,
+    paddingVertical: 12,
+  },
   tHead: { minHeight: 40, paddingVertical: 8 },
   tHeadText: { fontFamily: F.m, fontSize: 12, color: D.faint },
-  count: { fontFamily: F.m, fontSize: 15, color: D.sub, minWidth: 40, textAlign: "right", fontVariant: ["tabular-nums"] },
+  count: {
+    fontFamily: F.m,
+    fontSize: 15,
+    color: D.sub,
+    minWidth: 40,
+    textAlign: "right",
+    fontVariant: ["tabular-nums"],
+  },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)" },
-  sheet: { backgroundColor: D.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingTop: 8 },
-  grab: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: D.faint, marginBottom: 16 },
+  sheet: {
+    backgroundColor: D.card,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+  },
+  grab: {
+    alignSelf: "center",
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: D.faint,
+    marginBottom: 16,
+  },
   sheetTitle: { fontFamily: F.d, fontSize: 22, lineHeight: 28, color: D.ink },
-  opt: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: D.hair, backgroundColor: D.raised },
+  opt: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 64,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: D.hair,
+    backgroundColor: D.raised,
+  },
   optOn: { borderColor: D.primary },
-  cta: { marginTop: 24, minHeight: 52, borderRadius: 12, backgroundColor: D.primary, alignItems: "center", justifyContent: "center" },
+  cta: {
+    marginTop: 24,
+    minHeight: 52,
+    borderRadius: 12,
+    backgroundColor: D.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   ctaText: { fontFamily: F.d, fontSize: 16, color: D.onPrimary },
 });
