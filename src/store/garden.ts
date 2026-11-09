@@ -1,8 +1,11 @@
-// What the user has created so far: zones and the pots (vessels) inside them.
-// Persisted to AsyncStorage so data survives logout and app restarts.
+// The signed-in user's zones and the pots (vessels) inside them.
+// The backend is the source of truth: loadGarden() fetches it after sign-in.
+// A copy is kept on the phone per user, so the garden shows instantly and works offline.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from "react";
+import { fetchPlantById } from "../Components/searchPlants";
 import type { Plant } from "../Components/WizardContext";
+import { getApiUrl } from "../config";
 
 export type PotSize = "small" | "medium" | "large";
 
@@ -26,9 +29,13 @@ export type GardenZone = {
   vessels: GardenVessel[];
 };
 
-const STORAGE_KEY = 'floracle_garden_v1';
+// One key per user. The old shared key 'floracle_garden_v1' is no longer read:
+// it mixed every account that signed in on this phone.
+const storageKey = (userId: string) => `floracle_garden_v1:${userId}`;
 
 let zones: GardenZone[] = [];
+let owner: string | null = null; // user the garden in memory belongs to
+let loadRun = 0;                 // bumped on every load/reset, so a stale load never lands
 let pendingZone: string | null = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -40,22 +47,121 @@ const uid = (p: string) => `${p}-${Date.now()}-${counter++}`;
 // ── Persistence ──────────────────────────────────────────────────────────────
 
 async function persist() {
+  if (!owner) return;
   try {
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(zones));
+    await AsyncStorage.setItem(storageKey(owner), JSON.stringify(zones));
   } catch {}
 }
 
-// Load from storage on first module import. Fires-and-forgets; any component
-// subscribed via useSyncExternalStore will re-render when the data arrives.
-(async () => {
+// ── Backend sync ─────────────────────────────────────────────────────────────
+
+type ServerZone = { id: string; name: string; sensor?: { id: string } | null };
+type ServerVessel = {
+  id: string;
+  plantId?: string | null;
+  vesselLabel?: string | null;
+  vesselSize?: number | null; // pot diameter in inches
+  photoUrl?: string | null;
+  sensor?: { id: string } | null;
+};
+
+async function getJson<T>(path: string): Promise<T> {
+  const res = await fetch(`${getApiUrl()}${path}`);
+  if (!res.ok) throw new Error(`${path} failed (${res.status})`);
+  return res.json();
+}
+
+const sizeFromInches = (n?: number | null): PotSize =>
+  !n ? "medium" : n <= 5 ? "small" : n <= 10 ? "medium" : "large";
+
+// A vessel that exists on the backend but not on this phone (new device, reinstall).
+async function vesselFromServer(v: ServerVessel): Promise<GardenVessel> {
+  let plant: Plant | null = null;
+  if (v.plantId) {
+    try {
+      plant = await fetchPlantById(v.plantId, new AbortController().signal);
+    } catch {}
+  }
+  return {
+    id: uid("v"),
+    serverId: v.id,
+    plantId: v.plantId ?? undefined,
+    sensorId: v.sensor?.id ?? undefined,
+    nickname: v.vesselLabel || plant?.common_name || "Pot",
+    plantName: plant?.common_name ?? "Unknown plant",
+    species: plant?.species ?? "",
+    photoUrl: v.photoUrl ?? plant?.photo_url ?? null,
+    size: sizeFromInches(v.vesselSize),
+  };
+}
+
+// Backend zones and vessels win. Details only the phone knows (plant name, photo,
+// room sensor) are kept from the local copy. Items never saved to the backend
+// (no serverId) are kept; items whose serverId is gone from the backend are dropped.
+async function mergeWithServer(local: GardenZone[], userId: string): Promise<GardenZone[]> {
+  const remoteZones = await getJson<ServerZone[]>(`/api/zones/user/${userId}`);
+  const merged = await Promise.all(
+    remoteZones.map(async (rz) => {
+      const lz =
+        local.find((z) => z.serverId === rz.id) ??
+        local.find((z) => !z.serverId && same(z.name, rz.name));
+      const remoteVessels = await getJson<ServerVessel[]>(`/api/vessels/zone/${rz.id}`);
+      const vessels = await Promise.all(
+        remoteVessels.map(async (rv) => {
+          const lv = lz?.vessels.find((v) => v.serverId === rv.id);
+          return lv
+            ? { ...lv, plantId: lv.plantId ?? rv.plantId ?? undefined, sensorId: rv.sensor?.id ?? lv.sensorId }
+            : vesselFromServer(rv);
+        }),
+      );
+      return {
+        id: lz?.id ?? uid("z"),
+        serverId: rz.id,
+        sensorId: rz.sensor?.id ?? lz?.sensorId,
+        name: rz.name,
+        vessels: [...vessels, ...(lz?.vessels.filter((v) => !v.serverId) ?? [])],
+      };
+    }),
+  );
+  const used = new Set(merged.map((z) => z.id));
+  const localOnly = local.filter((z) => !z.serverId && !used.has(z.id));
+  return [...merged, ...localOnly];
+}
+
+// Call right after sign-in. Shows this user's phone copy at once, then replaces it
+// with the backend's version. Offline: the phone copy stays.
+export async function loadGarden(userId: string) {
+  const run = ++loadRun;
+  owner = userId;
+  zones = [];
+  emit();
   try {
-    const raw = await AsyncStorage.getItem(STORAGE_KEY);
+    const raw = await AsyncStorage.getItem(storageKey(userId));
+    if (run !== loadRun) return;
     if (raw) {
       zones = JSON.parse(raw) as GardenZone[];
       emit();
     }
   } catch {}
-})();
+  try {
+    const merged = await mergeWithServer(zones, userId);
+    if (run !== loadRun) return;
+    zones = merged;
+    emit();
+    persist();
+  } catch (e) {
+    console.warn("Garden sync failed, showing the copy on this phone:", String(e));
+  }
+}
+
+// Call on sign-out, so the next account starts from its own garden.
+export function resetGarden() {
+  loadRun++;
+  owner = null;
+  zones = [];
+  pendingZone = null;
+  emit();
+}
 
 // ── Mutations ────────────────────────────────────────────────────────────────
 

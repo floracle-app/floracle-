@@ -15,6 +15,7 @@ import { WelcomeOverlay } from "../Components/WelcomeOverlay";
 import { D, F, R } from "../Components/dashTheme";
 import { setCurrentUserId } from "../auth";
 import { getApiUrl } from "../config";
+import { loadGarden } from "../store/garden";
 import type { LoginRequest, User } from "../types/api";
 
 export default function Index() {
@@ -45,6 +46,7 @@ export default function Index() {
       }
       const user: User = await res.json();
       setCurrentUserId(String(user.id));
+      loadGarden(String(user.id)); // runs during the welcome animation
       setWelcome(user.firstName ?? "");
     } catch (e) {
       setError(`Error: ${String(e)}`);

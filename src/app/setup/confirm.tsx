@@ -15,11 +15,13 @@ import {
 } from "../../store/garden";
 
 // true  = skip the backend, just log what WOULD be saved (flow still works)
-// false = really POST zone + vessel, but ONLY for a plant with a paired soil sensor.
-//         The backend links readings to a vessel through its sensor, so a vessel
-//         cannot be saved without one. Plants without a sensor are mockups: they
-//         stay in the app and never touch the backend.
+// false = really POST the zone, and the vessel when the backend can take it.
 const USE_MOCK = false;
+
+// The backend's /api/vessels/create accepts a vessel without a sensorId (since
+// floracle-api 6540228). Set to false against an older backend: a vessel with no
+// paired soil sensor then stays on this phone only.
+const SENSORLESS_ON_BACKEND = true;
 
 // Photo credits are hidden for the demo. Set to true before launch:
 // CC BY photos legally require attribution.
@@ -78,9 +80,9 @@ export default function ConfirmStep() {
       // reuse the zone's backend id if this zone was already saved
       let zoneServerId = findZone(zoneName)?.serverId;
       let vesselServerId: string | undefined;
-      if (USE_MOCK || !sensorId) {
+      if (USE_MOCK) {
         console.log(
-          USE_MOCK ? "WOULD SAVE:" : "MOCKUP (no sensor, not saved to backend):",
+          "WOULD SAVE:",
           JSON.stringify({ zone: { userId, name: zoneName }, vessel }, null, 2),
         );
       } else {
@@ -95,14 +97,23 @@ export default function ConfirmStep() {
           if (!zone?.id) throw new Error("Zone was not created.");
           zoneServerId = String(zone.id);
         } else if (zoneSensorId && !findZone(zoneName)?.sensorId) {
-          // the zone was saved earlier without a room sensor, and one was paired now
-          await send("PUT", `/api/zones/${zoneServerId}/sensor`, { sensorId: zoneSensorId });
+          // The zone was saved earlier without a room sensor, and one was paired now.
+          // Not fatal: the sensor is still kept on this phone if the backend refuses it.
+          try {
+            await send("PUT", `/api/zones/${zoneServerId}/sensor`, { sensorId: zoneSensorId });
+          } catch (e) {
+            console.warn("Room sensor not linked on the backend:", String(e));
+          }
         }
-        const saved = await send("POST", "/api/vessels/create", {
-          ...vessel,
-          zoneId: zoneServerId,
-        });
-        if (saved?.id) vesselServerId = String(saved.id);
+        if (sensorId || SENSORLESS_ON_BACKEND) {
+          const saved = await send("POST", "/api/vessels/create", {
+            ...vessel,
+            zoneId: zoneServerId,
+          });
+          if (saved?.id) vesselServerId = String(saved.id);
+        } else {
+          console.log("No soil sensor: vessel kept on this phone only.");
+        }
       }
       addToGarden({
         zoneName,

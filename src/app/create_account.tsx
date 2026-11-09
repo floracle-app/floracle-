@@ -14,6 +14,7 @@ import KeyboardScreen from "../Components/KeyboardScreen";
 import { WelcomeOverlay } from "../Components/WelcomeOverlay";
 import { D, F, R } from "../Components/dashTheme";
 import { setCurrentUserId } from "../auth";
+import { loadGarden } from "../store/garden";
 import { getApiUrl } from "../config";
 import type { SignupRequest, User } from "../types/api";
 
@@ -62,6 +63,7 @@ export default function CreateAccount() {
       }
       const user: User = await res.json();
       setCurrentUserId(String(user.id));
+      loadGarden(String(user.id)); // a new account: starts empty
       setNewUserId(String(user.id));
       setCreated(true);
     } catch {
