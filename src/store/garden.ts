@@ -98,16 +98,22 @@ async function vesselFromServer(v: ServerVessel): Promise<GardenVessel> {
 // Backend zones and vessels win. Details only the phone knows (plant name, photo,
 // room sensor) are kept from the local copy. Items never saved to the backend
 // (no serverId) are kept; items whose serverId is gone from the backend are dropped.
+// A sensor belongs to one pot or zone. Reusing it elsewhere moves it on the backend, so an
+// older local copy that still lists it loses it (see keepSensor).
 async function mergeWithServer(local: GardenZone[], userId: string): Promise<GardenZone[]> {
   const remoteZones = await getJson<ServerZone[]>(`/api/zones/user/${userId}`);
+  const zoneSensorOwner = new Map<string, string>(); // sensor ID -> server zone ID
+  const vesselSensorOwner = new Map<string, string>(); // sensor ID -> server vessel ID
   const merged = await Promise.all(
     remoteZones.map(async (rz) => {
+      if (rz.sensor?.id) zoneSensorOwner.set(rz.sensor.id, rz.id);
       const lz =
         local.find((z) => z.serverId === rz.id) ??
         local.find((z) => !z.serverId && same(z.name, rz.name));
       const remoteVessels = await getJson<ServerVessel[]>(`/api/vessels/zone/${rz.id}`);
       const vessels = await Promise.all(
         remoteVessels.map(async (rv) => {
+          if (rv.sensor?.id) vesselSensorOwner.set(rv.sensor.id, rv.id);
           const lv = lz?.vessels.find((v) => v.serverId === rv.id);
           return lv
             ? { ...lv, plantId: lv.plantId ?? rv.plantId ?? undefined, sensorId: rv.sensor?.id ?? lv.sensorId }
@@ -125,7 +131,18 @@ async function mergeWithServer(local: GardenZone[], userId: string): Promise<Gar
   );
   const used = new Set(merged.map((z) => z.id));
   const localOnly = local.filter((z) => !z.serverId && !used.has(z.id));
-  return [...merged, ...localOnly];
+  // The backend says who owns each sensor. A local copy keeps a sensor the backend does not know
+  // about (a pairing that never reached it), but not one the backend gave to something else.
+  const keepSensor = (owner: Map<string, string>, sensorId?: string, serverId?: string) =>
+    sensorId && owner.has(sensorId) && owner.get(sensorId) !== serverId ? undefined : sensorId;
+  return [...merged, ...localOnly].map((z) => ({
+    ...z,
+    sensorId: keepSensor(zoneSensorOwner, z.sensorId, z.serverId),
+    vessels: z.vessels.map((v) => ({
+      ...v,
+      sensorId: keepSensor(vesselSensorOwner, v.sensorId, v.serverId),
+    })),
+  }));
 }
 
 // Call right after sign-in. Shows this user's phone copy at once, then replaces it
@@ -232,7 +249,14 @@ export type GardenSensor = {
   subtitle: string; // "Plant sensor in Kitchen" or "Room sensor"
 };
 
+// A sensor is one physical device, so it is listed once even if the garden holds it twice
+// (for example a pot saved on the backend and a leftover local copy of the same pot).
 export function listSensors(all: GardenZone[]): GardenSensor[] {
+  const seen = new Set<string>();
+  return listSensorEntries(all).filter((x) => !seen.has(x.sensorId) && seen.add(x.sensorId));
+}
+
+function listSensorEntries(all: GardenZone[]): GardenSensor[] {
   return all.flatMap((z) => [
     ...(z.sensorId
       ? [{ sensorId: z.sensorId, kind: "zone" as const, title: z.name, subtitle: "Room sensor" }]
