@@ -138,6 +138,13 @@ export default function Index() {
             <Text style={s.tiny} onPress={() => router.push("/server")}>
               Server settings
             </Text>
+            {/* Development builds only (never in a release): replay Sprout's onboarding
+                without creating a new account. No user is signed in from here. */}
+            {__DEV__ && (
+              <Text style={s.tiny} onPress={() => router.push("/onboarding")}>
+                Preview Sprout (dev)
+              </Text>
+            )}
           </View>
 
         </View>

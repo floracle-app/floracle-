@@ -1,12 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import {
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import AnimatedWallpaper from "../Components/AnimatedWallpaper";
 import BackButton from "../Components/BackButton";
 import FormField from "../Components/FormField";
@@ -82,8 +76,9 @@ export default function CreateAccount() {
         subtitle="Let's set up your first zone."
         hold={1200}
         onDone={() =>
+          // Sprout's onboarding first; it hands off to create-zone with the same userId.
           router.replace({
-            pathname: "/setup/zone",
+            pathname: "/onboarding",
             params: { userId: newUserId },
           })
         }
