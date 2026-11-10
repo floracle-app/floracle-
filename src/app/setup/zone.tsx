@@ -23,7 +23,9 @@ import WizardFooter from "../../Components/WizardFooter";
 import { D, F, R } from "../../Components/dashTheme";
 import { useKeyboardHeight } from "../../Components/useKeyboardHeight";
 import { useWizard } from "../../Components/WizardContext";
-import { findZone, useZones } from "../../store/garden";
+import { CloseButton } from "../../Components/StepTop";
+import { getCurrentUserId } from "../../auth";
+import { createEmptyZone, findZone, useZones } from "../../store/garden";
 
 const SUGGESTIONS = ["Bedroom", "Kitchen", "Office"];
 const LIGHT = ["Low", "Medium", "Bright"] as const;
@@ -103,7 +105,29 @@ export default function ZoneStep() {
     router.push("/setup/vessel");
   }, [name, userId]);
 
-  const { bottom } = useSafeAreaInsets();
+  // Saves just the zone (and its room sensor, if one was paired) and skips the plant steps.
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const saveWithoutPlants = useCallback(async () => {
+    const owner = userId ?? getCurrentUserId();
+    if (!name.trim() || saving) return;
+    if (!owner) {
+      setError("No user id. Sign in again.");
+      return;
+    }
+    setError("");
+    setSaving(true);
+    try {
+      await createEmptyZone({ userId: owner, name, sensorId: data.zoneSensorId });
+      router.replace("/dashboard");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSaving(false);
+    }
+  }, [name, userId, saving, data.zoneSensorId]);
+
+  const { top, bottom } = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
   const typing = keyboard > 0;
 
@@ -151,6 +175,9 @@ export default function ZoneStep() {
             source={require("../../../assets/images/updated_floracle_logo.png")}
             style={s.mark}
           />
+          <View style={[s.close, { top: top + 8 }]}>
+            <CloseButton confirm={!!name.trim()} />
+          </View>
           <View style={s.heroText}>
             <Text style={s.title} accessibilityRole="header">
               {isFirstZone ? "Create your first zone" : "Add a new zone"}
@@ -201,6 +228,20 @@ export default function ZoneStep() {
           {!findZone(name)?.sensorId && (
             <SensorPairRow kind="zone" sensorId={data.zoneSensorId} />
           )}
+
+          {!!error && (
+            <Text style={s.error} accessibilityLiveRegion="polite">
+              {error}
+            </Text>
+          )}
+          <Pressable
+            onPress={saveWithoutPlants}
+            disabled={!name.trim() || saving}
+            accessibilityRole="button"
+            style={[s.link, (!name.trim() || saving) && { opacity: 0.4 }]}
+          >
+            <Text style={s.linkText}>{saving ? "Saving..." : "Save zone without plants"}</Text>
+          </Pressable>
         </View>
 
         {/* Footer: the last item in the scroll content, so it can never cover the form.
@@ -225,12 +266,16 @@ const s = StyleSheet.create({
   hero: { height: 280, justifyContent: "space-between" },
   heroImg: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" },
   mark: { width: 72, height: 72, alignSelf: "center", marginTop: 44 },
+  close: { position: "absolute", right: 14 },
   heroText: { paddingHorizontal: 24, paddingBottom: 8 },
   title: { fontFamily: F.x, fontSize: 32, lineHeight: 37, letterSpacing: -0.6, color: D.ink },
   body: { paddingHorizontal: 24, paddingTop: 16, gap: 24 },
   spacer: { flexGrow: 1, minHeight: 24 },
   subtitle: { fontFamily: F.r, fontSize: 17, lineHeight: 25, color: D.sub },
   label: { fontFamily: F.s, fontSize: 14, color: D.sub },
+  error: { fontFamily: F.r, fontSize: 14, color: D.redText },
+  link: { alignSelf: "center", minHeight: 44, justifyContent: "center" },
+  linkText: { fontFamily: F.m, fontSize: 15, color: D.primary },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { minHeight: 44, paddingHorizontal: 18, borderRadius: R.pill, backgroundColor: D.card, borderWidth: 2, borderColor: "transparent", justifyContent: "center" },
   chipOn: { backgroundColor: D.sageSoft, borderColor: D.primary },

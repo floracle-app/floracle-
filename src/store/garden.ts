@@ -231,6 +231,27 @@ export function addToGarden(a: {
   persist();
 }
 
+// Saves a zone with no plants on the backend and adds it to the garden. Plants can be added
+// to it later from the dashboard. Throws if the name is taken or the backend refuses.
+export async function createEmptyZone(a: { userId: string; name: string; sensorId?: string }) {
+  const name = a.name.trim();
+  if (findZone(name)) throw new Error("You already have a zone with that name.");
+  const res = await fetch(`${getApiUrl()}/api/zones/create`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ userId: a.userId, name, sensorId: a.sensorId }),
+  });
+  if (!res.ok) throw new Error(`The zone was not saved (${res.status}).`);
+  const saved = await res.json().catch(() => null);
+  if (!saved?.id) throw new Error("The zone was not saved.");
+  zones = [
+    ...zones,
+    { id: uid("z"), serverId: String(saved.id), sensorId: a.sensorId, name, vessels: [] },
+  ];
+  emit();
+  persist();
+}
+
 export const getPendingZone = () => pendingZone;
 export const setPendingZone = (name: string | null) => { pendingZone = name; };
 export const clearPendingZone = () => { pendingZone = null; };

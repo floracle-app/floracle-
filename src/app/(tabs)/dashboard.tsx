@@ -276,7 +276,9 @@ function ZonesTable({ zones }: { zones: GardenZone[] }) {
                 {z.name}
               </Text>
               <Text style={s.meta} numberOfLines={1}>
-                {z.vessels.map((v) => v.plantName).join(", ")}
+                {z.vessels.length
+                  ? z.vessels.map((v) => v.plantName).join(", ")
+                  : "No plants yet"}
               </Text>
             </View>
             <Text style={s.count}>{z.vessels.length}</Text>
