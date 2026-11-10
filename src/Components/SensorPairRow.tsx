@@ -7,7 +7,7 @@ import { D, F, R, SHADOW } from "./dashTheme";
 const COPY: Record<SensorKind, { title: string; empty: string }> = {
   vessel: {
     title: "Plant sensor",
-    empty: "Optional. Without one, this plant shows sample readings.",
+    empty: "Optional. Without one, this plant has no readings.",
   },
   zone: {
     title: "Room sensor",

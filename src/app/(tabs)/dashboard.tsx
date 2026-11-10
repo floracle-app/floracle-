@@ -149,10 +149,7 @@ function PotPhoto({ v }: { v: GardenVessel }) {
 // Only pots with a paired soil sensor read moisture; the rest show an empty track.
 function SensedPot({ v }: { v: GardenVessel }) {
   const { plant } = usePlant(v.plantId, v.species);
-  const { cur } = useReadings({
-    vesselSensorId: v.sensorId,
-    seed: { soil: 50, temp: 20, humidity: 50, lux: 5000 },
-  });
+  const { cur } = useReadings({ vesselSensorId: v.sensorId });
   const soil = cur?.soil ?? null;
   const thirsty =
     soil != null &&
@@ -258,10 +255,18 @@ function ZonesTable({ zones }: { zones: GardenZone[] }) {
         </View>
       ) : (
         zones.map((z, i) => (
-          <View
+          <Pressable
             key={z.id}
-            style={[s.tRow, i < zones.length - 1 && s.divider]}
-            accessibilityLabel={`${z.name}, ${plural(z.vessels.length, "plant", "plants")}`}
+            onPress={() =>
+              router.push({ pathname: "/zone/[id]", params: { id: z.id } } as Href)
+            }
+            style={({ pressed }) => [
+              s.tRow,
+              i < zones.length - 1 && s.divider,
+              pressed && { opacity: 0.7 },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={`${z.name}, ${plural(z.vessels.length, "plant", "plants")}, open details`}
           >
             <View style={s.rowIcon}>
               <Ionicons name="location-outline" size={18} color={D.sub} />
@@ -275,7 +280,7 @@ function ZonesTable({ zones }: { zones: GardenZone[] }) {
               </Text>
             </View>
             <Text style={s.count}>{z.vessels.length}</Text>
-          </View>
+          </Pressable>
         ))
       )}
     </Card>

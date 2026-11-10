@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { D, F, R, SHADOW } from "../../Components/dashTheme";
+import SensorLink from "../../Components/SensorLink";
 import { useAlerts } from "../../Components/useAlerts";
 import { useReadings } from "../../Components/useReadings";
 import { usePlant } from "../../Components/usePlant";
@@ -129,8 +130,9 @@ function Shell({ children, bleed }: { children: ReactNode; bleed?: boolean }) {
   );
 }
 
-// Pulsing dot + the time of the newest reading.
-function LiveRow({ at }: { at: Date | null }) {
+// Pulsing dot + the time of the newest reading, or "No sensor" when neither the pot nor its
+// zone has one.
+function LiveRow({ at, noSensor }: { at: Date | null; noSensor: boolean }) {
   const pulse = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(
@@ -152,6 +154,13 @@ function LiveRow({ at }: { at: Date | null }) {
     inputRange: [0, 1],
     outputRange: [0.55, 0],
   });
+  if (noSensor) {
+    return (
+      <View style={s.liveRow}>
+        <Text style={s.liveText}>No sensor</Text>
+      </View>
+    );
+  }
   return (
     <View style={s.liveRow}>
       <View style={s.liveDotBox}>
@@ -314,7 +323,7 @@ function HumidityCard({ h }: { h: number | null }) {
       <CardHead icon="water-outline" label="HUMIDITY" tint={D.air} />
       <View style={s.midRow}>
         <Text style={s.mid} numberOfLines={1}>
-          {h != null ? h : "—"}
+          {h != null ? Math.round(h) : "—"}
           {h != null ? <Text style={s.midUnit}>%</Text> : null}
         </Text>
       </View>
@@ -411,12 +420,6 @@ export default function VesselScreen() {
   const { cur, prev } = useReadings({
     vesselSensorId: vessel?.sensorId,
     zoneSensorId: zone?.sensorId,
-    seed: {
-      soil: soilMin != null && soilMax != null ? Math.round((soilMin + soilMax) / 2) : 50,
-      temp: tMin != null && tMax != null ? Math.round(((tMin + tMax) / 2) * 10) / 10 : 20,
-      humidity: 50,
-      lux: lMin != null && lMax != null ? Math.round((lMin + lMax) / 2 / 10) * 10 : 5000,
-    },
   });
 
   if (!vessel || !zone) {
@@ -481,7 +484,7 @@ export default function VesselScreen() {
         </View>
       </View>
 
-      <LiveRow at={cur?.at ?? null} />
+      <LiveRow at={cur?.at ?? null} noSensor={!vessel.sensorId && !zone.sensorId} />
 
       {/* Open alerts for this plant */}
       {alerts.length > 0 ? (
@@ -600,10 +603,20 @@ export default function VesselScreen() {
           </>
         ) : (
           <Text style={[s.body, { marginTop: 14 }]}>
-            No soil reading yet. Waiting for the sensor to report.
+            {vessel.sensorId
+              ? "No soil reading yet. Waiting for the sensor to report."
+              : "No sensor. Connect a plant sensor to see soil moisture."}
+          </Text>
+        )}
+
+        {cur?.soilTemp != null && (
+          <Text style={[s.hint, { marginTop: 12 }]}>
+            Soil temperature {cToF(cur.soilTemp).toFixed(1)}°F · {cur.soilTemp.toFixed(1)}°C
           </Text>
         )}
       </View>
+
+      {vessel.sensorId && <SensorLink label="Plant sensor" sensorId={vessel.sensorId} />}
 
       {/* Zone readings: temperature, humidity, light */}
       <View style={s.secHead}>
@@ -614,7 +627,7 @@ export default function VesselScreen() {
           {status === "loading" && (
             <ActivityIndicator size="small" color={D.sub} />
           )}
-          <Text style={s.scaleText}>Zone readings</Text>
+          <Text style={s.scaleText}>{zone.sensorId ? "Zone readings" : "No sensor"}</Text>
         </View>
       </View>
 
@@ -623,6 +636,8 @@ export default function VesselScreen() {
         <HumidityCard h={cur?.humidity ?? null} />
         <LightCard lux={cur?.lux ?? null} minL={lMin} maxL={lMax} />
       </View>
+
+      {zone.sensorId && <SensorLink label="Room sensor" sensorId={zone.sensorId} />}
     </Shell>
   );
 }
