@@ -20,6 +20,9 @@ const DEVICE_ID_UUID = "6f1a0007-5d0c-4c1e-9a52-3c6f1b7a0001";
 const DEVICE_TYPE_UUID = "6f1a0008-5d0c-4c1e-9a52-3c6f1b7a0001";
 const API_URL_UUID = "6f1a0009-5d0c-4c1e-9a52-3c6f1b7a0001";
 const INTERVAL_UUID = "6f1a000a-5d0c-4c1e-9a52-3c6f1b7a0001";
+const READINGS_UUID = "6f1a000d-5d0c-4c1e-9a52-3c6f1b7a0001";
+const CALIBRATION_UUID ="6f1a000b-5d0c-4c1e-9a52-3c6f1b7a0001";
+const RAW_SOIL_UUID = "6f1a000c-5d0c-4c1e-9a52-3c6f1b7a0001";
 
 const CMD_CONNECT = 1;
 const CMD_DISCONNECT = 2;
@@ -39,6 +42,12 @@ export function formatInterval(seconds: number): string {
   if (seconds >= 60 && seconds % 60 === 0) return `${seconds / 60} min`;
   return `${seconds} sec`;
 }
+
+// Raw soil sensor readings (12-bit) the board treats as 0% and 100% moisture. The board
+// rejects a calibration unless dry is above wet by at least MIN_CALIBRATION_SPAN.
+export type Calibration = { dry: number; wet: number };
+export const MAX_RAW = 4095;
+export const MIN_CALIBRATION_SPAN = 200;
 
 // A board seen while scanning. The kind comes from the advertised name.
 export type FoundDevice = {
@@ -97,6 +106,8 @@ const MOCK_INFO: Record<string, DeviceInfo> = {
 };
 let mockTimers: ReturnType<typeof setTimeout>[] = [];
 const mockIntervals = new Map<string, number>();
+const mockCalibrations = new Map<string, Calibration>();
+const mockReadingsEnabled = new Map<string, boolean>();
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function mockStartScan(onDevices: (d: FoundDevice[]) => void): void {
@@ -122,6 +133,12 @@ function mockWatchStatus(
     setTimeout(() => onStatus("connected 192.168.1.42"), 3000),
   ];
   return { remove: () => timers.forEach(clearTimeout) };
+}
+
+// A raw reading that drifts around 2500, so the calibration screen can be tried without hardware.
+function mockWatchRawSoil(onRaw: (raw: number) => void): Subscription {
+  const timer = setInterval(() => onRaw(Math.round(2500 + (Math.random() - 0.5) * 20)), 500);
+  return { remove: () => clearInterval(timer) };
 }
 
 // Real implementation (react-native-ble-plx)
@@ -372,6 +389,102 @@ export async function setSendInterval(device: BleDevice, seconds: number): Promi
     throw new Error("The sensor did not accept that interval. Try again.");
   }
   return accepted;
+}
+
+// Whether the board is sending readings. Returns null when the board's firmware has no such
+// setting, so the app can hide the control instead of failing.
+export async function readReadingsEnabled(device: BleDevice): Promise<boolean | null> {
+  if (USE_MOCK_BLE) {
+    await wait(200);
+    return mockReadingsEnabled.get(device.id) ?? true;
+  }
+  try {
+    const value = await read(device, READINGS_UUID);
+    return value === "1" ? true : value === "0" ? false : null;
+  } catch {
+    return null;
+  }
+}
+
+// Pauses or resumes the board's readings and confirms it kept the setting. The board saves it,
+// so it stays paused after a restart. Returns what the board is doing.
+export async function setReadingsEnabled(device: BleDevice, enabled: boolean): Promise<boolean> {
+  if (USE_MOCK_BLE) {
+    await wait(300);
+    mockReadingsEnabled.set(device.id, enabled);
+    return enabled;
+  }
+  await write(device, READINGS_UUID, encode(enabled ? "1" : "0"));
+  const accepted = (await read(device, READINGS_UUID)) === "1";
+  if (accepted !== enabled) {
+    throw new Error("The sensor did not accept that setting. Try again.");
+  }
+  return accepted;
+}
+
+function parseCalibration(text: string): Calibration | null {
+  const [dry, wet] = text.split(",").map((n) => parseInt(n, 10));
+  return Number.isFinite(dry) && Number.isFinite(wet) ? { dry, wet } : null;
+}
+
+// The dry and wet readings a soil sensor uses to turn its raw reading into a percentage.
+// Returns null when the board's firmware has no such setting, so the app can hide the control.
+export async function readCalibration(device: BleDevice): Promise<Calibration | null> {
+  if (USE_MOCK_BLE) {
+    await wait(200);
+    return mockCalibrations.get(device.id) ?? { dry: 2650, wet: 925 };
+  }
+  try {
+    return parseCalibration(await read(device, CALIBRATION_UUID));
+  } catch {
+    return null;
+  }
+}
+
+// Saves a calibration on the board and confirms it kept the values. Returns what the board
+// is using. Throws if the values are out of range or the board did not accept them.
+export async function setCalibration(device: BleDevice, c: Calibration): Promise<Calibration> {
+  const valid =
+    Number.isInteger(c.dry) &&
+    Number.isInteger(c.wet) &&
+    c.wet >= 0 &&
+    c.dry <= MAX_RAW &&
+    c.dry - c.wet >= MIN_CALIBRATION_SPAN;
+  if (!valid) {
+    throw new Error("The dry reading must be clearly higher than the wet reading. Try the steps again.");
+  }
+  if (USE_MOCK_BLE) {
+    await wait(300);
+    mockCalibrations.set(device.id, c);
+    return c;
+  }
+  await write(device, CALIBRATION_UUID, encode(`${c.dry},${c.wet}`));
+  const accepted = parseCalibration(await read(device, CALIBRATION_UUID));
+  if (!accepted || accepted.dry !== c.dry || accepted.wet !== c.wet) {
+    throw new Error("The sensor did not accept the calibration. Try again.");
+  }
+  return accepted;
+}
+
+// Calls onRaw with the soil sensor's raw reading about twice a second.
+export function watchRawSoil(device: BleDevice, onRaw: (raw: number) => void): Subscription {
+  if (USE_MOCK_BLE) return mockWatchRawSoil(onRaw);
+  const emit = (text: string) => {
+    const raw = parseInt(text, 10);
+    if (Number.isFinite(raw)) onRaw(raw);
+  };
+  read(device, RAW_SOIL_UUID)
+    .then(emit)
+    .catch(() => {});
+  const sub = getManager().monitorCharacteristicForDevice(
+    device.id,
+    SERVICE_UUID,
+    RAW_SOIL_UUID,
+    (error, c) => {
+      if (!error && c) emit(decode(c.value));
+    },
+  );
+  return { remove: () => sub.remove() };
 }
 
 
