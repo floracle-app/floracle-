@@ -19,7 +19,9 @@ import { useKeyboardHeight } from "../../Components/useKeyboardHeight";
 import { useWizard } from "../../Components/WizardContext";
 import { findZone, useZones } from "../../store/garden";
 
-const SUGGESTIONS = ["Bedroom", "Kitchen", "Office"];
+// Preset zone names, shown as chips under the name field. Just names: the light choice
+// below is not saved, so presets carry no per-room settings.
+const SUGGESTIONS = ["Living room", "Kitchen", "Bedroom", "Office"];
 const LIGHT = ["Low", "Medium", "Bright"] as const;
 type Light = (typeof LIGHT)[number];
 
@@ -105,7 +107,7 @@ export default function ZoneStep() {
               label="Zone name"
               value={name}
               onChangeText={setName}
-              placeholder="Living room"
+              placeholder="e.g. Balcony"
               autoCapitalize="words"
               returnKeyType="done"
               onFocus={() => setTypingName(true)}
