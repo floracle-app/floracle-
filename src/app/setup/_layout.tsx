@@ -10,9 +10,9 @@ import {
 } from "../../Components/WizardContext";
 
 // Shared bottom bar for the steps that don't render their own.
-// The zone and vessel steps render WizardFooter themselves, inside their ScrollView;
-// scan and sensor have none.
-const OWN_FOOTER = ["zone", "vessel", "scan", "sensor"];
+// The zone, vessel and confirm steps render WizardFooter themselves, inside their
+// ScrollView; scan and sensor have none.
+const OWN_FOOTER = ["zone", "vessel", "confirm", "scan", "sensor"];
 
 function Footer() {
   const { footer } = useWizard();

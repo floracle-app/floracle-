@@ -1,19 +1,13 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import {
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import AnimatedWallpaper from "../Components/AnimatedWallpaper";
 import BackButton from "../Components/BackButton";
 import FormField from "../Components/FormField";
 import KeyboardScreen from "../Components/KeyboardScreen";
 import { WelcomeOverlay } from "../Components/WelcomeOverlay";
 import { D, F, R } from "../Components/dashTheme";
-import { setCurrentUserId } from "../auth";
+import { setCurrentUserId, setCurrentZipcode } from "../auth";
 import { loadGarden } from "../store/garden";
 import { getApiUrl } from "../config";
 import type { SignupRequest, User } from "../types/api";
@@ -63,6 +57,7 @@ export default function CreateAccount() {
       }
       const user: User = await res.json();
       setCurrentUserId(String(user.id));
+      setCurrentZipcode(user.zipcode ?? zipCode); // the reply should echo it; else the one typed
       loadGarden(String(user.id)); // a new account: starts empty
       setNewUserId(String(user.id));
       setCreated(true);
@@ -82,8 +77,9 @@ export default function CreateAccount() {
         subtitle="Let's set up your first zone."
         hold={1200}
         onDone={() =>
+          // Sprout's onboarding first; it hands off to create-zone with the same userId.
           router.replace({
-            pathname: "/setup/zone",
+            pathname: "/onboarding",
             params: { userId: newUserId },
           })
         }

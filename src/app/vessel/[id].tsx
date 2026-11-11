@@ -408,7 +408,13 @@ export default function VesselScreen() {
   const vessel = zone?.vessels.find((v) => v.id === id);
 
   const { plant, status } = usePlant(vessel?.plantId, vessel?.species);
-  const { alerts } = useAlerts({ vesselId: id, resolved: false });
+  // The route id is the app's local id ("v-<time>-<n>"); the backend only knows its own
+  // UUID (serverId). Until the vessel has one, it isn't on the backend, so don't ask.
+  const { alerts } = useAlerts({
+    vesselId: vessel?.serverId,
+    skip: !vessel?.serverId,
+    resolved: false,
+  });
 
   const soilMin = plant?.min_soil_moist ?? null;
   const soilMax = plant?.max_soil_moist ?? null;

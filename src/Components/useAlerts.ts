@@ -6,15 +6,21 @@ import type { AlertItem } from "../types/api";
 
 type Opts = {
     resolved?: boolean; // true = closed alerts, false = open alerts, undefined = both
-    vesselId?: string; // only alerts for this vessel
+    vesselId?: string; // only alerts for this vessel: the backend's UUID, never a local "v-…" id
     pollMs?: number; // how often to refresh (default 10s, 0 = never)
+    skip?: boolean; // true = don't call the backend at all (e.g. the vessel isn't saved there yet)
 };
 
-export function useAlerts({ resolved, vesselId, pollMs = 10000 }: Opts = {}) {
+export function useAlerts({ resolved, vesselId, pollMs = 10000, skip = false }: Opts = {}) {
     const [alerts, setAlerts] = useState<AlertItem[]>([]);
     const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
 
     const load = useCallback(async () => {
+        if (skip) {
+            setAlerts([]);
+            setStatus("ok");
+            return;
+        }
         try {
             // Only show alerts for the logged-in user's vessels. No user = nothing to show.
             const userId = getCurrentUserId();
@@ -37,11 +43,11 @@ export function useAlerts({ resolved, vesselId, pollMs = 10000 }: Opts = {}) {
         } catch {
             setStatus("error"); // backend unreachable: keep showing the last list
         }
-    }, [resolved, vesselId]);
+    }, [resolved, vesselId, skip]);
 
     useEffect(() => {
         load();
-        if (!pollMs) return;
+        if (!pollMs || skip) return;
         const id = setInterval(load, pollMs);
         return () => clearInterval(id);
     }, [load, pollMs]);

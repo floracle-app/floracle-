@@ -2,11 +2,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getCurrentUserId } from "../../auth";
 import { getApiUrl } from "../../config";
 import { D, F, R, SHADOW } from "../../Components/dashTheme";
 import { StepNav } from "../../Components/StepTop";
-import { useWizard, useWizardFooter } from "../../Components/WizardContext";
+import { useWizard } from "../../Components/WizardContext";
+import WizardFooter from "../../Components/WizardFooter";
 import {
   addToGarden,
   clearPendingZone,
@@ -52,6 +54,7 @@ async function send(method: "POST" | "PUT", path: string, body: object) {
 
 export default function ConfirmStep() {
   const { data } = useWizard();
+  const { bottom } = useSafeAreaInsets();
   const p = data.plant;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -133,13 +136,6 @@ export default function ConfirmStep() {
       setSaving(false);
     }
   }, [data, p, size, saving, userId, zoneName, sensorId]);
-
-  useWizardFooter({
-    label: "Go to dashboard",
-    onPress: finish,
-    disabled: !!missing,
-    loading: saving,
-  });
 
   if (!p) {
     return (
@@ -245,13 +241,26 @@ export default function ConfirmStep() {
           </Text>
         ) : null}
       </View>
+
+      {/* Footer: the last item in the scroll content, so it can never cover the summary.
+          The spacer pushes it to the bottom of the screen when the content is short. */}
+      <View style={s.spacer} />
+      <WizardFooter
+        index={3}
+        label="Go to dashboard"
+        onPress={finish}
+        disabled={!!missing}
+        loading={saving}
+        bottomInset={bottom}
+      />
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
   screen: { flex: 1 },
-  body: { paddingTop: 20, paddingBottom: 32 },
+  body: { flexGrow: 1, paddingTop: 20 },
+  spacer: { flexGrow: 1, minHeight: 24 },
   kicker: { fontFamily: F.s, fontSize: 14, color: D.primary },
   title: { fontFamily: F.x, fontSize: 32, lineHeight: 37, letterSpacing: -0.6, color: D.ink, marginTop: 6 },
   subtitle: { fontFamily: F.r, fontSize: 17, lineHeight: 25, color: D.sub, marginTop: 10 },
