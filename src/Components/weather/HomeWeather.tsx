@@ -16,7 +16,6 @@ import Svg, {
   Defs,
   JsxAST,
   LinearGradient,
-  RadialGradient,
   Rect,
   Stop,
   SvgAst,
@@ -34,23 +33,42 @@ export type WeatherState = {
   stale: boolean;
 };
 
-const ART = 236; // illustration size, px
-const BASE_A = 0.14; // neutral sky strength at the top (always shown)
-const TINT_A = 0.22; // weather tint on top of it: about a third together
+const ART = 176; // illustration size, px
+const SKY_A = 0.16; // sky tint strength at the very top; kept low so Home stays dark
 
-// A low-saturation sky colour per illustration, blended from theme tokens.
+// A muted sky colour per illustration: a token pulled most of the way towards the
+// background, so the tint darkens the page rather than lighting it up.
 const SKY: Record<WeatherArtKey, string> = {
-  clear_day: mix(D.blue, D.sub, 0.35),
-  partly_day: mix(D.blue, D.sub, 0.45),
-  clear_night: mix(D.blue, D.bg, 0.4),
-  partly_night: mix(D.blue, D.bg, 0.45),
+  clear_day: mix(D.blue, D.bg, 0.35),
+  partly_day: mix(D.blue, D.bg, 0.45),
+  clear_night: mix(D.blue, D.bg, 0.55),
+  partly_night: mix(D.blue, D.bg, 0.6),
+  cloudy: mix(D.sub, D.bg, 0.55),
+  fog: mix(D.sub, D.bg, 0.5),
+  rain: mix(D.blue, D.bg, 0.5),
+  snow: mix(D.ink, D.bg, 0.5),
+  storm: mix(D.faint, D.bg, 0.4),
+};
+
+// The colour of the condition words ("Clear night", "Rain"...), so they echo the picture.
+const ACCENT: Record<WeatherArtKey, string> = {
+  clear_day: D.sun,
+  partly_day: D.sun,
+  clear_night: mix(D.sun, D.ink, 0.45), // pale moonlight
+  partly_night: mix(D.sun, D.ink, 0.45),
   cloudy: D.sub,
   fog: D.sub,
-  rain: mix(D.blue, D.sub, 0.6),
-  snow: mix(D.ink, D.blue, 0.25),
-  storm: mix(D.faint, D.blue, 0.3),
+  rain: D.water,
+  snow: D.ink,
+  storm: D.primary,
 };
-const NEUTRAL = mix(D.sub, D.bg, 0.4);
+
+// Fade stops on an ease-out curve (cosine), so the tint thins out gradually and has no
+// visible end line.
+const FADE = [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1].map((o) => ({
+  o,
+  k: 0.5 + 0.5 * Math.cos(Math.PI * o),
+}));
 
 // Each illustration is parsed once, the first time it's shown.
 const parsed = new Map<WeatherArtKey, JsxAST | null>();
@@ -59,25 +77,9 @@ function artFor(key: WeatherArtKey) {
   return parsed.get(key) ?? null;
 }
 
-// One vertical fade, strongest at the top and gone at the bottom edge.
-function Fade({ id, color, a }: { id: string; color: string; a: number }) {
-  return (
-    <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={color} stopOpacity={a} />
-          <Stop offset="0.5" stopColor={color} stopOpacity={a * 0.45} />
-          <Stop offset="1" stopColor={color} stopOpacity={0} />
-        </LinearGradient>
-      </Defs>
-      <Rect width="100%" height="100%" fill={`url(#${id})`} />
-    </Svg>
-  );
-}
-
 // The sky layer. Put it first inside the view that holds the header and the plant
 // avatars; it covers that view (plus `above` px up to the top of the screen) and fades out
-// just below it. It never takes touches.
+// below the avatars. It never takes touches. No weather = no tint.
 export function WeatherSky({
   art,
   above,
@@ -85,43 +87,33 @@ export function WeatherSky({
   art: WeatherArtKey | null;
   above: number;
 }) {
+  if (!art) return null;
   return (
-    <View
+    // Keyed by the weather, so a change fades in instead of jumping.
+    <Animated.View
+      key={art}
+      entering={FadeIn.duration(500)}
       pointerEvents="none"
       style={[st.sky, { top: -above }]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Fade id="skyBase" color={NEUTRAL} a={BASE_A} />
-      {art ? (
-        // Keyed by the weather, so a change fades in instead of jumping.
-        <Animated.View
-          key={art}
-          entering={FadeIn.duration(500)}
-          style={StyleSheet.absoluteFill}
-        >
-          <Fade id="skyTint" color={SKY[art]} a={TINT_A} />
-        </Animated.View>
-      ) : null}
-      {/* A faint warm glow low on the left, where the sky meets the plant cards. */}
       <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
         <Defs>
-          <RadialGradient
-            id="skyWarm"
-            cx="0.05"
-            cy="0.9"
-            rx="0.7"
-            ry="0.4"
-            fx="0.05"
-            fy="0.9"
-          >
-            <Stop offset="0" stopColor={D.orange} stopOpacity={0.07} />
-            <Stop offset="1" stopColor={D.orange} stopOpacity={0} />
-          </RadialGradient>
+          <LinearGradient id="homeSky" x1="0" y1="0" x2="0" y2="1">
+            {FADE.map(({ o, k }) => (
+              <Stop
+                key={o}
+                offset={o}
+                stopColor={SKY[art]}
+                stopOpacity={SKY_A * k}
+              />
+            ))}
+          </LinearGradient>
         </Defs>
-        <Rect width="100%" height="100%" fill="url(#skyWarm)" />
+        <Rect width="100%" height="100%" fill="url(#homeSky)" />
       </Svg>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -144,12 +136,30 @@ function Skeleton() {
   return (
     <Animated.View style={style} accessibilityLabel="Loading the weather">
       <View style={st.skTempRow}>
-        <View style={[st.sk, { width: 120, height: 60, borderRadius: 14 }]} />
-        <View style={[st.sk, { width: 90, height: 16 }]} />
+        <View style={[st.sk, { width: 104, height: 52, borderRadius: 14 }]} />
+        <View style={{ gap: 6 }}>
+          <View style={[st.sk, { width: 84, height: 14 }]} />
+          <View style={[st.sk, { width: 96, height: 12 }]} />
+        </View>
       </View>
-      <View style={[st.sk, st.skLine, { width: 210 }]} />
-      <View style={[st.sk, st.skLine, { width: 170 }]} />
+      <View style={[st.sk, st.skLine, { width: 240 }]} />
     </Animated.View>
+  );
+}
+
+function Stat({
+  label,
+  value,
+  color,
+}: {
+  label: string;
+  value: string;
+  color: string;
+}) {
+  return (
+    <Text style={st.line}>
+      {label} <Text style={[st.value, { color }]}>{value}</Text>
+    </Text>
   );
 }
 
@@ -191,20 +201,36 @@ export function WeatherHeader({
           <View
             style={st.tempRow}
             accessible
-            accessibilityLabel={`${toUnit(data.temperatureC, unit)} degrees, ${look.label}`}
+            accessibilityLabel={`${toUnit(data.temperatureC, unit)} degrees, ${look.label}, feels like ${toUnit(data.feelsLikeC, unit)}`}
           >
             <Text style={st.temp}>{t(data.temperatureC)}</Text>
-            <Text style={st.cond}>{look.label}</Text>
+            <View style={st.condCol}>
+              <Text style={[st.cond, { color: ACCENT[look.art] }]}>
+                {look.label}
+              </Text>
+              <Text style={st.line}>Feels like {t(data.feelsLikeC)}</Text>
+            </View>
           </View>
-          <Text style={st.line}>
-            Feels like {t(data.feelsLikeC)} · High {t(data.highC)} · Low{" "}
-            {t(data.lowC)}
-          </Text>
-          <Text style={st.line}>
-            Humidity {Math.round(data.humidity)}% · Rain{" "}
-            {Math.round(data.precipProbability)}% · UV{" "}
-            {Math.round(data.uvIndexMax)}
-          </Text>
+          {/* Each reading in its own colour, the same ones the plant cards use. */}
+          <View style={st.stats}>
+            <Stat label="High" value={t(data.highC)} color={D.heat} />
+            <Stat label="Low" value={t(data.lowC)} color={D.blue} />
+            <Stat
+              label="Humidity"
+              value={`${Math.round(data.humidity)}%`}
+              color={D.air}
+            />
+            <Stat
+              label="Rain"
+              value={`${Math.round(data.precipProbability)}%`}
+              color={D.water}
+            />
+            <Stat
+              label="UV"
+              value={`${Math.round(data.uvIndexMax)}`}
+              color={D.sun}
+            />
+          </View>
           <View style={st.tip}>
             <Text style={st.tipText}>{plantTip(data)}</Text>
           </View>
@@ -229,27 +255,38 @@ export function WeatherHeader({
 }
 
 const st = StyleSheet.create({
-  sky: { position: "absolute", left: 0, right: 0, bottom: -32 },
+  // Runs well past the avatars so the fade has room to thin out.
+  sky: { position: "absolute", left: 0, right: 0, bottom: -120 },
   wrap: { paddingHorizontal: 16, marginTop: 8 },
   art: {
     position: "absolute",
     width: ART,
     height: ART,
-    right: -64,
-    top: -8, // below the bell and profile buttons; the glow runs down to the avatars
+    right: -36, // partly off the screen's right edge
+    top: -16, // beside the temperature, clear of the readings row below
+    opacity: 0.9,
   },
-  greeting: { fontFamily: F.d, fontSize: 26, lineHeight: 34, color: D.ink },
-  tempRow: { flexDirection: "row", alignItems: "baseline", gap: 10 },
+  greeting: { fontFamily: F.d, fontSize: 24, lineHeight: 32, color: D.ink },
+  tempRow: { flexDirection: "row", alignItems: "flex-end", gap: 12 },
   temp: {
     fontFamily: F.dm,
-    fontSize: 78,
-    lineHeight: 88,
-    letterSpacing: -1.5,
+    fontSize: 64,
+    lineHeight: 72,
+    letterSpacing: -1,
     color: D.ink,
   },
-  cond: { fontFamily: F.dm, fontSize: 18, lineHeight: 24, color: D.ink },
+  condCol: { paddingBottom: 12, gap: 2 },
+  cond: { fontFamily: F.dm, fontSize: 17, lineHeight: 22 },
   // Same size as the card captions further down Home.
   line: { fontFamily: F.dr, fontSize: 13, lineHeight: 18, color: D.sub },
+  value: { fontFamily: F.dm },
+  stats: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: 14,
+    rowGap: 2,
+    marginTop: 4,
+  },
   tip: {
     marginTop: 14,
     borderLeftWidth: 2,
@@ -268,9 +305,9 @@ const st = StyleSheet.create({
   skTempRow: {
     flexDirection: "row",
     alignItems: "flex-end",
-    gap: 10,
-    height: 88,
-    paddingBottom: 14,
+    gap: 12,
+    height: 72,
+    paddingBottom: 12,
   },
-  skLine: { height: 12, marginVertical: 3 },
+  skLine: { height: 12, marginVertical: 4 },
 });

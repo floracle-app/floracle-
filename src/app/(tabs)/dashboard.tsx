@@ -551,11 +551,6 @@ export default function Dashboard() {
         <Section title="Zones" count={zones.length}>
           <ZonesTable zones={zones} />
         </Section>
-
-        {/* Open-Meteo's licence (CC BY 4.0) asks for credit wherever its data is shown. */}
-        {weather.data ? (
-          <Text style={s.credit}>Weather by Open-Meteo</Text>
-        ) : null}
       </ScrollView>
 
       <AddSheet
@@ -604,14 +599,6 @@ const s = StyleSheet.create({
     justifyContent: "center",
     marginLeft: 4,
     marginRight: 4,
-  },
-  credit: {
-    fontFamily: F.dr,
-    fontSize: 12,
-    lineHeight: 16,
-    color: D.faint,
-    textAlign: "center",
-    marginTop: 32,
   },
   meta: { fontFamily: F.r, fontSize: 13, lineHeight: 18, color: D.sub },
   secHead: {
