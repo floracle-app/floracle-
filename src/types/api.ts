@@ -10,7 +10,22 @@ export type User = {
   firstName: string;
   lastName: string;
   email: string;
+  zipcode?: string; // missing from older backends
   climate: Climate;
+};
+
+// GET /api/weather?zip=… (the backend gets it from Open-Meteo).
+export type Weather = {
+  temperatureC: number;
+  feelsLikeC: number;
+  humidity: number; // %
+  weatherCode: number; // WMO code, see weatherKind in services/weather.ts
+  daytime: boolean;
+  highC: number;
+  lowC: number;
+  precipProbability: number; // %
+  uvIndexMax: number;
+  fetchedAt: string; // ISO timestamp, when the backend fetched it
 };
 
 export type SignupRequest = {
