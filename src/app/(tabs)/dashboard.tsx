@@ -157,10 +157,7 @@ function PotPhoto({ v }: { v: GardenVessel }) {
 // Only pots with a paired soil sensor read moisture; the rest show an empty track.
 function SensedPot({ v }: { v: GardenVessel }) {
   const { plant } = usePlant(v.plantId, v.species);
-  const { cur } = useReadings({
-    vesselSensorId: v.sensorId,
-    seed: { soil: 50, temp: 20, humidity: 50, lux: 5000 },
-  });
+  const { cur } = useReadings({ vesselSensorId: v.sensorId });
   const soil = cur?.soil ?? null;
   const thirsty =
     soil != null &&

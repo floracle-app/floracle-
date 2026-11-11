@@ -60,11 +60,14 @@ export default function SensorSetup() {
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  // A sensor that is already on Wi-Fi (reused from before) can skip the Wi-Fi form.
+  const [wifiChoice, setWifiChoice] = useState<"ask" | "keep" | "change">("ask");
   const sub = useRef<Subscription | null>(null);
   const deviceRef = useRef<BleDevice | null>(null);
 
   const joined = status.startsWith("connected");
-  const paired = submitted && joined;
+  const paired = joined && (submitted || wifiChoice === "keep");
+  const offerReuse = joined && !submitted && wifiChoice === "ask";
   const failed = status.startsWith("failed");
   const visible = kind ? devices.filter((d) => d.kind === kind) : devices;
 
@@ -113,6 +116,7 @@ export default function SensorSetup() {
     setInfo(null);
     setStatus("");
     setSubmitted(false);
+    setWifiChoice("ask");
   }, []);
 
   const pick = useCallback(async (found: FoundDevice) => {
@@ -152,6 +156,22 @@ export default function SensorSetup() {
     }
   }, [device, ssid, password, username, apiUrl]);
 
+  // Keeps the sensor's Wi-Fi. Still points it at this app's backend, because a reused sensor may
+  // have been paired against another one and would otherwise send readings where the app can't see them.
+  const keepWifi = useCallback(async () => {
+    if (!device) return;
+    setError("");
+    setSending(true);
+    try {
+      if (normalizeApiUrl(apiUrl)) await sendApiUrl(device, apiUrl);
+      setWifiChoice("keep");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSending(false);
+    }
+  }, [device, apiUrl]);
+
   const reset = useCallback(async () => {
     if (!device) return;
     try {
@@ -164,10 +184,11 @@ export default function SensorSetup() {
   }, [device]);
 
   const leaveSensor = useCallback(() => {
-    if (device) sendDisconnectWifi(device).catch(() => {});
+    // Only undo a connection this screen started; a reused sensor keeps its Wi-Fi.
+    if (device && submitted) sendDisconnectWifi(device).catch(() => {});
     releaseDevice();
     setPhase("idle");
-  }, [device, releaseDevice]);
+  }, [device, submitted, releaseDevice]);
 
   const done = useCallback(() => {
     router.canGoBack() ? router.back() : router.replace("/dashboard");
@@ -275,7 +296,20 @@ export default function SensorSetup() {
               </Pressable>
             </View>
 
-            {!paired && (
+            {offerReuse && (
+              <View style={s.card}>
+                <View style={[s.iconRing, s.iconRingGreen]}>
+                  <Ionicons name="wifi" size={28} color={D.sage} />
+                </View>
+                <Text style={s.cardTitle}>Already on Wi-Fi</Text>
+                <Text style={s.cardSub}>
+                  This sensor is already connected to a network, so you can use it as it is. Choose
+                  different Wi-Fi only if you moved it somewhere else.
+                </Text>
+              </View>
+            )}
+
+            {!paired && !offerReuse && (
               <View style={s.fields}>
                 <Text style={s.fieldLabel}>Wi-Fi network</Text>
                 <TextInput
@@ -387,6 +421,23 @@ export default function SensorSetup() {
           >
             <Text style={[s.ctaText, { color: D.ink }]}>Cancel scan</Text>
           </Pressable>
+        ) : phase === "setup" && offerReuse ? (
+          <>
+            <Pressable
+              onPress={keepWifi}
+              disabled={sending}
+              style={({ pressed }) => [s.cta, sending && s.ctaDisabled, pressed && { opacity: 0.85 }]}
+            >
+              {sending ? (
+                <ActivityIndicator color={D.onPrimary} />
+              ) : (
+                <Text style={s.ctaText}>Use this sensor</Text>
+              )}
+            </Pressable>
+            <Pressable onPress={() => setWifiChoice("change")} hitSlop={8} style={s.skipBtn}>
+              <Text style={s.skipText}>Use different Wi-Fi</Text>
+            </Pressable>
+          </>
         ) : phase === "setup" ? (
           <Pressable
             onPress={send}

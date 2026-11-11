@@ -1,20 +1,23 @@
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   BleDevice,
   Subscription,
   connectToSensor,
   disconnect,
+  readReadingsEnabled,
   readSendInterval,
   requestPermissions,
+  setReadingsEnabled,
   setSendInterval,
   stopScan,
   watchStatus,
 } from "../../ble";
 import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
 import BackButton from "../../Components/BackButton";
+import CalibrationFlow from "../../Components/CalibrationFlow";
 import IntervalPicker from "../../Components/IntervalPicker";
 import { D, F, R, SHADOW } from "../../Components/dashTheme";
 import { listSensors, useZones } from "../../store/garden";
@@ -38,6 +41,7 @@ export default function SensorDetail() {
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState("");
   const [interval, setInterval] = useState<number | null>(null);
+  const [enabled, setEnabled] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const device = useRef<BleDevice | null>(null);
@@ -62,8 +66,10 @@ export default function SensorDetail() {
         device.current = d;
         sub.current = watchStatus(d, setStatus);
         const seconds = await readSendInterval(d);
+        const on = await readReadingsEnabled(d);
         if (cancel.current) return;
         setInterval(seconds);
+        setEnabled(on);
         setPhase("ready");
       } catch (e) {
         if (cancel.current) return;
@@ -87,6 +93,19 @@ export default function SensorDetail() {
     setError("");
     try {
       setInterval(await setSendInterval(device.current, seconds));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleReadings = async (on: boolean) => {
+    if (!device.current || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      setEnabled(await setReadingsEnabled(device.current, on));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -149,6 +168,28 @@ export default function SensorDetail() {
                 </View>
 
                 <View style={s.section}>
+                  <View style={s.switchRow}>
+                    <Text style={[s.label, { flex: 1 }]}>Send readings</Text>
+                    {enabled !== null && (
+                      <Switch
+                        value={enabled}
+                        onValueChange={toggleReadings}
+                        disabled={busy}
+                        trackColor={{ true: D.primary }}
+                        accessibilityLabel="Send readings"
+                      />
+                    )}
+                  </View>
+                  <Text style={s.hint}>
+                    {enabled === null
+                      ? "This sensor's software is too old to pause readings. Update it to use this setting."
+                      : enabled
+                        ? "Turn off to pause this sensor. It stays on Wi-Fi but sends nothing, so the app shows no new readings and alerts that need readings will not trigger."
+                        : "Paused. This sensor is not sending readings."}
+                  </Text>
+                </View>
+
+                <View style={s.section}>
                   <Text style={s.label}>Send readings every</Text>
                   {interval === null ? (
                     <Text style={s.sub}>
@@ -159,6 +200,8 @@ export default function SensorDetail() {
                   )}
                   {!!error && <Text style={s.error}>{error}</Text>}
                 </View>
+
+                {kind === "vessel" && device.current && <CalibrationFlow device={device.current} />}
               </>
             )}
           </>
@@ -197,5 +240,7 @@ const s = StyleSheet.create({
   btnText: { fontFamily: F.d, fontSize: 17, color: D.onPrimary },
   section: { marginHorizontal: 20, marginTop: 28, gap: 10 },
   label: { fontFamily: F.s, fontSize: 14, color: D.sub },
+  switchRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  hint: { fontFamily: F.r, fontSize: 13, lineHeight: 19, color: D.faint },
   error: { fontFamily: F.r, fontSize: 14, color: D.redText },
 });

@@ -4,8 +4,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
+import { Href, router } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { GardenZone } from "../../store/garden";
 import { D, F, R, alpha } from "../dashTheme";
 
@@ -44,10 +45,18 @@ function ZoneCard({ zone, width }: { zone: GardenZone; width: number }) {
   const photo = photoFor(zone.name);
   const count = zone.vessels.length;
   return (
-    <View
-      style={[st.card, { width, height: Math.round(width * 0.92) }]}
-      accessible
-      accessibilityLabel={`${zone.name}, ${count} ${count === 1 ? "plant" : "plants"}: ${plantLine(zone)}`}
+    // Opens the zone's own page (src/app/zone/[id].tsx).
+    <Pressable
+      onPress={() =>
+        router.push({ pathname: "/zone/[id]", params: { id: zone.id } } as Href)
+      }
+      style={({ pressed }) => [
+        st.card,
+        { width, height: Math.round(width * 0.92) },
+        pressed && { opacity: 0.85 },
+      ]}
+      accessibilityRole="button"
+      accessibilityLabel={`${zone.name}, ${count} ${count === 1 ? "plant" : "plants"}: ${plantLine(zone)}, open details`}
     >
       {photo ? (
         <Image
@@ -92,7 +101,7 @@ function ZoneCard({ zone, width }: { zone: GardenZone; width: number }) {
           </View>
         ) : null}
       </View>
-    </View>
+    </Pressable>
   );
 }
 
