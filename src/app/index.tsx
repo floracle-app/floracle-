@@ -13,7 +13,7 @@ import FormField from "../Components/FormField";
 import KeyboardScreen from "../Components/KeyboardScreen";
 import { WelcomeOverlay } from "../Components/WelcomeOverlay";
 import { D, F, R } from "../Components/dashTheme";
-import { setCurrentUserId, setCurrentZipcode } from "../auth";
+import { setCurrentProfile, setCurrentUserId } from "../auth";
 import { getApiUrl } from "../config";
 import { loadGarden } from "../store/garden";
 import type { LoginRequest, User } from "../types/api";
@@ -46,7 +46,7 @@ export default function Index() {
       }
       const user: User = await res.json();
       setCurrentUserId(String(user.id));
-      setCurrentZipcode(user.zipcode);
+      setCurrentProfile(user);
       loadGarden(String(user.id)); // runs during the welcome animation
       setWelcome(user.firstName ?? "");
     } catch (e) {

@@ -18,6 +18,13 @@ import { D, F } from "../../Components/dashTheme";
 import { useAlerts } from "../../Components/useAlerts";
 import { usePlant } from "../../Components/usePlant";
 import { useReadings } from "../../Components/useReadings";
+import { useWeather } from "../../Components/useWeather";
+import {
+  WeatherHeader,
+  WeatherSky,
+} from "../../Components/weather/HomeWeather";
+import { getCurrentZipcode } from "../../auth";
+import { weatherLook } from "../../services/weather";
 import {
   GardenVessel,
   GardenZone,
@@ -415,14 +422,10 @@ export default function Dashboard() {
 
   const [adding, setAdding] = useState(false);
 
-  const plants = zones.reduce((n, z) => n + z.vessels.length, 0);
-  const summary =
-    plants === 0
-      ? "No plants yet"
-      : `${plural(plants, "plant", "plants")} in ${plural(zones.length, "zone", "zones")}` +
-        (alerts.length
-          ? ` · ${alerts.length} need${alerts.length === 1 ? "s" : ""} attention`
-          : "");
+  const weather = useWeather();
+  const look = weather.data
+    ? weatherLook(weather.data.weatherCode, weather.data.daytime)
+    : null;
 
   return (
     <AnimatedWallpaper dim={0.75}>
@@ -437,46 +440,45 @@ export default function Dashboard() {
           />
         }
       >
-        <View style={s.topBar}>
-          <Text style={s.meta}>{today}</Text>
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <IconBtn
-              name="refresh-outline"
-              label="Refresh alerts"
-              onPress={onRefresh}
-            />
-            <IconBtn
-              name="notifications-outline"
-              label={`Alerts, ${alerts.length} open`}
-              dot={alerts.length > 0}
-              onPress={() => router.push("/alerts" as Href)}
-            />
-            <IconBtn
-              name="add"
-              label="Add a plant"
-              onPress={() => setAdding(true)}
-            />
-            <Pressable
-              style={({ pressed }) => [
-                s.avatar,
-                pressed && { backgroundColor: D.card },
-              ]}
-              accessibilityLabel="Account"
-              onPress={() => router.push("/(tabs)/settings")}
-            >
-              <Ionicons name="person-outline" size={18} color={D.sub} />
-            </Pressable>
+        {/* Header and plant avatars share one soft sky behind them (no card). */}
+        <View>
+          <WeatherSky art={look?.art ?? null} above={top + 8} />
+          <View style={s.topBar}>
+            <Text style={s.meta}>{today}</Text>
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <IconBtn
+                name="refresh-outline"
+                label="Refresh alerts"
+                onPress={onRefresh}
+              />
+              <IconBtn
+                name="notifications-outline"
+                label={`Alerts, ${alerts.length} open`}
+                dot={alerts.length > 0}
+                onPress={() => router.push("/alerts" as Href)}
+              />
+              <IconBtn
+                name="add"
+                label="Add a plant"
+                onPress={() => setAdding(true)}
+              />
+              <Pressable
+                style={({ pressed }) => [
+                  s.avatar,
+                  pressed && { backgroundColor: D.card },
+                ]}
+                accessibilityLabel="Account"
+                onPress={() => router.push("/(tabs)/settings")}
+              >
+                <Ionicons name="person-outline" size={18} color={D.sub} />
+              </Pressable>
+            </View>
           </View>
-        </View>
 
-        <View style={{ paddingHorizontal: 16, marginTop: 8 }}>
-          <Text style={s.title} accessibilityRole="header">
-            Garden
-          </Text>
-          <Text style={[s.meta, { marginTop: 4 }]}>{summary}</Text>
-        </View>
+          <WeatherHeader weather={weather} noZip={!getCurrentZipcode()} />
 
-        <PlantStrip zones={zones} onAdd={() => setAdding(true)} />
+          <PlantStrip zones={zones} onAdd={() => setAdding(true)} />
+        </View>
 
         <Section title="Needs attention" count={alerts.length}>
           {alerts.length === 0 ? (
@@ -549,6 +551,11 @@ export default function Dashboard() {
         <Section title="Zones" count={zones.length}>
           <ZonesTable zones={zones} />
         </Section>
+
+        {/* Open-Meteo's licence (CC BY 4.0) asks for credit wherever its data is shown. */}
+        {weather.data ? (
+          <Text style={s.credit}>Weather by Open-Meteo</Text>
+        ) : null}
       </ScrollView>
 
       <AddSheet
@@ -598,7 +605,14 @@ const s = StyleSheet.create({
     marginLeft: 4,
     marginRight: 4,
   },
-  title: { fontFamily: F.d, fontSize: 28, lineHeight: 36, color: D.ink },
+  credit: {
+    fontFamily: F.dr,
+    fontSize: 12,
+    lineHeight: 16,
+    color: D.faint,
+    textAlign: "center",
+    marginTop: 32,
+  },
   meta: { fontFamily: F.r, fontSize: 13, lineHeight: 18, color: D.sub },
   secHead: {
     flexDirection: "row",

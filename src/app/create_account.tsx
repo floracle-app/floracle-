@@ -7,7 +7,7 @@ import FormField from "../Components/FormField";
 import KeyboardScreen from "../Components/KeyboardScreen";
 import { WelcomeOverlay } from "../Components/WelcomeOverlay";
 import { D, F, R } from "../Components/dashTheme";
-import { setCurrentUserId, setCurrentZipcode } from "../auth";
+import { setCurrentProfile, setCurrentUserId } from "../auth";
 import { loadGarden } from "../store/garden";
 import { getApiUrl } from "../config";
 import type { SignupRequest, User } from "../types/api";
@@ -57,7 +57,12 @@ export default function CreateAccount() {
       }
       const user: User = await res.json();
       setCurrentUserId(String(user.id));
-      setCurrentZipcode(user.zipcode ?? zipCode); // the reply should echo it; else the one typed
+      // The reply should echo these; if not, use what was typed.
+      setCurrentProfile({
+        firstName: user.firstName ?? firstName,
+        zipcode: user.zipcode ?? zipCode,
+        tempUnit: user.tempUnit,
+      });
       loadGarden(String(user.id)); // a new account: starts empty
       setNewUserId(String(user.id));
       setCreated(true);

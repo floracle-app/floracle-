@@ -48,6 +48,16 @@ export const alpha = (hex: string, a: number) => {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
 
+// Two "#RRGGBB" tokens blended: t = 0 gives a, t = 1 gives b. Returns "#RRGGBB", so it
+// can go through alpha(). E.g. mix(D.blue, D.sub, 0.5) for a greyer blue.
+export const mix = (a: string, b: string, t: number) => {
+  const x = parseInt(a.slice(1, 7), 16);
+  const y = parseInt(b.slice(1, 7), 16);
+  const ch = (sh: number) =>
+    Math.round(((x >> sh) & 255) * (1 - t) + ((y >> sh) & 255) * t);
+  return `#${((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, "0")}`;
+};
+
 // Corner radii: big and friendly.
 export const R = { card: 24, tile: 16, pill: 999 } as const;
 
@@ -68,6 +78,8 @@ export const F = {
   r: "Nunito_400Regular",
   m: "Nunito_600SemiBold",
   s: "Nunito_700Bold",
+  dr: "Fredoka_400Regular", // Fredoka body text (Home weather header)
+  dm: "Fredoka_500Medium", // Fredoka numbers and emphasis
   d: "Fredoka_600SemiBold", // headings, buttons
   x: "Fredoka_700Bold", // big titles
   n: "Nunito_900Black", // big numbers (digits stay the same width)
