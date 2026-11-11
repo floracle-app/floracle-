@@ -138,10 +138,17 @@ export default function SproutIntro() {
   }, [userId]);
 
   // Pause the loop while the questions are on top; resume on coming back.
+  // When this screen is replaced (Skip for now, or the account already did the quiz),
+  // expo-video releases the player before this cleanup runs, and pausing a released
+  // player throws. There's nothing left to pause then, so that error is ignored.
   useFocusEffect(
     useCallback(() => {
       if (done.current && !reduceMotion) idle.play();
-      return () => idle.pause();
+      return () => {
+        try {
+          idle.pause();
+        } catch {}
+      };
     }, [idle, reduceMotion]),
   );
 
