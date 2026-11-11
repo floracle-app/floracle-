@@ -9,14 +9,8 @@ import {
   Text,
   View,
 } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import GlassSurface from "../../Components/GlassSurface";
+import GlassSegment from "../../Components/GlassSegment";
 import SensorPairRow from "../../Components/SensorPairRow";
 import SoftField from "../../Components/SoftField";
 import WizardFooter from "../../Components/WizardFooter";
@@ -29,66 +23,7 @@ const SUGGESTIONS = ["Bedroom", "Kitchen", "Office"];
 const LIGHT = ["Low", "Medium", "Bright"] as const;
 type Light = (typeof LIGHT)[number];
 
-// Segmented control in the iOS style: a translucent glass thumb slides behind the
-// chosen option, and the chosen label turns amber instead of the whole segment filling.
-const SEG_PAD = 4;
-const SEG_GAP = 4;
-
-function LightSegment({
-  value,
-  onChange,
-}: {
-  value: Light;
-  onChange: (l: Light) => void;
-}) {
-  const index = LIGHT.indexOf(value);
-  const [width, setWidth] = useState(0);
-  const itemW = width
-    ? (width - SEG_PAD * 2 - SEG_GAP * (LIGHT.length - 1)) / LIGHT.length
-    : 0;
-  const x = useSharedValue(0);
-  const placed = useRef(false);
-
-  useEffect(() => {
-    if (!itemW) return;
-    const to = index * (itemW + SEG_GAP);
-    // First layout: jump into place. After that: slide.
-    x.value = placed.current
-      ? withTiming(to, { duration: 260, easing: Easing.out(Easing.cubic) })
-      : to;
-    placed.current = true;
-  }, [index, itemW]);
-
-  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
-
-  return (
-    <View
-      style={s.segment}
-      accessibilityRole="radiogroup"
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-    >
-      {itemW > 0 && (
-        <Animated.View pointerEvents="none" style={[s.segThumb, { width: itemW }, thumb]}>
-          <GlassSurface radius={R.pill} tint={D.track} style={{ flex: 1 }} />
-        </Animated.View>
-      )}
-      {LIGHT.map((l) => {
-        const on = l === value;
-        return (
-          <Pressable
-            key={l}
-            onPress={() => onChange(l)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: on }}
-            style={s.segItem}
-          >
-            <Text style={[s.segText, on && s.segTextOn]}>{l}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
+const LIGHT_OPTIONS = LIGHT.map((l) => ({ key: l, label: l }));
 
 export default function ZoneStep() {
   const { userId } = useLocalSearchParams<{ userId?: string }>();
@@ -195,7 +130,12 @@ export default function ZoneStep() {
 
           <View style={{ gap: 8 }}>
             <Text style={s.label}>How much light does it get?</Text>
-            <LightSegment value={light} onChange={setLight} />
+            <GlassSegment
+              id="lightDrop"
+              options={LIGHT_OPTIONS}
+              value={light}
+              onChange={setLight}
+            />
           </View>
 
           {!findZone(name)?.sensorId && (
@@ -235,10 +175,4 @@ const s = StyleSheet.create({
   chip: { minHeight: 44, paddingHorizontal: 18, borderRadius: R.pill, backgroundColor: D.card, borderWidth: 2, borderColor: "transparent", justifyContent: "center" },
   chipOn: { backgroundColor: D.sageSoft, borderColor: D.primary },
   chipText: { fontFamily: F.m, fontSize: 15, color: D.ink },
-  segment: { flexDirection: "row", gap: SEG_GAP, padding: SEG_PAD, backgroundColor: D.raised, borderRadius: R.pill },
-  // Glass thumb: Liquid Glass on iOS 26, otherwise a faint tint, light edge and sheen (GlassSurface).
-  segThumb: { position: "absolute", top: SEG_PAD, bottom: SEG_PAD, left: SEG_PAD },
-  segItem: { flex: 1, minHeight: 46, borderRadius: R.pill, alignItems: "center", justifyContent: "center" },
-  segText: { fontFamily: F.m, fontSize: 15, color: D.sub },
-  segTextOn: { fontFamily: F.d, color: D.primary },
 });
