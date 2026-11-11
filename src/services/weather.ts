@@ -2,8 +2,8 @@
 // The last reply is saved on the phone: for an hour it is reused with no network call,
 // and after that it is still shown when the backend can't be reached.
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import type { Ionicons } from "@expo/vector-icons";
 import { getApiUrl } from "../config";
+import type { WeatherArtKey } from "../Components/weather/weatherArt";
 import type { Weather } from "../types/api";
 
 const CACHE_KEY = "floracle_weather_v1";
@@ -51,65 +51,60 @@ export async function getWeather(zip: string): Promise<WeatherResult | null> {
   }
 }
 
-// The app shows °F (Settings > Units).
-export const toF = (c: number) => Math.round((c * 9) / 5 + 32);
-
-export type WeatherKind = "clear" | "cloudy" | "fog" | "rain" | "snow" | "storm";
+// Temperatures come in Celsius; convert only when the user's unit is °F.
+export const toUnit = (c: number, unit: "C" | "F") =>
+  Math.round(unit === "F" ? (c * 9) / 5 + 32 : c);
 
 // WMO weather codes, as Open-Meteo uses them.
 // https://open-meteo.com/en/docs (section "WMO Weather interpretation codes")
-export function weatherKind(code: number): WeatherKind {
-  if (code <= 1) return "clear"; // 0 clear, 1 mainly clear
-  if (code <= 3) return "cloudy"; // 2 partly cloudy, 3 overcast
-  if (code === 45 || code === 48) return "fog";
-  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
-  if (code >= 95) return "storm"; // 95–99 thunderstorm
-  return "rain"; // 51–67 drizzle and rain, 80–82 showers
-}
+const isRain = (c: number) => (c >= 51 && c <= 67) || (c >= 80 && c <= 82);
+const isSnow = (c: number) => (c >= 71 && c <= 77) || c === 85 || c === 86;
+const isStorm = (c: number) => c >= 95 && c <= 99;
+const isFog = (c: number) => c === 45 || c === 48;
 
-const LABEL: Record<WeatherKind, string> = {
-  clear: "Clear",
+const LABEL: Record<WeatherArtKey, string> = {
+  clear_day: "Clear day",
+  clear_night: "Clear night",
+  partly_day: "Partly cloudy",
+  partly_night: "Partly cloudy",
   cloudy: "Cloudy",
   fog: "Fog",
   rain: "Rain",
   snow: "Snow",
-  storm: "Storm",
+  storm: "Thunderstorm",
 };
 
-type IconName = keyof typeof Ionicons.glyphMap;
-
-// Short label and an Ionicons name for a weather code. Clear and partly cloudy skies
-// get a moon at night.
-export function describeWeather(
+// Which illustration (assets/weather/wx_<key>.svg) and words to show for a weather code.
+// Only clear and partly cloudy have day and night versions.
+export function weatherLook(
   code: number,
-  daytime = true,
-): { kind: WeatherKind; label: string; icon: IconName } {
-  const kind = weatherKind(code);
-  let icon: IconName;
-  switch (kind) {
-    case "clear":
-      icon = daytime ? "sunny-outline" : "moon-outline";
-      break;
-    case "cloudy":
-      icon =
-        code === 3
-          ? "cloudy-outline"
-          : daytime
-            ? "partly-sunny-outline"
-            : "cloudy-night-outline";
-      break;
-    case "fog":
-      icon = "reorder-three-outline"; // Ionicons has no fog icon; three lines read as haze
-      break;
-    case "rain":
-      icon = "rainy-outline";
-      break;
-    case "snow":
-      icon = "snow-outline";
-      break;
-    case "storm":
-      icon = "thunderstorm-outline";
-      break;
-  }
-  return { kind, label: LABEL[kind], icon };
+  daytime: boolean,
+): { art: WeatherArtKey; label: string } {
+  let art: WeatherArtKey;
+  if (code === 0) art = daytime ? "clear_day" : "clear_night";
+  else if (code === 1 || code === 2)
+    art = daytime ? "partly_day" : "partly_night";
+  else if (isFog(code)) art = "fog";
+  else if (isRain(code)) art = "rain";
+  else if (isSnow(code)) art = "snow";
+  else if (isStorm(code)) art = "storm";
+  else art = "cloudy"; // 3, and any code Open-Meteo adds later
+  return { art, label: LABEL[art] };
+}
+
+// One short line of plant advice from today's weather. No network call.
+// First match wins, most urgent first.
+export function plantTip(w: Weather, hour = new Date().getHours()): string {
+  const code = w.weatherCode;
+  if (Math.min(w.lowC, w.temperatureC) < 0)
+    return "Below freezing. Bring outdoor plants inside.";
+  if (Math.max(w.highC, w.temperatureC) > 30)
+    return "Hot day. Check the soil today and avoid midday sun.";
+  if (isRain(code) || isStorm(code))
+    return "Rain on the way. Skip watering outdoor plants.";
+  if (w.temperatureC < 10 && (isFog(code) || w.humidity >= 80))
+    return "Cold and damp. Keep the soil on the dry side.";
+  const part =
+    hour < 5 || hour >= 17 ? "evening" : hour < 12 ? "morning" : "afternoon";
+  return `A calm ${part}. A good time to check your soil.`;
 }

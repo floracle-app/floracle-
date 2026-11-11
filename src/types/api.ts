@@ -11,6 +11,7 @@ export type User = {
   lastName: string;
   email: string;
   zipcode?: string; // missing from older backends
+  tempUnit?: "C" | "F"; // how the user wants temperatures shown
   climate: Climate;
 };
 

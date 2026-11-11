@@ -23,6 +23,7 @@ export default function OnboardingDone() {
         { paddingTop: top + 24, paddingBottom: Math.max(bottom, 16) },
       ]}
     >
+      {/* Sprout and the button stay together as one group, centred on the screen. */}
       <View style={st.center}>
         <SproutSays
           face="delighted"
@@ -30,16 +31,16 @@ export default function OnboardingDone() {
           cue="done"
           height={200}
         />
+        <Pressable
+          onPress={() =>
+            router.replace({ pathname: "/setup/zone", params: { userId } })
+          }
+          accessibilityRole="button"
+          style={({ pressed }) => [st.cta, pressed && { opacity: 0.85 }]}
+        >
+          <Text style={st.ctaText}>Create my first zone</Text>
+        </Pressable>
       </View>
-      <Pressable
-        onPress={() =>
-          router.replace({ pathname: "/setup/zone", params: { userId } })
-        }
-        accessibilityRole="button"
-        style={({ pressed }) => [st.cta, pressed && { opacity: 0.85 }]}
-      >
-        <Text style={st.ctaText}>Create my first zone</Text>
-      </Pressable>
     </View>
   );
 }
@@ -48,6 +49,7 @@ const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: D.bg, paddingHorizontal: 20 },
   center: { flex: 1, justifyContent: "center" },
   cta: {
+    marginTop: 32,
     height: 56,
     borderRadius: R.pill,
     backgroundColor: D.primary,
