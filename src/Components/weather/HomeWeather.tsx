@@ -183,24 +183,26 @@ function Skeleton() {
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-// One reading: an outline icon and label over the value. Every reading uses the same
-// icon set, size and text colour; `hot` turns only the value amber, when it matters now.
+// One reading: an outline icon and label over the value. `tint` colours the icon and
+// label (one colour per kind of reading); `hot` turns the value amber when it matters now.
 function Stat({
   icon,
   label,
   value,
+  tint = D.sub,
   hot,
 }: {
   icon: IconName;
   label: string;
   value: string;
+  tint?: string;
   hot?: boolean;
 }) {
   return (
     <View style={st.stat} accessible accessibilityLabel={`${label} ${value}`}>
       <View style={st.statHead}>
-        <Ionicons name={icon} size={14} color={D.sub} />
-        <Text style={st.statLabel}>{label}</Text>
+        <Ionicons name={icon} size={14} color={tint} />
+        <Text style={[st.statLabel, { color: tint }]}>{label}</Text>
       </View>
       <Text style={[st.statValue, hot && { color: D.orangeText }]}>
         {value}
@@ -226,6 +228,7 @@ export function WeatherHeader({
     icon: IconName;
     label: string;
     value: string;
+    tint?: string;
     hot?: boolean;
   }[] = data
     ? [
@@ -233,13 +236,20 @@ export function WeatherHeader({
           icon: "arrow-up-outline",
           label: "High",
           value: t(data.highC),
+          tint: D.redText,
           hot: data.highC > 30,
         },
-        { icon: "arrow-down-outline", label: "Low", value: t(data.lowC) },
+        {
+          icon: "arrow-down-outline",
+          label: "Low",
+          value: t(data.lowC),
+          tint: D.blueText,
+        },
         {
           icon: "water-outline",
           label: "Humidity",
           value: `${Math.round(data.humidity)}%`,
+          tint: D.greenText,
         },
         {
           icon: "umbrella-outline",
@@ -251,6 +261,7 @@ export function WeatherHeader({
           icon: "sunny-outline",
           label: "UV",
           value: `${Math.round(data.uvIndexMax)}`,
+          tint: D.sun,
           hot: data.uvIndexMax >= 6,
         },
       ]
