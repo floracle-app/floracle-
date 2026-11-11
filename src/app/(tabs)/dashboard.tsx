@@ -428,7 +428,7 @@ export default function Dashboard() {
     : null;
 
   return (
-    <AnimatedWallpaper dim={0.75}>
+    <AnimatedWallpaper>
       <ScrollView
         contentContainerStyle={{ paddingTop: top + 8, paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
