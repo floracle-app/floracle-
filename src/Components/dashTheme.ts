@@ -61,6 +61,15 @@ export const mix = (a: string, b: string, t: number) => {
 // Corner radii: big and friendly.
 export const R = { card: 24, tile: 16, pill: 999 } as const;
 
+// The one surface for Home's pills and cards (tip pill, zone cards, list cards):
+// same fill, hairline and corners everywhere.
+export const SURFACE = {
+  backgroundColor: D.card,
+  borderWidth: 1,
+  borderColor: D.hair,
+  borderRadius: R.tile,
+} as const;
+
 // Cards: a hairline plus a deep soft shadow.
 export const SHADOW = {
   borderWidth: 1,

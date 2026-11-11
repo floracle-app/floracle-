@@ -1,9 +1,10 @@
-// Home's weather header: a soft "sky" tint behind the top of the screen, today's weather
-// over it, and a large illustration hanging off the right edge. No card: everything blends
-// into the page. Data comes from useWeather (services/weather.ts).
+// Home's weather header: a photo of today's sky in the top right corner, fading into the
+// page, with the greeting, temperature, readings and a plant tip over it. No card around
+// it. Data comes from useWeather (services/weather.ts).
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useEffect } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, {
   FadeIn,
   useAnimatedStyle,
@@ -14,8 +15,10 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, {
   Defs,
+  Image as SvgImage,
   JsxAST,
   LinearGradient,
+  Mask,
   Rect,
   Stop,
   SvgAst,
@@ -24,7 +27,7 @@ import Svg, {
 import { getCurrentFirstName, getCurrentTempUnit } from "../../auth";
 import { plantTip, toUnit, weatherLook } from "../../services/weather";
 import type { Weather } from "../../types/api";
-import { D, F, alpha, mix } from "../dashTheme";
+import { D, F, SURFACE, alpha, mix } from "../dashTheme";
 import { WEATHER_ART, WeatherArtKey } from "./weatherArt";
 
 export type WeatherState = {
@@ -33,54 +36,56 @@ export type WeatherState = {
   stale: boolean;
 };
 
-const ART = 176; // illustration size, px
-const SKY_A = 0.16; // sky tint strength at the very top; kept low so Home stays dark
-
-// A muted sky colour per illustration: a token pulled most of the way towards the
-// background, so the tint darkens the page rather than lighting it up.
-const SKY: Record<WeatherArtKey, string> = {
-  clear_day: mix(D.blue, D.bg, 0.35),
-  partly_day: mix(D.blue, D.bg, 0.45),
-  clear_night: mix(D.blue, D.bg, 0.55),
-  partly_night: mix(D.blue, D.bg, 0.6),
-  cloudy: mix(D.sub, D.bg, 0.55),
-  fog: mix(D.sub, D.bg, 0.5),
-  rain: mix(D.blue, D.bg, 0.5),
-  snow: mix(D.ink, D.bg, 0.5),
-  storm: mix(D.faint, D.bg, 0.4),
+// Sky photos, one per illustration key. A key missing here falls back to the SVG with the
+// same name (weatherArt.ts). Static requires: Metro bundles exactly these files.
+const PHOTO: Partial<Record<WeatherArtKey, number>> = {
+  clear_day: require("../../../assets/weather/photo/clear_day.png"),
+  clear_night: require("../../../assets/weather/photo/clear_night.png"),
+  partly_day: require("../../../assets/weather/photo/partly_day.png"),
+  partly_night: require("../../../assets/weather/photo/partly_night.png"),
+  cloudy: require("../../../assets/weather/photo/cloudy.png"),
+  fog: require("../../../assets/weather/photo/fog.png"),
+  rain: require("../../../assets/weather/photo/rain.png"),
+  snow: require("../../../assets/weather/photo/snow.png"),
+  storm: require("../../../assets/weather/photo/storm.png"),
 };
 
-// The colour of the condition words ("Clear night", "Rain"...), so they echo the picture.
+const BACKDROP = 360; // px, square
+
+// The colour of the condition words ("Clear night", "Rain"...), a soft echo of the sky.
 const ACCENT: Record<WeatherArtKey, string> = {
-  clear_day: D.sun,
-  partly_day: D.sun,
-  clear_night: mix(D.sun, D.ink, 0.45), // pale moonlight
-  partly_night: mix(D.sun, D.ink, 0.45),
-  cloudy: D.sub,
-  fog: D.sub,
-  rain: D.water,
-  snow: D.ink,
-  storm: D.primary,
+  clear_day: mix(D.sun, D.ink, 0.35),
+  partly_day: mix(D.sun, D.ink, 0.45),
+  clear_night: mix(D.sun, D.ink, 0.5), // pale moonlight
+  partly_night: mix(D.sun, D.ink, 0.55),
+  cloudy: mix(D.sub, D.ink, 0.3),
+  fog: mix(D.sub, D.ink, 0.3),
+  rain: mix(D.blue, D.ink, 0.3),
+  snow: mix(D.blue, D.ink, 0.6),
+  storm: mix(D.blue, D.ink, 0.2),
 };
 
-// Fade stops on an ease-out curve (cosine), so the tint thins out gradually and has no
-// visible end line.
-const FADE = [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1].map((o) => ({
-  o,
-  k: 0.5 + 0.5 * Math.cos(Math.PI * o),
-}));
+// Ease-out fade stops (cosine), so the photo thins out with no visible edge.
+const ease = (n: number) =>
+  Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n;
+    return { t, k: 0.5 + 0.5 * Math.cos(Math.PI * t) }; // 1 → 0
+  });
+const FADE = ease(8);
 
-// Each illustration is parsed once, the first time it's shown.
+// Each SVG fallback is parsed once, the first time it's shown.
 const parsed = new Map<WeatherArtKey, JsxAST | null>();
 function artFor(key: WeatherArtKey) {
   if (!parsed.has(key)) parsed.set(key, parse(WEATHER_ART[key]));
   return parsed.get(key) ?? null;
 }
 
-// The sky layer. Put it first inside the view that holds the header and the plant
-// avatars; it covers that view (plus `above` px up to the top of the screen) and fades out
-// below the avatars. It never takes touches. No weather = no tint.
-export function WeatherSky({
+// The sky photo, top right, bleeding off the right edge and up under the status bar.
+// Its left ~40% and bottom ~35% fade out through an alpha mask, so it melts into
+// whatever is behind it (the background video) with no rectangle edge. Put it first
+// inside the view that holds the top bar and header; `above` is how far that view starts
+// below the top of the screen. No weather = nothing (the plain background).
+export function WeatherBackdrop({
   art,
   above,
 }: {
@@ -88,31 +93,60 @@ export function WeatherSky({
   above: number;
 }) {
   if (!art) return null;
+  const photo = PHOTO[art];
+  const ast = photo ? null : artFor(art);
+  const S = BACKDROP;
   return (
     // Keyed by the weather, so a change fades in instead of jumping.
     <Animated.View
       key={art}
       entering={FadeIn.duration(500)}
       pointerEvents="none"
-      style={[st.sky, { top: -above }]}
+      style={[st.backdrop, { top: -above }]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
-        <Defs>
-          <LinearGradient id="homeSky" x1="0" y1="0" x2="0" y2="1">
-            {FADE.map(({ o, k }) => (
-              <Stop
-                key={o}
-                offset={o}
-                stopColor={SKY[art]}
-                stopOpacity={SKY_A * k}
-              />
-            ))}
-          </LinearGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill="url(#homeSky)" />
-      </Svg>
+      {photo ? (
+        <Svg width={S} height={S}>
+          <Defs>
+            {/* Mask: white shows the photo, black hides it. Two dark fades are
+                painted over a white square: from the left edge and from the bottom. */}
+            <LinearGradient id="bdLeft" x1="0" y1="0" x2="0.4" y2="0">
+              {FADE.map(({ t, k }) => (
+                <Stop key={t} offset={t} stopColor={D.shadow} stopOpacity={k} />
+              ))}
+            </LinearGradient>
+            <LinearGradient id="bdBottom" x1="0" y1="1" x2="0" y2="0.65">
+              {FADE.map(({ t, k }) => (
+                <Stop key={t} offset={t} stopColor={D.shadow} stopOpacity={k} />
+              ))}
+            </LinearGradient>
+            <Mask
+              id="bdMask"
+              x="0"
+              y="0"
+              width={S}
+              height={S}
+              maskUnits="userSpaceOnUse"
+            >
+              <Rect width={S} height={S} fill={D.ink} />
+              <Rect width={S} height={S} fill="url(#bdLeft)" />
+              <Rect width={S} height={S} fill="url(#bdBottom)" />
+            </Mask>
+          </Defs>
+          <SvgImage
+            href={photo}
+            width={S}
+            height={S}
+            preserveAspectRatio="xMidYMid slice"
+            mask="url(#bdMask)"
+          />
+        </Svg>
+      ) : ast ? (
+        <View style={st.fallbackArt}>
+          <SvgAst ast={ast} override={{ width: "100%", height: "100%" }} />
+        </View>
+      ) : null}
     </Animated.View>
   );
 }
@@ -124,7 +158,7 @@ function greeting(name: string | null) {
   return name ? `Good ${part}, ${name}` : `Good ${part}`;
 }
 
-// Grey placeholder bars the same height as the lines they stand in for, gently pulsing.
+// Grey placeholder bars in the shape of the temperature and the readings, gently pulsing.
 function Skeleton() {
   const reduceMotion = useReducedMotion();
   const pulse = useSharedValue(1);
@@ -135,31 +169,43 @@ function Skeleton() {
   const style = useAnimatedStyle(() => ({ opacity: pulse.value }));
   return (
     <Animated.View style={style} accessibilityLabel="Loading the weather">
-      <View style={st.skTempRow}>
-        <View style={[st.sk, { width: 104, height: 52, borderRadius: 14 }]} />
-        <View style={{ gap: 6 }}>
-          <View style={[st.sk, { width: 84, height: 14 }]} />
+      <View style={[st.tempRow, st.pad]}>
+        <View style={[st.sk, { width: 104, height: 64, borderRadius: 16 }]} />
+        <View style={{ gap: 8 }}>
+          <View style={[st.sk, { width: 88, height: 14 }]} />
           <View style={[st.sk, { width: 96, height: 12 }]} />
         </View>
       </View>
-      <View style={[st.sk, st.skLine, { width: 240 }]} />
+      <View style={[st.sk, st.skStats]} />
     </Animated.View>
   );
 }
 
+type IconName = keyof typeof Ionicons.glyphMap;
+
+// One reading: an outline icon and label over the value. Every reading uses the same
+// icon set, size and text colour; `hot` turns only the value amber, when it matters now.
 function Stat({
+  icon,
   label,
   value,
-  color,
+  hot,
 }: {
+  icon: IconName;
   label: string;
   value: string;
-  color: string;
+  hot?: boolean;
 }) {
   return (
-    <Text style={st.line}>
-      {label} <Text style={[st.value, { color }]}>{value}</Text>
-    </Text>
+    <View style={st.stat} accessible accessibilityLabel={`${label} ${value}`}>
+      <View style={st.statHead}>
+        <Ionicons name={icon} size={14} color={D.sub} />
+        <Text style={st.statLabel}>{label}</Text>
+      </View>
+      <Text style={[st.statValue, hot && { color: D.orangeText }]}>
+        {value}
+      </Text>
+    </View>
   );
 }
 
@@ -173,65 +219,84 @@ export function WeatherHeader({
   const { data, loading } = weather;
   const unit = getCurrentTempUnit();
   const look = data ? weatherLook(data.weatherCode, data.daytime) : null;
-  const ast = look ? artFor(look.art) : null;
   const t = (c: number) => `${toUnit(c, unit)}°`;
+
+  // Five readings: the backend sends no wind or other extra one yet.
+  const stats: {
+    icon: IconName;
+    label: string;
+    value: string;
+    hot?: boolean;
+  }[] = data
+    ? [
+        {
+          icon: "arrow-up-outline",
+          label: "High",
+          value: t(data.highC),
+          hot: data.highC > 30,
+        },
+        { icon: "arrow-down-outline", label: "Low", value: t(data.lowC) },
+        {
+          icon: "water-outline",
+          label: "Humidity",
+          value: `${Math.round(data.humidity)}%`,
+        },
+        {
+          icon: "umbrella-outline",
+          label: "Rain",
+          value: `${Math.round(data.precipProbability)}%`,
+          hot: data.precipProbability > 50,
+        },
+        {
+          icon: "sunny-outline",
+          label: "UV",
+          value: `${Math.round(data.uvIndexMax)}`,
+          hot: data.uvIndexMax >= 6,
+        },
+      ]
+    : [];
 
   return (
     <View style={st.wrap}>
-      {ast && look ? (
-        // Behind the text, hanging off the right edge of the screen.
-        <Animated.View
-          key={look.art}
-          entering={FadeIn.duration(500)}
-          pointerEvents="none"
-          style={st.art}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          <SvgAst ast={ast} override={{ width: "100%", height: "100%" }} />
-        </Animated.View>
-      ) : null}
-
-      <Text style={st.greeting} accessibilityRole="header">
+      <Text style={[st.greeting, st.pad]} accessibilityRole="header">
         {greeting(getCurrentFirstName())}
       </Text>
 
       {data && look ? (
         <>
           <View
-            style={st.tempRow}
+            style={[st.tempRow, st.pad]}
             accessible
             accessibilityLabel={`${toUnit(data.temperatureC, unit)} degrees, ${look.label}, feels like ${toUnit(data.feelsLikeC, unit)}`}
           >
-            <Text style={st.temp}>{t(data.temperatureC)}</Text>
+            <View style={st.tempBox}>
+              <Text style={st.temp}>{toUnit(data.temperatureC, unit)}</Text>
+              <Text style={st.deg}>°</Text>
+            </View>
             <View style={st.condCol}>
               <Text style={[st.cond, { color: ACCENT[look.art] }]}>
                 {look.label}
               </Text>
-              <Text style={st.line}>Feels like {t(data.feelsLikeC)}</Text>
+              <Text style={st.feels}>Feels like {t(data.feelsLikeC)}</Text>
             </View>
           </View>
-          {/* Each reading in its own colour, the same ones the plant cards use. */}
-          <View style={st.stats}>
-            <Stat label="High" value={t(data.highC)} color={D.heat} />
-            <Stat label="Low" value={t(data.lowC)} color={D.blue} />
-            <Stat
-              label="Humidity"
-              value={`${Math.round(data.humidity)}%`}
-              color={D.air}
-            />
-            <Stat
-              label="Rain"
-              value={`${Math.round(data.precipProbability)}%`}
-              color={D.water}
-            />
-            <Stat
-              label="UV"
-              value={`${Math.round(data.uvIndexMax)}`}
-              color={D.sun}
-            />
-          </View>
+
+          {/* One row with thin dividers; scrolls sideways on narrow screens, never wraps. */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={st.stats}
+          >
+            {stats.map((x, i) => (
+              <View key={x.label} style={st.statCell}>
+                {i > 0 ? <View style={st.divider} /> : null}
+                <Stat {...x} />
+              </View>
+            ))}
+          </ScrollView>
+
           <View style={st.tip}>
+            <Ionicons name="bulb-outline" size={16} color={D.primary} />
             <Text style={st.tipText}>{plantTip(data)}</Text>
           </View>
         </>
@@ -241,12 +306,16 @@ export function WeatherHeader({
         <Pressable
           onPress={() => router.push("/(tabs)/settings")}
           accessibilityRole="button"
-          style={({ pressed }) => [st.note, pressed && { opacity: 0.6 }]}
+          style={({ pressed }) => [
+            st.note,
+            st.pad,
+            pressed && { opacity: 0.6 },
+          ]}
         >
-          <Text style={st.line}>Add your zip code to see local weather</Text>
+          <Text style={st.feels}>Add your zip code to see local weather</Text>
         </Pressable>
       ) : (
-        <Text style={[st.line, st.note]}>
+        <Text style={[st.feels, st.note, st.pad]}>
           Local weather isn't available right now
         </Text>
       )}
@@ -254,60 +323,82 @@ export function WeatherHeader({
   );
 }
 
+// Type scale (Fredoka only): 12 labels · 14 secondary · 17 values · 22 greeting · 76 temperature.
 const st = StyleSheet.create({
-  // Runs well past the avatars so the fade has room to thin out.
-  sky: { position: "absolute", left: 0, right: 0, bottom: -120 },
-  wrap: { paddingHorizontal: 16, marginTop: 8 },
-  art: {
+  backdrop: {
     position: "absolute",
-    width: ART,
-    height: ART,
-    right: -36, // partly off the screen's right edge
-    top: -16, // beside the temperature, clear of the readings row below
+    right: -48, // bleeds off the right edge
+    width: BACKDROP,
+    height: BACKDROP,
+  },
+  fallbackArt: {
+    position: "absolute",
+    width: 200,
+    height: 200,
+    right: 48,
+    top: 64,
     opacity: 0.9,
   },
-  greeting: { fontFamily: F.d, fontSize: 24, lineHeight: 32, color: D.ink },
-  tempRow: { flexDirection: "row", alignItems: "flex-end", gap: 12 },
-  temp: {
-    fontFamily: F.dm,
-    fontSize: 64,
-    lineHeight: 72,
-    letterSpacing: -1,
-    color: D.ink,
-  },
-  condCol: { paddingBottom: 12, gap: 2 },
-  cond: { fontFamily: F.dm, fontSize: 17, lineHeight: 22 },
-  // Same size as the card captions further down Home.
-  line: { fontFamily: F.dr, fontSize: 13, lineHeight: 18, color: D.sub },
-  value: { fontFamily: F.dm },
-  stats: {
+  wrap: { marginTop: 8 },
+  pad: { paddingHorizontal: 16 },
+  greeting: { fontFamily: F.dm, fontSize: 22, lineHeight: 28, color: D.ink },
+  tempRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    columnGap: 14,
-    rowGap: 2,
+    alignItems: "center",
+    gap: 14,
     marginTop: 4,
   },
+  tempBox: { flexDirection: "row", alignItems: "flex-start" },
+  temp: {
+    fontFamily: F.dr,
+    fontSize: 76,
+    lineHeight: 84,
+    letterSpacing: -1.5,
+    color: D.ink,
+  },
+  // Small raised degree sign.
+  deg: {
+    fontFamily: F.dr,
+    fontSize: 22,
+    lineHeight: 28,
+    color: D.ink,
+    marginTop: 12,
+    marginLeft: 2,
+  },
+  condCol: { gap: 2 },
+  cond: { fontFamily: F.dm, fontSize: 17, lineHeight: 22 },
+  feels: { fontFamily: F.dr, fontSize: 14, lineHeight: 20, color: D.sub },
+  stats: { paddingHorizontal: 16, marginTop: 8 },
+  statCell: { flexDirection: "row", alignItems: "center" },
+  divider: {
+    width: 1,
+    height: 32,
+    backgroundColor: D.line,
+    marginHorizontal: 14,
+  },
+  stat: { gap: 2 },
+  statHead: { flexDirection: "row", alignItems: "center", gap: 4 },
+  statLabel: { fontFamily: F.dr, fontSize: 12, lineHeight: 16, color: D.sub },
+  statValue: { fontFamily: F.dm, fontSize: 17, lineHeight: 22, color: D.ink },
+  // Same surface and width as the cards further down Home.
   tip: {
-    marginTop: 14,
-    borderLeftWidth: 2,
-    borderLeftColor: D.orange,
-    paddingLeft: 10,
-    paddingVertical: 2,
+    ...SURFACE,
+    marginHorizontal: 16,
+    marginTop: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
   },
   tipText: {
+    flex: 1,
     fontFamily: F.dr,
     fontSize: 14,
     lineHeight: 20,
-    color: D.orangeText,
+    color: D.ink,
   },
   note: { marginTop: 8, minHeight: 44, justifyContent: "center" },
   sk: { backgroundColor: alpha(D.ink, 0.08), borderRadius: 6 },
-  skTempRow: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    gap: 12,
-    height: 72,
-    paddingBottom: 12,
-  },
-  skLine: { height: 12, marginVertical: 4 },
+  skStats: { height: 40, marginHorizontal: 16, marginTop: 12 },
 });

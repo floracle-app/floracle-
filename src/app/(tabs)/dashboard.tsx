@@ -20,9 +20,10 @@ import { usePlant } from "../../Components/usePlant";
 import { useReadings } from "../../Components/useReadings";
 import { useWeather } from "../../Components/useWeather";
 import {
+  WeatherBackdrop,
   WeatherHeader,
-  WeatherSky,
 } from "../../Components/weather/HomeWeather";
+import ZonesGrid from "../../Components/zones/ZonesGrid";
 import { getCurrentZipcode } from "../../auth";
 import { weatherLook } from "../../services/weather";
 import {
@@ -249,46 +250,6 @@ function PlantStrip({
   );
 }
 
-// Table of the user's zones.
-function ZonesTable({ zones }: { zones: GardenZone[] }) {
-  return (
-    <Card>
-      <View style={[s.tRow, s.tHead, s.divider]}>
-        <Text style={[s.tHeadText, { flex: 1 }]}>Zone</Text>
-        <Text style={s.tHeadText}>Plants</Text>
-      </View>
-      {zones.length === 0 ? (
-        <View style={s.tRow}>
-          <Text style={[s.body, { flex: 1 }]}>
-            No zones yet. Tap Add to place your first plant.
-          </Text>
-        </View>
-      ) : (
-        zones.map((z, i) => (
-          <View
-            key={z.id}
-            style={[s.tRow, i < zones.length - 1 && s.divider]}
-            accessibilityLabel={`${z.name}, ${plural(z.vessels.length, "plant", "plants")}`}
-          >
-            <View style={s.rowIcon}>
-              <Ionicons name="location-outline" size={18} color={D.sub} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={s.itemTitle} numberOfLines={1}>
-                {z.name}
-              </Text>
-              <Text style={s.meta} numberOfLines={1}>
-                {z.vessels.map((v) => v.plantName).join(", ")}
-              </Text>
-            </View>
-            <Text style={s.count}>{z.vessels.length}</Text>
-          </View>
-        ))
-      )}
-    </Card>
-  );
-}
-
 // Bottom sheet: pick an existing zone or a new one, with directions for each.
 function AddSheet({
   visible,
@@ -440,9 +401,9 @@ export default function Dashboard() {
           />
         }
       >
-        {/* Header and plant avatars share one soft sky behind them (no card). */}
+        {/* The sky photo sits behind the top bar and the weather header. */}
         <View>
-          <WeatherSky art={look?.art ?? null} above={top + 8} />
+          <WeatherBackdrop art={look?.art ?? null} above={top + 8} />
           <View style={s.topBar}>
             <Text style={s.meta}>{today}</Text>
             <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -548,9 +509,12 @@ export default function Dashboard() {
           )}
         </Section>
 
-        <Section title="Zones" count={zones.length}>
-          <ZonesTable zones={zones} />
-        </Section>
+        <ZonesGrid zones={zones} />
+
+        {/* Open-Meteo's licence (CC BY 4.0) asks for credit wherever its data is shown. */}
+        {weather.data ? (
+          <Text style={s.credit}>Weather by Open-Meteo</Text>
+        ) : null}
       </ScrollView>
 
       <AddSheet
@@ -601,6 +565,14 @@ const s = StyleSheet.create({
     marginRight: 4,
   },
   meta: { fontFamily: F.r, fontSize: 13, lineHeight: 18, color: D.sub },
+  credit: {
+    fontFamily: F.dr,
+    fontSize: 12,
+    lineHeight: 16,
+    color: D.faint,
+    textAlign: "center",
+    marginTop: 32,
+  },
   secHead: {
     flexDirection: "row",
     alignItems: "baseline",
@@ -682,16 +654,6 @@ const s = StyleSheet.create({
     gap: 12,
     minHeight: 64,
     paddingVertical: 12,
-  },
-  tHead: { minHeight: 40, paddingVertical: 8 },
-  tHeadText: { fontFamily: F.m, fontSize: 12, color: D.faint },
-  count: {
-    fontFamily: F.m,
-    fontSize: 15,
-    color: D.sub,
-    minWidth: 40,
-    textAlign: "right",
-    fontVariant: ["tabular-nums"],
   },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)" },
   sheet: {

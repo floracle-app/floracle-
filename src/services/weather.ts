@@ -93,19 +93,18 @@ export function weatherLook(
 }
 
 // One short line of plant advice from today's weather. No network call.
-// The most urgent rule comes first: frost beats everything.
-export function plantTip(w: Weather): string {
+// First match wins, most urgent first.
+export function plantTip(w: Weather, hour = new Date().getHours()): string {
   const code = w.weatherCode;
-  const wet = isRain(code) || isFog(code) || isStorm(code);
-  if (Math.min(w.lowC, w.temperatureC) < 2)
-    return "Freezing tonight. Bring outdoor plants inside.";
-  if (w.temperatureC < 12 && wet)
-    return "Cool and damp. Keep the soil on the dry side.";
+  if (Math.min(w.lowC, w.temperatureC) < 0)
+    return "Below freezing. Bring outdoor plants inside.";
   if (Math.max(w.highC, w.temperatureC) > 30)
-    return "Hot today. Check the soil and keep plants out of midday sun.";
+    return "Hot day. Check the soil today and avoid midday sun.";
   if (isRain(code) || isStorm(code))
-    return "Rain on the way. Skip watering outdoor plants today.";
-  return w.daytime
-    ? "Calm weather today. A good time to check your soil."
-    : "A calm evening. A good time to check your soil.";
+    return "Rain on the way. Skip watering outdoor plants.";
+  if (w.temperatureC < 10 && (isFog(code) || w.humidity >= 80))
+    return "Cold and damp. Keep the soil on the dry side.";
+  const part =
+    hour < 5 || hour >= 17 ? "evening" : hour < 12 ? "morning" : "afternoon";
+  return `A calm ${part}. A good time to check your soil.`;
 }
