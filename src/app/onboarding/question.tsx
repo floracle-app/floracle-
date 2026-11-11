@@ -4,8 +4,9 @@
 //
 // Smoothness: all four answer pages are built once and sit side by side; Continue and
 // Back just slide the row (on the UI thread). Nothing is rebuilt mid-transition, and
-// each illustration's SVG is parsed once and reused.
+// each illustration is a pre-rendered PNG (one view), not an SVG of ~150 shapes.
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { memo, useCallback, useEffect, useState } from "react";
 import {
@@ -26,7 +27,6 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { type JsxAST, parse, SvgAst } from "react-native-svg";
 import { D, F, R } from "../../Components/dashTheme";
 import { OPTION_ART } from "../../Components/onboarding/optionArt";
 import SproutSays, {
@@ -158,14 +158,6 @@ const EMPTY: OnboardingAnswers = {
   nudgeTime: null,
 };
 
-// Parsed SVGs, kept for the life of the app: each file is parsed the first time it's shown.
-const parsed = new Map<string, JsxAST | null>();
-function artFor(key: string) {
-  if (!parsed.has(key))
-    parsed.set(key, OPTION_ART[key] ? parse(OPTION_ART[key]) : null);
-  return parsed.get(key) ?? null;
-}
-
 type CardProps = {
   qKey: keyof OnboardingAnswers;
   oKey: string;
@@ -186,7 +178,7 @@ const OptionCard = memo(function OptionCard({
   on,
   onPick,
 }: CardProps) {
-  const ast = artFor(art);
+  const source = OPTION_ART[art];
   return (
     <Pressable
       onPress={() => onPick(qKey, oKey)}
@@ -206,9 +198,9 @@ const OptionCard = memo(function OptionCard({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        {ast && (
-          <SvgAst ast={ast} override={{ width: "100%", height: "100%" }} />
-        )}
+        {source ? (
+          <Image source={source} style={st.artImg} contentFit="contain" />
+        ) : null}
       </View>
       <View style={st.optionText}>
         <Text style={st.optionTitle}>{label}</Text>
@@ -454,6 +446,7 @@ const st = StyleSheet.create({
   },
   optionOn: { borderColor: D.primary, backgroundColor: D.mustardSoft },
   art: { width: 60, height: 60 },
+  artImg: { width: "100%", height: "100%" },
   // Right padding keeps the text clear of the check mark.
   optionText: { flex: 1, gap: 2, paddingRight: 12 },
   optionTitle: { fontFamily: F.d, fontSize: 16, lineHeight: 20, color: D.ink },
