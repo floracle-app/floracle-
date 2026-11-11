@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
 import { useTabBarSpace } from "../../Components/FloatingTabBar";
@@ -105,15 +105,6 @@ export default function Settings() {
             destructive
           />
         </View>
-
-        {/* Open-Meteo's licence (CC BY 4.0) asks for this credit wherever its data is shown. */}
-        <Text
-          style={s.credit}
-          onPress={() => Linking.openURL("https://open-meteo.com/")}
-          accessibilityRole="link"
-        >
-          Weather data by Open-Meteo
-        </Text>
       </ScrollView>
     </AnimatedWallpaper>
   );
@@ -175,12 +166,5 @@ const s = StyleSheet.create({
     height: 1,
     backgroundColor: D.line,
     marginLeft: 48,
-  },
-  credit: {
-    fontFamily: F.r,
-    fontSize: 13,
-    color: D.faint,
-    paddingHorizontal: 20,
-    marginTop: 12,
   },
 });
