@@ -8,6 +8,7 @@ import KeyboardScreen from "../Components/KeyboardScreen";
 import { WelcomeOverlay } from "../Components/WelcomeOverlay";
 import { D, F, R } from "../Components/dashTheme";
 import { setCurrentProfile, setCurrentUserId } from "../auth";
+import { registerPushToken } from "../services/pushToken";
 import { loadGarden } from "../store/garden";
 import { getApiUrl } from "../config";
 import type { SignupRequest, User } from "../types/api";
@@ -64,6 +65,7 @@ export default function CreateAccount() {
         tempUnit: user.tempUnit,
       });
       loadGarden(String(user.id)); // a new account: starts empty
+      registerPushToken(String(user.id));
       setNewUserId(String(user.id));
       setCreated(true);
     } catch {

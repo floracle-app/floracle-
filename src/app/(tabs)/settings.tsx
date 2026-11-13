@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
 import { useTabBarSpace } from "../../Components/FloatingTabBar";
 import { D, F, R, SHADOW } from "../../Components/dashTheme";
-import { clearCurrentUserId } from "../../auth";
+import { clearCurrentUserId, getCurrentUserId } from "../../auth";
+import { unregisterPushToken } from "../../services/pushToken";
 import { useApiUrl } from "../../config";
 import { clearUserId } from "../../session";
 import { resetGarden } from "../../store/garden";
@@ -43,6 +44,8 @@ export default function Settings() {
   const { enabled: notifOn, toggle: toggleNotif } = useNotificationSetting();
   const apiUrl = useApiUrl();
   const handleLogout = async () => {
+    const userId = getCurrentUserId();
+    if (userId) await unregisterPushToken(userId);
     clearCurrentUserId();
     resetGarden();
     await clearUserId();
