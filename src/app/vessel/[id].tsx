@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Href, router, Stack, useLocalSearchParams } from "expo-router";
-import { ReactNode, useEffect, useRef } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -19,7 +19,7 @@ import SensorLink from "../../Components/SensorLink";
 import { useAlerts } from "../../Components/useAlerts";
 import { useReadings } from "../../Components/useReadings";
 import { usePlant } from "../../Components/usePlant";
-import { useZones } from "../../store/garden";
+import { moveVessel, useZones } from "../../store/garden";
 const BARS = 30;
 const RAYS = 9;
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -408,6 +408,21 @@ export default function VesselScreen() {
   const vessel = zone?.vessels.find((v) => v.id === id);
 
   const { plant, status } = usePlant(vessel?.plantId, vessel?.species);
+  const [picking, setPicking] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [moveError, setMoveError] = useState<string | null>(null);
+  const move = async (zoneId: string) => {
+    setMoving(true);
+    setMoveError(null);
+    try {
+      await moveVessel(id, zoneId);
+      setPicking(false);
+    } catch (e) {
+      setMoveError(e instanceof Error ? e.message : "The plant was not moved.");
+    } finally {
+      setMoving(false);
+    }
+  };
   // The route id is the app's local id ("v-<time>-<n>"); the backend only knows its own
   // UUID (serverId). Until the vessel has one, it isn't on the backend, so don't ask.
   const { alerts } = useAlerts({
@@ -475,12 +490,22 @@ export default function VesselScreen() {
           style={StyleSheet.absoluteFill}
         />
         <View style={s.heroText}>
-          <View style={s.chip}>
+          <Pressable
+            style={s.chip}
+            onPress={() => setPicking((p) => !p)}
+            accessibilityRole="button"
+            accessibilityLabel={`Zone ${zone.name}. Change zone`}
+          >
             <Ionicons name="location-outline" size={12} color={D.primary} />
             <Text style={s.chipText} numberOfLines={1}>
               {zone.name}
             </Text>
-          </View>
+            <Ionicons
+              name={picking ? "chevron-up" : "chevron-down"}
+              size={12}
+              color={D.sub}
+            />
+          </Pressable>
           <Text style={s.name} accessibilityRole="header" numberOfLines={1}>
             {vessel.nickname}
           </Text>
@@ -489,6 +514,34 @@ export default function VesselScreen() {
           </Text>
         </View>
       </View>
+
+      {picking && (
+        <View style={s.card}>
+          <CardHead icon="swap-horizontal-outline" label="MOVE TO ZONE" tint={D.primary} />
+          {zones.filter((z) => z.id !== zone.id).length === 0 ? (
+            <Text style={s.body}>You have no other zones yet. Add one from the dashboard.</Text>
+          ) : (
+            zones
+              .filter((z) => z.id !== zone.id)
+              .map((z) => (
+                <Pressable
+                  key={z.id}
+                  onPress={() => move(z.id)}
+                  disabled={moving}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Move to ${z.name}`}
+                  style={[s.alertRow, moving && { opacity: 0.5 }]}
+                >
+                  <Text style={[s.alertTitle, { flex: 1 }]} numberOfLines={1}>
+                    {z.name}
+                  </Text>
+                  <Ionicons name="chevron-forward" size={16} color={D.faint} />
+                </Pressable>
+              ))
+          )}
+          {moveError && <Text style={[s.body, { color: D.redText, marginTop: 8 }]}>{moveError}</Text>}
+        </View>
+      )}
 
       <LiveRow at={cur?.at ?? null} noSensor={!vessel.sensorId && !zone.sensorId} />
 

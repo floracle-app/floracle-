@@ -252,6 +252,34 @@ export async function createEmptyZone(a: { userId: string; name: string; sensorI
   persist();
 }
 
+// Moves a pot to another zone, on the backend first when the pot is saved there. The pot keeps
+// its own sensor. Throws if the backend refuses or the target zone was never saved to it.
+export async function moveVessel(vesselId: string, targetZoneId: string) {
+  const from = zones.find((z) => z.vessels.some((v) => v.id === vesselId));
+  const vessel = from?.vessels.find((v) => v.id === vesselId);
+  const target = zones.find((z) => z.id === targetZoneId);
+  if (!from || !vessel || !target) throw new Error("That plant or zone no longer exists.");
+  if (from.id === target.id) return;
+  if (vessel.serverId) {
+    if (!target.serverId) throw new Error("That zone has not been saved yet.");
+    const res = await fetch(`${getApiUrl()}/api/vessels/${vessel.serverId}/zone`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ zoneId: target.serverId }),
+    });
+    if (!res.ok) throw new Error(`The plant was not moved (${res.status}).`);
+  }
+  zones = zones.map((z) =>
+    z.id === from.id
+      ? { ...z, vessels: z.vessels.filter((v) => v.id !== vesselId) }
+      : z.id === target.id
+        ? { ...z, vessels: [...z.vessels, vessel] }
+        : z,
+  );
+  emit();
+  persist();
+}
+
 export const getPendingZone = () => pendingZone;
 export const setPendingZone = (name: string | null) => { pendingZone = name; };
 export const clearPendingZone = () => { pendingZone = null; };
