@@ -2,6 +2,8 @@ import {
   BitcountGridDouble_500Medium,
 } from "@expo-google-fonts/bitcount-grid-double";
 import {
+  Fredoka_400Regular,
+  Fredoka_500Medium,
   Fredoka_600SemiBold,
   Fredoka_700Bold,
 } from "@expo-google-fonts/fredoka";
@@ -13,6 +15,8 @@ import {
 } from "@expo-google-fonts/nunito";
 import { useFonts } from "expo-font";
 import { DarkTheme, Stack, ThemeProvider } from "expo-router";
+import { useEffect, useState } from "react";
+import { loadApiUrl } from "../config";
 
 const theme = {
   ...DarkTheme,
@@ -26,6 +30,8 @@ const theme = {
 export default function RootLayout() {
   const [loaded, error] = useFonts({
     BitcountGridDouble_500Medium,
+    Fredoka_400Regular,
+    Fredoka_500Medium,
     Fredoka_600SemiBold,
     Fredoka_700Bold,
     Nunito_400Regular,
@@ -34,9 +40,15 @@ export default function RootLayout() {
     Nunito_900Black,
   });
 
-  // Wait for the fonts so text doesn't flash in the wrong typeface.
-  // If loading fails, carry on with system fonts instead of a blank screen.
-  if (!loaded && !error) return null;
+  const [urlReady, setUrlReady] = useState(false);
+  useEffect(() => {
+    loadApiUrl().finally(() => setUrlReady(true));
+  }, []);
+
+  // Wait for the fonts so text doesn't flash in the wrong typeface, and for the saved
+  // backend address so the first requests use it.
+  // If font loading fails, carry on with system fonts instead of a blank screen.
+  if ((!loaded && !error) || !urlReady) return null;
 
   return (
     <ThemeProvider value={theme}>

@@ -363,8 +363,8 @@ function GlobeEffects({
 
 // ── Root component ────────────────────────────────────────────────────────────
 
-export default function AnimatedWallpaper({ children }: { children?: ReactNode }) {
-  if (USE_VIDEO_BACKGROUND) return <VideoBackground>{children}</VideoBackground>;
+export default function AnimatedWallpaper({ children, dim }: { children?: ReactNode; dim?: number }) {
+  if (USE_VIDEO_BACKGROUND) return <VideoBackground dim={dim}>{children}</VideoBackground>;
   const reduceMotion = useReducedMotion();
   const isFocused    = useIsFocused();
   const paused       = !isFocused;

@@ -1,4 +1,4 @@
-import { API_URL } from "../config";
+import { getApiUrl } from "../config";
 import { toPlant } from "./searchPlants";
 import type { BackendPlant } from "./searchPlants";
 import type { Plant } from "./WizardContext";
@@ -21,7 +21,7 @@ export async function fetchBrowse(
   });
   const q = qs.toString();
 
-  const res = await fetch(`${API_URL}/api/plants/browse${q ? `?${q}` : ""}`, { signal });
+  const res = await fetch(`${getApiUrl()}/api/plants/browse${q ? `?${q}` : ""}`, { signal });
   if (!res.ok) throw new Error(`Browse failed (${res.status})`);
 
   const raw: BackendPlant[] = await res.json();

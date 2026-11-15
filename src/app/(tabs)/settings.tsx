@@ -3,9 +3,12 @@ import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
+import { useTabBarSpace } from "../../Components/FloatingTabBar";
 import { D, F, R, SHADOW } from "../../Components/dashTheme";
 import { clearCurrentUserId } from "../../auth";
+import { useApiUrl } from "../../config";
 import { clearUserId } from "../../session";
+import { resetGarden } from "../../store/garden";
 import { useNotificationSetting } from "../../Components/useNotificationSetting";
 
 type RowProps = {
@@ -28,7 +31,7 @@ function Row({ icon, label, value, onPress, destructive }: RowProps) {
         <Ionicons name={icon} size={20} color={destructive ? D.red : D.primary} />
       </View>
       <Text style={[s.rowLabel, destructive && { color: D.red }]}>{label}</Text>
-      {value ? <Text style={s.rowValue}>{value}</Text> : null}
+      {value ? <Text style={s.rowValue} numberOfLines={1}>{value}</Text> : null}
       {!destructive && <Ionicons name="chevron-forward" size={18} color={D.faint} />}
     </Pressable>
   );
@@ -36,9 +39,12 @@ function Row({ icon, label, value, onPress, destructive }: RowProps) {
 
 export default function Settings() {
   const { top } = useSafeAreaInsets();
+  const tabBarSpace = useTabBarSpace();
   const { enabled: notifOn, toggle: toggleNotif } = useNotificationSetting();
+  const apiUrl = useApiUrl();
   const handleLogout = async () => {
     clearCurrentUserId();
+    resetGarden();
     await clearUserId();
     router.replace("/");
   };
@@ -46,8 +52,14 @@ export default function Settings() {
   return (
     <AnimatedWallpaper>
       <ScrollView
-        contentContainerStyle={{ paddingTop: top + 20, paddingBottom: 60 }}
+        style={{ flex: 1 }}
+        // Room for the floating tab bar plus a gap, so Sign out scrolls clear of it.
+        contentContainerStyle={{ paddingTop: top + 20, paddingBottom: tabBarSpace + 24 }}
         showsVerticalScrollIndicator={false}
+        // The list is about one screen tall, so it may fit with nothing to scroll.
+        // Bounce (iOS) and stretch (Android) still let it respond to a drag.
+        alwaysBounceVertical
+        overScrollMode="always"
       >
         <Text style={s.heading}>Settings</Text>
 
@@ -68,12 +80,23 @@ export default function Settings() {
           <View style={s.divider} />
           <Row icon="time-outline" label="Watering reminders" value="Daily" />
           <View style={s.divider} />
-          <Row icon="hardware-chip-outline" label="Sensor devices" />
+          <Row
+            icon="hardware-chip-outline"
+            label="Sensor devices"
+            onPress={() => router.push("/sensors")}
+          />
         </View>
 
         <Text style={s.section}>App</Text>
         <View style={s.card}>
           <Row icon="information-circle-outline" label="About Floracle" />
+          <View style={s.divider} />
+          <Row
+            icon="server-outline"
+            label="Server"
+            value={apiUrl.replace(/^https?:\/\//, "")}
+            onPress={() => router.push("/server")}
+          />
           <View style={s.divider} />
           <Row
             icon="log-out-outline"
@@ -137,6 +160,7 @@ const s = StyleSheet.create({
     fontFamily: F.r,
     fontSize: 14,
     color: D.sub,
+    maxWidth: "55%",
   },
   divider: {
     height: 1,

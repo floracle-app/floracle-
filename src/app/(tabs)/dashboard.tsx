@@ -1,48 +1,64 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Href, router } from "expo-router";
 import { ReactNode, useState } from "react";
-import { useAlerts } from "../../Components/useAlerts";
 import {
   Image,
   Modal,
   Pressable,
-    RefreshControl,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Circle } from "react-native-svg";
 import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
-import { D, F, R, SHADOW, STATUS } from "../../Components/dashTheme";
-import { GardenZone, setPendingZone, useZones } from "../../store/garden";
+import { D, F } from "../../Components/dashTheme";
+import { useAlerts } from "../../Components/useAlerts";
+import { usePlant } from "../../Components/usePlant";
+import { useReadings } from "../../Components/useReadings";
+import { useWeather } from "../../Components/useWeather";
+import {
+  WeatherBackdrop,
+  WeatherHeader,
+} from "../../Components/weather/HomeWeather";
+import ZonesGrid from "../../Components/zones/ZonesGrid";
+import { getCurrentZipcode } from "../../auth";
+import { weatherLook } from "../../services/weather";
+import {
+  GardenVessel,
+  GardenZone,
+  setPendingZone,
+  useZones,
+} from "../../store/garden";
 
 const today = new Date().toLocaleDateString("en-GB", {
   weekday: "long",
   day: "numeric",
   month: "long",
 });
-const hour = new Date().getHours();
-const greeting =
-  hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+
+const plural = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`;
 
 // ---- Building blocks ----
 function Section({
   title,
-  action,
+  count,
   children,
 }: {
   title: string;
-  action?: string;
+  count?: number;
   children: ReactNode;
 }) {
   return (
-    <View style={{ marginTop: 36 }}>
+    <View style={{ marginTop: 32 }}>
       <View style={s.secHead}>
         <Text style={s.secTitle} accessibilityRole="header">
           {title}
         </Text>
-        {action ? <Text style={s.secAction}>{action}</Text> : null}
+        {count ? <Text style={s.secCount}>{count}</Text> : null}
       </View>
       {children}
     </View>
@@ -54,13 +70,13 @@ const Card = ({ children, style }: { children: ReactNode; style?: object }) => (
 
 function IconBtn({
   name,
-  color,
   label,
+  dot,
   onPress,
 }: {
   name: any;
-  color: string;
   label: string;
+  dot?: boolean;
   onPress?: () => void;
 }) {
   return (
@@ -70,10 +86,125 @@ function IconBtn({
       accessibilityRole="button"
       style={({ pressed }) => [
         s.iconBtn,
-        pressed && { backgroundColor: "rgba(255,255,255,0.12)" },
+        pressed && { backgroundColor: D.raised },
       ]}
     >
-      <Ionicons name={name} size={22} color={color} />
+      <Ionicons name={name} size={20} color={D.ink} />
+      {dot ? <View style={s.iconDot} /> : null}
+    </Pressable>
+  );
+}
+
+// ---- Moisture ring: the pot's photo inside an arc filled to its latest soil reading ----
+const RING = 72;
+const STROKE = 3;
+const RADIUS = (RING - STROKE) / 2;
+const CIRC = 2 * Math.PI * RADIUS;
+
+function Ring({
+  soil,
+  color,
+  children,
+}: {
+  soil: number | null;
+  color: string;
+  children: ReactNode;
+}) {
+  return (
+    <View style={s.ring}>
+      <Svg width={RING} height={RING} style={StyleSheet.absoluteFill}>
+        <Circle
+          cx={RING / 2}
+          cy={RING / 2}
+          r={RADIUS}
+          stroke={D.track}
+          strokeWidth={STROKE}
+          fill="none"
+        />
+        {soil != null ? (
+          <Circle
+            cx={RING / 2}
+            cy={RING / 2}
+            r={RADIUS}
+            stroke={color}
+            strokeWidth={STROKE}
+            fill="none"
+            strokeLinecap="round"
+            strokeDasharray={[CIRC, CIRC]}
+            strokeDashoffset={
+              CIRC * (1 - Math.min(100, Math.max(0, soil)) / 100)
+            }
+            rotation={-90}
+            origin={`${RING / 2},${RING / 2}`}
+          />
+        ) : null}
+      </Svg>
+      {children}
+    </View>
+  );
+}
+
+function PotPhoto({ v }: { v: GardenVessel }) {
+  return v.photoUrl ? (
+    <Image source={{ uri: v.photoUrl }} style={s.ringImg} resizeMode="cover" />
+  ) : (
+    <View style={[s.ringImg, s.initial]}>
+      <Text style={s.initialText}>{v.nickname[0]?.toUpperCase()}</Text>
+    </View>
+  );
+}
+
+// Only pots with a paired soil sensor read moisture; the rest show an empty track.
+function SensedPot({ v }: { v: GardenVessel }) {
+  const { plant } = usePlant(v.plantId, v.species);
+  const { cur } = useReadings({ vesselSensorId: v.sensorId });
+  const soil = cur?.soil ?? null;
+  const thirsty =
+    soil != null &&
+    plant?.min_soil_moist != null &&
+    soil < plant.min_soil_moist;
+  return (
+    <PotItem
+      v={v}
+      soil={soil}
+      color={thirsty ? D.red : D.water}
+      caption={soil == null ? "Waiting" : `${Math.round(soil)}%`}
+      captionColor={thirsty ? D.redText : D.sub}
+    />
+  );
+}
+
+function PotItem({
+  v,
+  soil,
+  color = D.water,
+  caption,
+  captionColor = D.faint,
+}: {
+  v: GardenVessel;
+  soil: number | null;
+  color?: string;
+  caption: string;
+  captionColor?: string;
+}) {
+  return (
+    <Pressable
+      onPress={() =>
+        router.push({ pathname: "/vessel/[id]", params: { id: v.id } } as Href)
+      }
+      style={({ pressed }) => [s.stripItem, pressed && { opacity: 0.7 }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${v.nickname}, ${soil != null ? `soil moisture ${Math.round(soil)}%` : caption}, open details`}
+    >
+      <Ring soil={soil} color={color}>
+        <PotPhoto v={v} />
+      </Ring>
+      <View style={{ alignItems: "center" }}>
+        <Text style={s.stripName} numberOfLines={1}>
+          {v.nickname}
+        </Text>
+        <Text style={[s.stripCaption, { color: captionColor }]}>{caption}</Text>
+      </View>
     </Pressable>
   );
 }
@@ -92,90 +223,27 @@ function PlantStrip({
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={s.stripContent}
-      style={{ marginTop: 22 }}
+      style={{ marginTop: 24 }}
     >
-      {vessels.map((v) => (
-        <Pressable
-          key={v.id}
-          onPress={() =>
-            router.push({ pathname: "/vessel/[id]", params: { id: v.id } } as Href)
-          }
-          style={s.stripItem}
-          accessibilityRole="button"
-          accessibilityLabel={`${v.nickname}, open details`}
-        >
-          <View style={[s.ring, { borderColor: STATUS.none.dot }]}>
-            {v.photoUrl ? (
-              <Image
-                source={{ uri: v.photoUrl }}
-                style={s.ringImg}
-                resizeMode="cover"
-              />
-            ) : (
-              <View style={[s.ringImg, s.initial]}>
-                <Text style={{ fontFamily: F.m, fontSize: 20, color: D.sub }}>
-                  {v.nickname[0]?.toUpperCase()}
-                </Text>
-              </View>
-            )}
-          </View>
-          <Text style={s.stripName} numberOfLines={1}>
-            {v.nickname}
-          </Text>
-        </Pressable>
-      ))}
+      {vessels.map((v) =>
+        v.sensorId ? (
+          <SensedPot key={v.id} v={v} />
+        ) : (
+          <PotItem key={v.id} v={v} soil={null} caption="No sensor" />
+        ),
+      )}
       <Pressable
         onPress={onAdd}
-        style={s.stripItem}
+        style={({ pressed }) => [s.stripItem, pressed && { opacity: 0.7 }]}
         accessibilityRole="button"
         accessibilityLabel="Add a plant"
       >
         <View style={[s.ring, s.ringAdd]}>
-          <Ionicons name="add" size={26} color={D.gold} />
+          <Ionicons name="add" size={20} color={D.sub} />
         </View>
         <Text style={s.stripName}>Add</Text>
       </Pressable>
     </ScrollView>
-  );
-}
-
-// Table of the user's zones.
-function ZonesTable({ zones }: { zones: GardenZone[] }) {
-  return (
-    <Card style={{ paddingVertical: 4 }}>
-      <View style={[s.tRow, s.tHead, s.divider]}>
-        <Text style={[s.tHeadText, { flex: 1 }]}>ZONE</Text>
-        <Text style={s.tHeadText}>PLANTS</Text>
-      </View>
-      {zones.length === 0 ? (
-        <View style={s.tRow}>
-          <Text style={[s.body, { flex: 1 }]}>
-            No zones yet. Tap + to add your first plant.
-          </Text>
-        </View>
-      ) : (
-        zones.map((z, i) => (
-          <View
-            key={z.id}
-            style={[s.tRow, i < zones.length - 1 && s.divider]}
-            accessibilityLabel={`${z.name}, ${z.vessels.length} plants`}
-          >
-            <View style={s.zoneIcon}>
-              <Ionicons name="location-outline" size={20} color={D.gold} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={s.itemTitle} numberOfLines={1}>
-                {z.name}
-              </Text>
-              <Text style={[s.meta, { marginTop: 2 }]} numberOfLines={1}>
-                {z.vessels.map((v) => v.plantName).join(", ")}
-              </Text>
-            </View>
-            <Text style={s.count}>{z.vessels.length}</Text>
-          </View>
-        ))
-      )}
-    </Card>
   );
 }
 
@@ -215,7 +283,7 @@ function AddSheet({
     ...zones.map((z) => ({
       id: z.id,
       title: z.name,
-      sub: `${z.vessels.length} ${z.vessels.length === 1 ? "plant" : "plants"}`,
+      sub: plural(z.vessels.length, "plant", "plants"),
       icon: "location-outline" as const,
     })),
     {
@@ -227,19 +295,26 @@ function AddSheet({
   ];
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-      <Pressable style={s.backdrop} onPress={close} accessibilityLabel="Close" />
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={close}
+    >
+      <Pressable
+        style={s.backdrop}
+        onPress={close}
+        accessibilityLabel="Close"
+      />
       <View style={[s.sheet, { paddingBottom: bottom + 20 }]}>
         <View style={s.grab} />
         <Text style={s.sheetTitle} accessibilityRole="header">
           Add a plant
         </Text>
-        <Text style={[s.body, { marginTop: 4 }]}>
-          Where is it going to live?
-        </Text>
+        <Text style={[s.body, { marginTop: 4 }]}>Where will it live</Text>
 
-        <View style={{ marginTop: 16 }}>
-          {options.map((o, i) => {
+        <View style={{ marginTop: 16, gap: 8 }}>
+          {options.map((o) => {
             const on = sel === o.id;
             return (
               <Pressable
@@ -247,15 +322,19 @@ function AddSheet({
                 onPress={() => setPicked(o.id)}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: on }}
-                style={[s.opt, on && s.optOn, i > 0 && { marginTop: 8 }]}
+                style={[s.opt, on && s.optOn]}
               >
-                <Ionicons name={o.icon} size={22} color={on ? D.gold : D.sub} />
+                <Ionicons
+                  name={o.icon}
+                  size={20}
+                  color={on ? D.primary : D.sub}
+                />
                 <View style={{ flex: 1 }}>
                   <Text style={s.itemTitle}>{o.title}</Text>
-                  <Text style={[s.meta, { marginTop: 1 }]}>{o.sub}</Text>
+                  <Text style={s.meta}>{o.sub}</Text>
                 </View>
                 {on ? (
-                  <Ionicons name="checkmark" size={20} color={D.gold} />
+                  <Ionicons name="checkmark" size={20} color={D.primary} />
                 ) : null}
               </Pressable>
             );
@@ -263,7 +342,7 @@ function AddSheet({
         </View>
 
         {sel ? (
-          <Text style={[s.body, { marginTop: 14, lineHeight: 20 }]}>
+          <Text style={[s.body, { marginTop: 16 }]}>
             {zone
               ? `It will go in ${zone.name}. Next you'll name your pot, pick the plant, then confirm.`
               : "A zone is a room or area, like Kitchen or Balcony. Next you'll name the new zone, name your pot, pick the plant, then confirm."}
@@ -277,12 +356,10 @@ function AddSheet({
           style={({ pressed }) => [
             s.cta,
             !sel && { opacity: 0.4 },
-            pressed && { opacity: 0.8 },
+            pressed && { transform: [{ scale: 0.98 }] },
           ]}
         >
-          <Text style={{ fontFamily: F.d, fontSize: 17, color: D.onPrimary }}>
-            Continue
-          </Text>
+          <Text style={s.ctaText}>Continue</Text>
         </Pressable>
       </View>
     </Modal>
@@ -303,156 +380,302 @@ export default function Dashboard() {
 
   const [adding, setAdding] = useState(false);
 
+  const weather = useWeather();
+  const look = weather.data
+    ? weatherLook(weather.data.weatherCode, weather.data.daytime)
+    : null;
+
   return (
     <AnimatedWallpaper>
-
-<ScrollView
-  contentContainerStyle={{ paddingTop: top + 8, paddingBottom: 120 }}
-  showsVerticalScrollIndicator={false}
-  refreshControl={
-  <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={D.sub} />
-}
-  >
-        <View style={s.topBar}>
-          <Text style={s.meta}>{today}</Text>
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <IconBtn
+      <ScrollView
+        contentContainerStyle={{ paddingTop: top + 8, paddingBottom: 120 }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={D.sub}
+          />
+        }
+      >
+        {/* The sky photo sits behind the top bar and the weather header. */}
+        <View>
+          <WeatherBackdrop art={look?.art ?? null} above={top + 8} />
+          <View style={s.topBar}>
+            <Text style={s.meta}>{today}</Text>
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <IconBtn
                 name="refresh-outline"
-                color={D.ink}
                 label="Refresh alerts"
                 onPress={onRefresh}
-            />
-            <IconBtn
+              />
+              <IconBtn
                 name="notifications-outline"
-                color={alerts.length ? D.gold : D.ink}
                 label={`Alerts, ${alerts.length} open`}
+                dot={alerts.length > 0}
                 onPress={() => router.push("/alerts" as Href)}
-            />
-            <IconBtn
-              name="add"
-              color={D.gold}
-              label="Add a plant"
-              onPress={() => setAdding(true)}
-            />
-            <Pressable style={s.avatar} accessibilityLabel="Account">
-              <Ionicons name="person-outline" size={18} color={D.ink} />
-            </Pressable>
+              />
+              <IconBtn
+                name="add"
+                label="Add a plant"
+                onPress={() => setAdding(true)}
+              />
+              <Pressable
+                style={({ pressed }) => [
+                  s.avatar,
+                  pressed && { backgroundColor: D.card },
+                ]}
+                accessibilityLabel="Account"
+                onPress={() => router.push("/(tabs)/settings")}
+              >
+                <Ionicons name="person-outline" size={18} color={D.sub} />
+              </Pressable>
+            </View>
           </View>
+
+          <WeatherHeader weather={weather} noZip={!getCurrentZipcode()} />
+
+          <PlantStrip zones={zones} onAdd={() => setAdding(true)} />
         </View>
 
-        <View style={{ paddingHorizontal: 20, paddingTop: 4 }}>
-          <Text style={s.hello} accessibilityRole="header">
-            {greeting}
-          </Text>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 }}>
-            <Ionicons name="location-outline" size={14} color={D.sub} />
-            <Text style={s.meta}>Brooklyn · 57°F, cloudy · 62% humidity</Text>
-          </View>
-        </View>
-
-        <PlantStrip zones={zones} onAdd={() => setAdding(true)} />
-
-  <Section
-      title="Needs attention"
-      action={alerts.length ? String(alerts.length) : undefined}
-  >
-    {alerts.length === 0 ? (
-        <Card style={s.empty}>
-          <View style={s.emptyIcon}>
-            <Ionicons name="checkmark" size={20} color={D.green} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={s.itemTitle}>All set</Text>
-            <Text style={[s.body, { marginTop: 2 }]}>
-              Nothing to show yet. We'll flag anything that needs you here.
-            </Text>
-          </View>
-        </Card>
-    ) : (
-        <Pressable
-            onPress={() => router.push("/alerts" as Href)}
-            accessibilityRole="button"
-            accessibilityLabel="See all alerts"
-        >
-          <Card style={{ paddingVertical: 4 }}>
-            {alerts.slice(0, 3).map((a, i) => (
-                <View
-                    key={a.id}
-                    style={[s.tRow, i < Math.min(alerts.length, 3) - 1 && s.divider]}
-                >
+        <Section title="Needs attention" count={alerts.length}>
+          {alerts.length === 0 ? (
+            <Card style={s.empty}>
+              <View style={[s.rowIcon, { backgroundColor: D.sageSoft }]}>
+                <Ionicons name="checkmark" size={18} color={D.green} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.itemTitle}>All set</Text>
+                <Text style={s.body}>
+                  Nothing needs you right now. Alerts from your sensors show up
+                  here.
+                </Text>
+              </View>
+            </Card>
+          ) : (
+            <Pressable
+              onPress={() => router.push("/alerts" as Href)}
+              accessibilityRole="button"
+              accessibilityLabel="See all alerts"
+            >
+              <Card>
+                {alerts.slice(0, 3).map((a, i) => (
                   <View
-                      style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: 4,
-                        backgroundColor:
-                            a.severity === "HIGH"
+                    key={a.id}
+                    style={[
+                      s.tRow,
+                      i < Math.min(alerts.length, 3) - 1 && s.divider,
+                    ]}
+                  >
+                    <View style={s.dotBox}>
+                      <View
+                        style={[
+                          s.dot,
+                          {
+                            backgroundColor:
+                              a.severity === "HIGH"
                                 ? D.red
                                 : a.severity === "MEDIUM"
-                                    ? D.orange
-                                    : D.blue,
-                      }}
-                  />
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.itemTitle} numberOfLines={1}>
-                      {a.vesselLabel ? `${a.vesselLabel}: ${a.message}` : a.message}
-                    </Text>
-                    {a.suggestionTitle ? (
-                        <Text style={s.body} numberOfLines={1}>
+                                  ? D.orange
+                                  : D.blue,
+                          },
+                        ]}
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.itemTitle} numberOfLines={1}>
+                        {a.vesselLabel
+                          ? `${a.vesselLabel}: ${a.message}`
+                          : a.message}
+                      </Text>
+                      {a.suggestionTitle ? (
+                        <Text style={s.meta} numberOfLines={1}>
                           {a.suggestionTitle}
                         </Text>
-                    ) : null}
+                      ) : null}
+                    </View>
+                    <Ionicons
+                      name="chevron-forward"
+                      size={16}
+                      color={D.faint}
+                    />
                   </View>
-                  <Ionicons name="chevron-forward" size={16} color={D.faint} />
-                </View>
-            ))}
-          </Card>
-        </Pressable>
-    )}
-  </Section>
-
-        <Section title="Your zones" action={zones.length ? String(zones.length) : undefined}>
-          <ZonesTable zones={zones} />
+                ))}
+              </Card>
+            </Pressable>
+          )}
         </Section>
+
+        <ZonesGrid zones={zones} />
       </ScrollView>
 
-      <AddSheet visible={adding} zones={zones} onClose={() => setAdding(false)} />
+      <AddSheet
+        visible={adding}
+        zones={zones}
+        onClose={() => setAdding(false)}
+      />
     </AnimatedWallpaper>
   );
 }
 
 const s = StyleSheet.create({
-topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: 20, paddingRight: 12 },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: D.raised, alignItems: "center", justifyContent: "center", marginLeft: 4 },
-  hello: { fontFamily: F.x, fontSize: 30, lineHeight: 35, letterSpacing: -0.4, color: D.ink },
-  meta: { fontFamily: F.r, fontSize: 13, color: D.sub },
-  secHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: 20 },
-  secTitle: { fontFamily: F.d, fontSize: 19, color: D.ink },
-  secAction: { fontFamily: F.s, fontSize: 13, color: D.primary, backgroundColor: D.mustardSoft, borderRadius: R.pill, paddingHorizontal: 10, paddingVertical: 2, overflow: "hidden" },
-  card: { marginHorizontal: 16, marginTop: 12, backgroundColor: D.card, borderRadius: R.card, paddingHorizontal: 18, ...SHADOW },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingLeft: 16,
+    paddingRight: 4,
+  },
+  iconBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  iconDot: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: D.primary,
+    borderWidth: 2,
+    borderColor: D.bg,
+  },
+  avatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: D.raised,
+    borderWidth: 1,
+    borderColor: D.hair,
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: 4,
+    marginRight: 4,
+  },
+  meta: { fontFamily: F.r, fontSize: 13, lineHeight: 18, color: D.sub },
+  secHead: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+  },
+  secTitle: { fontFamily: F.d, fontSize: 17, lineHeight: 24, color: D.ink },
+  secCount: {
+    fontFamily: F.m,
+    fontSize: 13,
+    color: D.faint,
+    fontVariant: ["tabular-nums"],
+  },
+  card: {
+    marginHorizontal: 16,
+    marginTop: 8,
+    backgroundColor: D.card,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: D.hair,
+    paddingHorizontal: 16,
+  },
   divider: { borderBottomWidth: 1, borderBottomColor: D.line },
-  itemTitle: { fontFamily: F.s, fontSize: 15, color: D.ink },
-  body: { fontFamily: F.r, fontSize: 13.5, lineHeight: 19, color: D.sub },
-  empty: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
-  emptyIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: D.sageSoft, alignItems: "center", justifyContent: "center" },
-  initial: { backgroundColor: D.raised, alignItems: "center", justifyContent: "center" },
-  stripContent: { paddingHorizontal: 20, gap: 14 },
-  stripItem: { width: 72, alignItems: "center", gap: 8 },
-  ring: { width: 70, height: 70, borderRadius: 35, borderWidth: 2.5, padding: 3 },
-  ringImg: { width: 58, height: 58, borderRadius: 29 },
-  ringAdd: { borderStyle: "dashed", borderColor: "rgba(245,166,35,0.55)", backgroundColor: D.mustardSoft, alignItems: "center", justifyContent: "center" },
-  stripName: { fontFamily: F.s, fontSize: 13, color: D.ink, maxWidth: 72 },
-  tRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
-  tHead: { paddingVertical: 10 },
-  tHeadText: { fontFamily: F.s, fontSize: 11, letterSpacing: 0.8, color: D.faint },
-  zoneIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: D.raised, alignItems: "center", justifyContent: "center" },
-  count: { fontFamily: F.d, fontSize: 16, color: D.ink, minWidth: 40, textAlign: "right", fontVariant: ["tabular-nums"] },
+  itemTitle: { fontFamily: F.m, fontSize: 15, lineHeight: 20, color: D.ink },
+  body: { fontFamily: F.r, fontSize: 14, lineHeight: 20, color: D.sub },
+  empty: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 16,
+  },
+  rowIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: D.raised,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dotBox: { width: 36, alignItems: "center" },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  stripContent: { paddingHorizontal: 16, gap: 16, alignItems: "flex-start" },
+  stripItem: { width: RING, alignItems: "center", gap: 8 },
+  ring: {
+    width: RING,
+    height: RING,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ringImg: { width: 56, height: 56, borderRadius: 28 },
+  ringAdd: {
+    borderRadius: RING / 2,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: D.faint,
+  },
+  initial: {
+    backgroundColor: D.raised,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  initialText: { fontFamily: F.m, fontSize: 20, color: D.sub },
+  stripName: {
+    fontFamily: F.m,
+    fontSize: 13,
+    lineHeight: 18,
+    color: D.ink,
+    maxWidth: RING,
+  },
+  stripCaption: {
+    fontFamily: F.r,
+    fontSize: 12,
+    lineHeight: 16,
+    fontVariant: ["tabular-nums"],
+  },
+  tRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 64,
+    paddingVertical: 12,
+  },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)" },
-  sheet: { backgroundColor: D.card, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 20, paddingTop: 10 },
-  grab: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: D.faint, marginBottom: 14 },
-  sheetTitle: { fontFamily: F.x, fontSize: 24, color: D.ink },
-  opt: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 62, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 18, borderWidth: 2, borderColor: "transparent", backgroundColor: D.raised },
-  optOn: { borderColor: D.primary, backgroundColor: D.mustardSoft },
-  cta: { marginTop: 20, minHeight: 56, borderRadius: R.pill, backgroundColor: D.primary, alignItems: "center", justifyContent: "center" },
+  sheet: {
+    backgroundColor: D.card,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+  },
+  grab: {
+    alignSelf: "center",
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: D.faint,
+    marginBottom: 16,
+  },
+  sheetTitle: { fontFamily: F.d, fontSize: 22, lineHeight: 28, color: D.ink },
+  opt: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 64,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: D.hair,
+    backgroundColor: D.raised,
+  },
+  optOn: { borderColor: D.primary },
+  cta: {
+    marginTop: 24,
+    minHeight: 52,
+    borderRadius: 12,
+    backgroundColor: D.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ctaText: { fontFamily: F.d, fontSize: 16, color: D.onPrimary },
 });

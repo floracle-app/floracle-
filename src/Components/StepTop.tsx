@@ -1,9 +1,39 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Image, ImageSourcePropType, Pressable, StyleSheet, View } from "react-native";
+import { Alert, Image, ImageSourcePropType, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from "react-native-svg";
+import { clearPendingZone } from "../store/garden";
 import { D, SHADOW } from "./dashTheme";
+
+// Leaves the setup wizard for the dashboard. Nothing is saved until the last step, so
+// leaving drops what was entered; ask first when `confirm` is true.
+export function leaveWizard(confirm = true) {
+  const leave = () => {
+    clearPendingZone();
+    router.replace("/dashboard");
+  };
+  if (!confirm) return leave();
+  Alert.alert("Leave setup?", "Anything you entered so far will not be saved.", [
+    { text: "Keep going", style: "cancel" },
+    { text: "Leave", style: "destructive", onPress: leave },
+  ]);
+}
+
+// Round close button for the wizard screens.
+export function CloseButton({ confirm = true }: { confirm?: boolean }) {
+  return (
+    <Pressable
+      onPress={() => leaveWizard(confirm)}
+      accessibilityRole="button"
+      accessibilityLabel="Close setup"
+      hitSlop={8}
+      style={({ pressed }) => [s.back, pressed && { backgroundColor: D.raised }]}
+    >
+      <Ionicons name="close" size={22} color={D.ink} />
+    </Pressable>
+  );
+}
 
 export function StepNav() {
   const { top } = useSafeAreaInsets();
@@ -22,7 +52,7 @@ export function StepNav() {
         source={require("../../assets/images/updated_floracle_logo.png")}
         style={s.mark}
       />
-      <View style={{ width: 44 }} />
+      <CloseButton />
     </View>
   );
 }

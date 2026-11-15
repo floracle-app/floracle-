@@ -1,41 +1,20 @@
 // Live readings for one pot (soil moisture) and its zone (temperature, humidity, light).
-import { useEffect, useRef, useState } from "react";
-import { API_URL } from "../config";
+import { useEffect, useState } from "react";
+import { getApiUrl } from "../config";
 
 // Any value is null when the backend has nothing for it yet.
 export type Reading = {
   soil: number | null; // % (vessel sensor)
+  soilTemp: number | null; // °C (vessel sensor, null when its temperature probe is missing)
   temp: number | null; // °C (zone)
   humidity: number | null; // % (zone)
   lux: number | null; // lux (zone)
   at: Date;
 };
 
-// true  = every pot shows simulated readings (works with no backend)
-// false = the first pot (the real one) shows the newest sensor reading;
-//         every other pot is a mockup and keeps showing simulated readings
-export const USE_MOCK_READINGS = true;
-
-const clamp = (n: number, lo: number, hi: number) =>
-  Math.min(hi, Math.max(lo, n));
-const wobble = (n: number, step: number, lo: number, hi: number) =>
-  clamp(n + (Math.random() * 2 - 1) * step, lo, hi);
-
-function mockNext(r: Reading): Reading {
-  return {
-    soil: Math.round(wobble(r.soil ?? 50, 2, 5, 95)),
-    temp: Math.round(wobble(r.temp ?? 22, 0.3, 10, 35) * 10) / 10,
-    humidity: Math.round(wobble(r.humidity ?? 50, 1, 20, 90)),
-    lux: Math.round(wobble(r.lux ?? 8000, 400, 500, 40000) / 10) * 10,
-    at: new Date(),
-  };
-}
-
 // Readings are looked up by sensor MAC address, not by vessel/zone id.
 //   GET /api/vessels/getData/sensor/{mac} -> { valTimestamp, soilTemperature, rawMoisture, moisturePercent }
 //   GET /api/zones/getData/sensor/{mac}   -> { valTimestamp, ambientTemperature, ambientHumidity, lux }
-const VESSEL_SENSOR_MAC = "E8:F6:0A:D5:13:44";
-const ZONE_SENSOR_MAC = "00:00:00:00:00:00"; // placeholder — update to real zone sensor MAC
 const VESSEL_PATH = "/api/vessels/getData/sensor";
 const ZONE_PATH = "/api/zones/getData/sensor";
 
@@ -50,7 +29,7 @@ const parseTs = (v: any): Date => {
 
 async function getNewest(path: string, mac: string): Promise<any | null> {
   try {
-    const res = await fetch(`${API_URL}${path}/${encodeURIComponent(mac)}`);
+    const res = await fetch(`${getApiUrl()}${path}/${encodeURIComponent(mac)}`);
     if (!res.ok) return null;
     const text = await res.text();
     const data = text ? JSON.parse(text) : null;
@@ -66,10 +45,18 @@ async function getNewest(path: string, mac: string): Promise<any | null> {
   }
 }
 
-async function fetchLatest(): Promise<Reading | null> {
+// The board reports -127 when the soil temperature probe is not connected.
+const validSoilTemp = (c: unknown): number | null =>
+  typeof c === "number" && Number.isFinite(c) && c > -100 ? c : null;
+
+// A value stays null when that sensor is not paired or has not reported yet.
+async function fetchLatest(
+  vesselSensorId?: string,
+  zoneSensorId?: string,
+): Promise<Reading | null> {
   const [soil, zone] = await Promise.all([
-    getNewest(VESSEL_PATH, VESSEL_SENSOR_MAC),
-    getNewest(ZONE_PATH, ZONE_SENSOR_MAC),
+    vesselSensorId ? getNewest(VESSEL_PATH, vesselSensorId) : null,
+    zoneSensorId ? getNewest(ZONE_PATH, zoneSensorId) : null,
   ]);
   if (!soil && !zone) return null;
   const when = [soil?.valTimestamp, zone?.valTimestamp]
@@ -78,6 +65,7 @@ async function fetchLatest(): Promise<Reading | null> {
     .sort((a, b) => b.getTime() - a.getTime())[0];
   return {
     soil: soil?.moisturePercent ?? null,
+    soilTemp: validSoilTemp(soil?.soilTemperature),
     temp: zone?.ambientTemperature ?? null,
     humidity: zone?.ambientHumidity ?? null,
     lux: zone?.lux ?? null,
@@ -86,36 +74,33 @@ async function fetchLatest(): Promise<Reading | null> {
 }
 
 export function useReadings(opts: {
-  live: boolean; // true only for the one real pot; every other pot is a mockup
-  seed: { soil: number; temp: number; humidity: number; lux: number };
+  vesselSensorId?: string; // MAC of the pot's soil sensor
+  zoneSensorId?: string; // MAC of the zone's room sensor
 }) {
-  // decided once: mockup pots (never saved) always get simulated readings
-  const mock = useRef(USE_MOCK_READINGS || !opts.live).current;
+  const { vesselSensorId, zoneSensorId } = opts;
   const [state, setState] = useState<{
     cur: Reading | null;
     prev: Reading | null;
-  }>(() => ({
-    cur: mock ? { ...opts.seed, at: new Date() } : null,
-    prev: null,
-  }));
+  }>({ cur: null, prev: null });
 
+  // The garden loads from storage after the first render, so the sensor IDs can arrive late
+  // and must be tracked, not decided once. With no sensor there is nothing to read.
   useEffect(() => {
+    setState({ cur: null, prev: null });
+    if (!vesselSensorId && !zoneSensorId) return;
     let alive = true;
     const tick = async () => {
-      const next = mock ? null : await fetchLatest();
+      const next = await fetchLatest(vesselSensorId, zoneSensorId);
       if (!alive) return;
-      setState((s) => {
-        if (mock) return s.cur ? { cur: mockNext(s.cur), prev: s.cur } : s;
-        return next ? { cur: next, prev: s.cur } : s;
-      });
+      setState((s) => (next ? { cur: next, prev: s.cur } : s));
     };
-    const id = setInterval(tick, mock ? 2000 : 5000);
+    const id = setInterval(tick, 5000);
     tick();
     return () => {
       alive = false;
       clearInterval(id);
     };
-  }, []);
+  }, [vesselSensorId, zoneSensorId]);
 
   return state; // { cur, prev } (cur is null until the first real reading)
 }

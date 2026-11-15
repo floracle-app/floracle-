@@ -1,10 +1,14 @@
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import GlassSegment from "../../Components/GlassSegment";
+import SensorPairRow from "../../Components/SensorPairRow";
 import SoftField from "../../Components/SoftField";
-import { D, F, R } from "../../Components/dashTheme";
+import { D, F } from "../../Components/dashTheme";
 import { StepArt, StepNav } from "../../Components/StepTop";
-import { useWizard, useWizardFooter } from "../../Components/WizardContext";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import WizardFooter from "../../Components/WizardFooter";
+import { useWizard } from "../../Components/WizardContext";
 
 const SIZES = [
   { key: "small", label: "Small", hint: 'Under 6" across. Dries out fast.' },
@@ -17,6 +21,11 @@ const SIZES = [
 ] as const;
 
 type PotSize = (typeof SIZES)[number]["key"];
+const SIZE_OPTIONS = SIZES.map((x) => ({
+  key: x.key,
+  label: x.label,
+  a11y: `${x.label}. ${x.hint}`,
+}));
 
 export default function VesselStep() {
   const { data, setData } = useWizard();
@@ -28,18 +37,13 @@ export default function VesselStep() {
     router.push("/setup/search");
   }, [name, size]);
 
-  useWizardFooter({
-    label: "Add vessel",
-    onPress: next,
-    disabled: !name.trim(),
-  });
-
+  const { bottom } = useSafeAreaInsets();
   const current = SIZES.find((x) => x.key === size)!;
 
   return (
     <ScrollView
       style={{ flex: 1 }}
-      contentContainerStyle={{ paddingBottom: 24 }}
+      contentContainerStyle={{ flexGrow: 1 }}
       keyboardShouldPersistTaps="handled"
     >
       <StepNav />
@@ -73,39 +77,37 @@ export default function VesselStep() {
 
         <View style={{ gap: 8 }}>
           <Text style={s.label}>Pot size</Text>
-          <View style={s.segment} accessibilityRole="radiogroup">
-            {SIZES.map((x) => {
-              const on = x.key === size;
-              return (
-                <Pressable
-                  key={x.key}
-                  onPress={() => setSize(x.key)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: on }}
-                  accessibilityLabel={`${x.label}. ${x.hint}`}
-                  style={[s.segItem, on && s.segItemOn]}
-                >
-                  <Text style={[s.segText, on && s.segTextOn]}>{x.label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <GlassSegment
+            id="sizeDrop"
+            options={SIZE_OPTIONS}
+            value={size}
+            onChange={setSize}
+          />
           <Text style={s.hint}>{current.hint}</Text>
         </View>
+
+        <SensorPairRow kind="vessel" sensorId={data.vesselSensorId} />
       </View>
+
+      {/* Footer: the last item in the scroll content, so it can never cover the form.
+          The spacer pushes it to the bottom of the screen when the form is short. */}
+      <View style={s.spacer} />
+      <WizardFooter
+        index={1}
+        label="Add vessel"
+        onPress={next}
+        disabled={!name.trim()}
+        bottomInset={bottom}
+      />
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
   body: { paddingHorizontal: 24, paddingTop: 10, gap: 24 },
+  spacer: { flexGrow: 1, minHeight: 24 },
   subtitle: { fontFamily: F.r, fontSize: 17, lineHeight: 25, color: D.sub },
   label: { fontFamily: F.s, fontSize: 14, color: D.sub },
-  segment: { flexDirection: "row", gap: 4, padding: 4, backgroundColor: D.raised, borderRadius: R.pill },
-  segItem: { flex: 1, minHeight: 46, borderRadius: R.pill, alignItems: "center", justifyContent: "center" },
-  segItemOn: { backgroundColor: D.primary },
-  segText: { fontFamily: F.m, fontSize: 15, color: D.sub },
-  segTextOn: { fontFamily: F.d, color: D.onPrimary },
   hint: { fontFamily: F.r, fontSize: 13, color: D.sub },
   kicker: { fontFamily: F.s, fontSize: 14, color: D.primary, marginTop: 16 },
   title: { fontFamily: F.x, fontSize: 32, lineHeight: 37, letterSpacing: -0.6, color: D.ink, marginTop: 6 },

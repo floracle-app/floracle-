@@ -13,8 +13,9 @@ import FormField from "../Components/FormField";
 import KeyboardScreen from "../Components/KeyboardScreen";
 import { WelcomeOverlay } from "../Components/WelcomeOverlay";
 import { D, F, R } from "../Components/dashTheme";
-import { setCurrentUserId } from "../auth";
-import { API_URL } from "../config";
+import { setCurrentProfile, setCurrentUserId } from "../auth";
+import { getApiUrl } from "../config";
+import { loadGarden } from "../store/garden";
 import type { LoginRequest, User } from "../types/api";
 
 export default function Index() {
@@ -34,7 +35,7 @@ export default function Index() {
         email: email.trim().toLowerCase(),
         password,
       };
-      const res = await fetch(`${API_URL}/api/users/login`, {
+      const res = await fetch(`${getApiUrl()}/api/users/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -45,6 +46,8 @@ export default function Index() {
       }
       const user: User = await res.json();
       setCurrentUserId(String(user.id));
+      setCurrentProfile(user);
+      loadGarden(String(user.id)); // runs during the welcome animation
       setWelcome(user.firstName ?? "");
     } catch (e) {
       setError(`Error: ${String(e)}`);
@@ -133,6 +136,16 @@ export default function Index() {
             <Text style={s.tiny}>
               By signing in you agree to our Terms of Service and Privacy Policy.
             </Text>
+            <Text style={s.tiny} onPress={() => router.push("/server")}>
+              Server settings
+            </Text>
+            {/* Development builds only (never in a release): replay Sprout's onboarding
+                without creating a new account. No user is signed in from here. */}
+            {__DEV__ && (
+              <Text style={s.tiny} onPress={() => router.push("/onboarding")}>
+                Preview Sprout (dev)
+              </Text>
+            )}
           </View>
 
         </View>

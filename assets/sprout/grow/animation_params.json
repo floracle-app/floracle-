@@ -1,0 +1,132 @@
+{
+ "layerSize": [
+  774,
+  1216
+ ],
+ "drawOrder": [
+  "pot_back",
+  "sprout_eyes_* (pick one)",
+  "mouth_* (pick one)",
+  "clinging soil, clipped to Sprout",
+  "flying soil + dust",
+  "front",
+  "shake-off crumbs + sparkles"
+ ],
+ "root_point_px": [
+  520,
+  780
+ ],
+ "fps": 30,
+ "timeline_seconds": {
+  "rumble": [
+   0.18,
+   0.55
+  ],
+  "break_through": 0.55,
+  "grow": [
+   0.55,
+   1.5
+  ],
+  "eyes_closed_until": 1.95,
+  "shake_off": [
+   1.62,
+   2.1
+  ],
+  "eyes_half_open": [
+   1.95,
+   2.2
+  ],
+  "eyes_open_from": 2.2,
+  "blinks": [
+   [
+    3.25,
+    3.38
+   ],
+   [
+    3.85,
+    3.96
+   ]
+  ],
+  "sparkles_from": 2.2,
+  "idle_sway_from": 2.4,
+  "total": 4.2,
+  "mouth_flat": [
+   0,
+   1.95
+  ],
+  "mouth_o": [
+   1.95,
+   2.2
+  ],
+  "mouth_smile_small": [
+   2.2,
+   2.3
+  ],
+  "mouth_smile_mid": [
+   2.3,
+   2.4
+  ],
+  "mouth_smile_full": [
+   2.4,
+   4.2
+  ]
+ },
+ "growth": {
+  "scale_from": 0.06,
+  "scale_to": 1.0,
+  "easing": "easeOutBack overshoot 1.35",
+  "rise_px_start": 150,
+  "stretch_y": "+10% at mid",
+  "squash_x": "-7% at mid"
+ },
+ "crumbs": {
+  "count": 40,
+  "speed_px_per_s": [
+   375,
+   675
+  ],
+  "gravity_px_per_s2": 850,
+  "life_s": 1.25,
+  "size_px": [
+   9,
+   26
+  ],
+  "colours": [
+   "#563E21",
+   "#483220",
+   "#654A28",
+   "#3A2816",
+   "#785830"
+  ],
+  "launch": "upward, leaning away from the centre, hidden once they fall below the soil line"
+ },
+ "dust": {
+  "count": 9,
+  "colour": "#B08E64",
+  "opacity_max": 0.43
+ },
+ "eye_layers": {
+  "sprout_eyes_closed.png": "until 1.95s and for blinks",
+  "sprout_eyes_half.png": "1.95-2.2s",
+  "sprout_eyes_open.png": "from 2.2s"
+ },
+ "clinging_soil": {
+  "count": 26,
+  "where": "on the body and cheeks, never over the eyes",
+  "behaviour": "stays stuck until Sprout is mostly out, then each clump slides down with a wet streak and fades; clip them to the Sprout shape"
+ },
+ "shake_off": {
+  "rotate_deg": 6.5,
+  "skew_deg": 3,
+  "cycles_per_s": 7,
+  "decay": 6,
+  "extra_crumbs": 30
+ },
+ "happy_pop": {
+  "at_s": 2.2,
+  "scaleY": "+3.5% decaying quickly",
+  "scaleX": "-2% decaying quickly",
+  "decay_per_s": 9
+ },
+ "note": "All images are 774x1216 with the same canvas; stack them at the same size and position. Sprout body images have NO mouth: the mouth_* image is stacked on top."
+}

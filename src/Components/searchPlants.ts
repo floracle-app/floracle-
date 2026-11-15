@@ -1,4 +1,4 @@
-import { API_URL } from "../config";
+import { getApiUrl } from "../config";
 import type { Plant } from "./WizardContext";
 
 // Raw shape the backend sends back — camelCase, numbers can be null.
@@ -53,7 +53,7 @@ export async function fetchPlantById(
 ): Promise<Plant | null> {
   if (idCache.has(id)) return idCache.get(id)!;
 
-  const res = await fetch(`${API_URL}/api/plants/${encodeURIComponent(id)}`, { signal });
+  const res = await fetch(`${getApiUrl()}/api/plants/${encodeURIComponent(id)}`, { signal });
   if (res.status === 404) {
     idCache.set(id, null);
     return null;
@@ -79,7 +79,7 @@ export async function fetchPlants(
   if (cache.has(key)) return cache.get(key)!;
 
   const res = await fetch(
-    `${API_URL}/api/plants/search?q=${encodeURIComponent(key)}`,
+    `${getApiUrl()}/api/plants/search?q=${encodeURIComponent(key)}`,
     { signal },
   );
   if (!res.ok) throw new Error(`Search failed (${res.status})`);
@@ -108,7 +108,7 @@ export async function searchWiderCatalog(
   if (widerCache.has(key)) return widerCache.get(key)!;
 
   const res = await fetch(
-    `${API_URL}/api/plant-lookup/search?q=${encodeURIComponent(key)}`,
+    `${getApiUrl()}/api/plant-lookup/search?q=${encodeURIComponent(key)}`,
     { signal },
   );
   if (!res.ok) throw new Error(`Wider search failed (${res.status})`);
@@ -127,7 +127,7 @@ export async function importFromLookup(
   if (fromLookupCache.has(pid)) return fromLookupCache.get(pid)!;
 
   const res = await fetch(
-    `${API_URL}/api/plants/from-lookup/${encodeURIComponent(pid)}`,
+    `${getApiUrl()}/api/plants/from-lookup/${encodeURIComponent(pid)}`,
     { method: "POST", signal },
   );
   if (!res.ok) throw new Error(`Import failed (${res.status})`);
