@@ -14,6 +14,7 @@ import KeyboardScreen from "../Components/KeyboardScreen";
 import { WelcomeOverlay } from "../Components/WelcomeOverlay";
 import { D, F, R } from "../Components/dashTheme";
 import { setCurrentProfile, setCurrentUserId } from "../auth";
+import { registerPushToken } from "../services/pushToken";
 import { getApiUrl } from "../config";
 import { loadGarden } from "../store/garden";
 import type { LoginRequest, User } from "../types/api";
@@ -48,6 +49,7 @@ export default function Index() {
       setCurrentUserId(String(user.id));
       setCurrentProfile(user);
       loadGarden(String(user.id)); // runs during the welcome animation
+      registerPushToken(String(user.id));
       setWelcome(user.firstName ?? "");
     } catch (e) {
       setError(`Error: ${String(e)}`);
