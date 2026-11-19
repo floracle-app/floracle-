@@ -1,5 +1,5 @@
-// Remembers who is signed in, in memory, until the app is closed or reloaded.
-// (No storage on purpose: expo-secure-store failed in Expo Go earlier.)
+// Who is signed in, in memory. session.ts saves this to the device and restores it at
+// startup, so a sign-in lasts until the user signs out.
 let currentUserId: string | null = null;
 
 // The rest of the signed-in user's details that screens need, from the login or sign-up

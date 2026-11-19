@@ -8,7 +8,7 @@ import { D, F, R, SHADOW } from "../../Components/dashTheme";
 import { clearCurrentUserId, getCurrentUserId } from "../../auth";
 import { unregisterPushToken } from "../../services/pushToken";
 import { useApiUrl } from "../../config";
-import { clearUserId } from "../../session";
+import { clearSession } from "../../session";
 import { resetGarden } from "../../store/garden";
 import { useNotificationSetting } from "../../Components/useNotificationSetting";
 
@@ -48,7 +48,7 @@ export default function Settings() {
     if (userId) await unregisterPushToken(userId);
     clearCurrentUserId();
     resetGarden();
-    await clearUserId();
+    await clearSession();
     router.replace("/");
   };
 
