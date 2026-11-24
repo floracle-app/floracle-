@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  GestureResponderEvent,
   Pressable,
   StyleSheet,
   Text,
@@ -81,6 +82,14 @@ const fmtDay = (t: number) =>
 const fmtHour = (t: number) =>
   new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
+const fmtFull = (t: number) =>
+  new Date(t).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
 type Props = {
   vesselId: string; // the backend id (serverId)
   idealMin?: number; // optional ideal moisture range, drawn as a green band
@@ -94,11 +103,13 @@ export default function MoistureHistory({ vesselId, idealMin, idealMax }: Props)
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0); // bump to retry
   const [width, setWidth] = useState(0);
+  const [sel, setSel] = useState<number | null>(null); // index of the touched point
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError(null);
+    setSel(null);
     fetchHistory(vesselId, days)
       .then((r) => {
         if (!cancelled) setReadings(r);
@@ -135,6 +146,25 @@ export default function MoistureHistory({ vesselId, idealMin, idealMax }: Props)
       last: raw[raw.length - 1].t,
     };
   }, [readings]);
+
+  const picked = sel != null && data ? data.pts[sel] : undefined;
+
+  // Selects the reading nearest to where the finger is.
+  const pick = (e: GestureResponderEvent) => {
+    if (!data || width <= 0) return;
+    const plotW = width - PAD.l - PAD.r;
+    const span = data.last - data.first;
+    if (span <= 0 || plotW <= 0) {
+      setSel(0);
+      return;
+    }
+    const target = data.first + ((e.nativeEvent.locationX - PAD.l) / plotW) * span;
+    let best = 0;
+    for (let i = 1; i < data.pts.length; i++) {
+      if (Math.abs(data.pts[i].t - target) < Math.abs(data.pts[best].t - target)) best = i;
+    }
+    setSel(best);
+  };
 
   const chart = () => {
     if (!data || width <= 0) return null;
@@ -264,6 +294,27 @@ export default function MoistureHistory({ vesselId, idealMin, idealMax }: Props)
         {pts.length === 1 ? (
           <Circle cx={x(pts[0].t)} cy={y(pts[0].v)} r={4} fill={D.water} />
         ) : null}
+        {sel != null && pts[sel] ? (
+          <>
+            <Line
+              x1={x(pts[sel].t)}
+              x2={x(pts[sel].t)}
+              y1={PAD.t}
+              y2={base}
+              stroke={D.ink}
+              strokeWidth={1}
+              opacity={0.5}
+            />
+            <Circle
+              cx={x(pts[sel].t)}
+              cy={y(pts[sel].v)}
+              r={5}
+              fill={D.ink}
+              stroke={D.water}
+              strokeWidth={2}
+            />
+          </>
+        ) : null}
       </Svg>
     );
   };
@@ -323,10 +374,32 @@ export default function MoistureHistory({ vesselId, idealMin, idealMax }: Props)
         </Text>
       ) : (
         <>
-          <Text style={s.range2}>{rangeText}{data.last < Date.now() - days * 86400000 ? " · older readings, none in this range" : ""}</Text>
+          <View style={s.readRow}>
+            {picked ? (
+              <>
+                <Text style={s.readText}>{`${Math.round(picked.v)}% · ${fmtFull(picked.t)}`}</Text>
+                <Pressable
+                  onPress={() => setSel(null)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear selection"
+                >
+                  <Text style={s.clear}>Clear</Text>
+                </Pressable>
+              </>
+            ) : (
+              <Text style={s.range2} numberOfLines={1}>
+                {rangeText}
+                {data.last < Date.now() - days * 86400000 ? " · older readings, none in this range" : ""}
+              </Text>
+            )}
+          </View>
           <View
             style={{ opacity: loading ? 0.5 : 1 }}
             onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+            onStartShouldSetResponder={() => true}
+            onResponderGrant={pick}
+            onResponderMove={pick}
           >
             {chart()}
           </View>
@@ -394,7 +467,17 @@ const s = StyleSheet.create({
   rangeActive: { backgroundColor: D.primary },
   rangeText: { fontFamily: F.s, fontSize: 12.5, color: D.sub },
   rangeTextActive: { color: D.onPrimary },
-  range2: { fontFamily: F.r, fontSize: 13, color: D.sub, marginTop: 8, marginBottom: 6 },
+  range2: { fontFamily: F.r, fontSize: 13, color: D.sub, flexShrink: 1 },
+  readRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    minHeight: 22,
+    marginTop: 8,
+    marginBottom: 6,
+  },
+  readText: { fontFamily: F.s, fontSize: 13, color: D.ink },
+  clear: { fontFamily: F.s, fontSize: 12.5, color: D.primary },
   sub: { fontFamily: F.r, fontSize: 13, lineHeight: 19, color: D.sub },
   center: { alignItems: "center", paddingVertical: 24, gap: 12 },
   retry: {
