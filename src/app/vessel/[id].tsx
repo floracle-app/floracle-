@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { D, F, R, SHADOW } from "../../Components/dashTheme";
+import MoistureHistory from "../../Components/MoistureHistory";
 import SensorLink from "../../Components/SensorLink";
 import { useAlerts } from "../../Components/useAlerts";
 import { useReadings } from "../../Components/useReadings";
@@ -675,6 +676,13 @@ export default function VesselScreen() {
         )}
       </View>
 
+      {vessel.serverId ? (
+        <MoistureHistory
+          vesselId={vessel.serverId}
+          idealMin={soilMin ?? undefined}
+          idealMax={soilMax ?? undefined}
+        />
+      ) : null}
       {vessel.sensorId && <SensorLink label="Plant sensor" sensorId={vessel.sensorId} />}
 
       {/* Zone readings: temperature, humidity, light */}
