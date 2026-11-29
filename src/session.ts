@@ -12,8 +12,10 @@ import {
   setCurrentProfile,
   setCurrentUserId,
 } from "./auth";
+import { getApiUrl } from "./config";
 import { registerPushToken } from "./services/pushToken";
 import { loadGarden } from "./store/garden";
+import type { User } from "./types/api";
 
 const KEY = "floracle_session_v1";
 
@@ -62,6 +64,27 @@ export async function saveSession(): Promise<void> {
   }
 }
 
+// Asks the backend whether the saved user still exists, so a login saved against another
+// database (or a deleted account) isn't trusted. Returns the fresh user, false when the
+// backend answered and doesn't know them, or null when it couldn't be asked (offline, slow).
+// The backend answers an unknown user with 500 rather than 404, so any error reply counts as
+// unknown: at worst the user signs in again.
+async function checkUser(userId: string): Promise<User | false | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const res = await fetch(`${getApiUrl()}/api/users/${encodeURIComponent(userId)}`, {
+      signal: controller.signal,
+    });
+    if (!res.ok) return false;
+    return (await res.json()) as User;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Signs the saved user back in. Awaited once at startup, before any screen renders.
 // Returns true when someone was restored.
 export async function restoreSession(): Promise<boolean> {
@@ -70,8 +93,14 @@ export async function restoreSession(): Promise<boolean> {
     if (!raw) return false;
     const saved = JSON.parse(raw) as Partial<Saved>;
     if (!saved.userId) return false;
+    const fresh = await checkUser(saved.userId);
+    if (fresh === false) {
+      console.warn("The saved sign-in isn't on this backend anymore; signing out");
+      await clearSession();
+      return false;
+    }
     setCurrentUserId(saved.userId);
-    setCurrentProfile(saved);
+    setCurrentProfile(fresh ?? saved); // offline: use what was saved
     loadGarden(saved.userId);
     registerPushToken(saved.userId); // the phone's token can change between launches
     return true;
