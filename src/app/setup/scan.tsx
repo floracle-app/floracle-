@@ -5,12 +5,14 @@ import * as ImageManipulator from "expo-image-manipulator";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, Stack } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Dimensions,
   Image,
+  type LayoutChangeEvent,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -20,33 +22,51 @@ import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
   withRepeat,
-  withSequence,
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { D, F, R, SHADOW } from "../../Components/dashTheme";
+import { alpha, D, F, R, SHADOW } from "../../Components/dashTheme";
 import { IdentifyError, identifyPlant, type IdentifyResult } from "../../Components/identify";
 import { fetchPlants, importFromLookup, searchWiderCatalog } from "../../Components/searchPlants";
 import { useWizard } from "../../Components/WizardContext";
+import sproutFaces from "../../../assets/sprout/sprout_faces.json";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 const LOW_CONFIDENCE = 0.15;
-const { width: SW, height: SH } = Dimensions.get("window");
+const GOOD_MATCH = 0.5;
+const SLOW_AFTER_MS = 8000;
+const SEND_SIZE = 1024; // the cropped square is sent at most this many pixels wide
+const DISC = 168; // diameter of the photo on the results screen
 
-const SCAN_MESSAGES = [
-  "Reading leaf geometry…",
-  "Analyzing vein patterns…",
-  "Comparing edge morphology…",
-  "Scanning botanical index…",
-  "Measuring growth ratios…",
-  "Cross-referencing flora…",
-  "Examining surface texture…",
-  "Mapping pigmentation…",
-  "Identifying plant family…",
-  "Calculating match score…",
+// Sprout reacts to each step. Same artwork as onboarding (Sprout in its pot).
+const SPROUT = {
+  curious: require("../../../assets/sprout/sprout_face_curious.png"),
+  wondering: require("../../../assets/sprout/sprout_face_wondering.png"),
+  delighted: require("../../../assets/sprout/sprout_face_delighted.png"),
+};
+const SPROUT_RATIO = sproutFaces.size[0] / sproutFaces.size[1];
+
+function Sprout({ face, height }: { face: keyof typeof SPROUT; height: number }) {
+  return (
+    <Image
+      source={SPROUT[face]}
+      style={{ height, width: Math.round(height * SPROUT_RATIO) }}
+      resizeMode="contain"
+      accessible={false}
+    />
+  );
+}
+
+const VEIL = alpha(D.shadow, 0.55); // darkens everything outside the frame
+const WHITE = D.ink; // the frame, icons and text drawn over the camera
+
+const TIPS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
+  { icon: "scan-outline", text: "Fill the square with one plant. Only the square is sent." },
+  { icon: "leaf-outline", text: "Get close enough that the leaves are sharp" },
+  { icon: "flower-outline", text: "Include a flower or fruit if the plant has one" },
+  { icon: "sunny-outline", text: "Shoot in even light, without glare" },
 ];
 
 // Remove "×" hybrid markers and collapse spaces before searching our DB.
@@ -59,26 +79,49 @@ type ErrorType = "low_confidence" | "not_found" | "rate_limit" | "network";
 
 type ScanState =
   | { kind: "camera" }
-  | { kind: "preview"; uri: string; width: number; height: number }
+  | { kind: "preview"; uri: string }
   | { kind: "scanning"; uri: string }
-  | { kind: "results"; uri: string; results: IdentifyResult[] }
+  | { kind: "results"; uri: string; results: IdentifyResult[] } // uri: the cropped square
   | { kind: "resolving"; uri: string; chosen: IdentifyResult }
-  | { kind: "error"; uri: string | null; type: ErrorType; hintName?: string };
+  | { kind: "error"; type: ErrorType; hintName?: string };
+
+// ── The frame ─────────────────────────────────────────────────────────────────
+
+type Size = { w: number; h: number };
+type Frame = { x: number; y: number; size: number };
+
+// The square that is photographed and sent for identification. The camera, preview and
+// scanning steps all draw it from this one function, so it never moves between them.
+function frameFor({ w, h }: Size): Frame {
+  const size = Math.round(Math.min(w * 0.8, h * 0.5));
+  return { x: Math.round((w - size) / 2), y: Math.round(h * 0.42 - size / 2), size };
+}
 
 // ── Image helpers ─────────────────────────────────────────────────────────────
 
-async function compressPhoto(
-  uri: string,
-  width: number,
-  height: number,
-): Promise<string> {
-  const maxDim = 1280;
-  const scale = Math.min(1, maxDim / Math.max(width, height));
-  const actions: ImageManipulator.Action[] = scale < 1
-    ? [{ resize: { width: Math.round(width * scale), height: Math.round(height * scale) } }]
-    : [];
-  const out = await ImageManipulator.manipulateAsync(uri, actions, {
-    compress: 0.7,
+// Cuts the frame's square out of a photo shown full screen with "cover" (as the camera
+// preview and the preview Image both are), so only what the user framed is sent.
+async function cropToFrame(uri: string, view: Size, frame: Frame): Promise<string> {
+  // A first pass applies the photo's rotation, so width and height match the screen.
+  const base = await ImageManipulator.manipulateAsync(uri, [], {
+    compress: 1,
+    format: ImageManipulator.SaveFormat.JPEG,
+  });
+  const scale = Math.max(view.w / base.width, view.h / base.height);
+  const offX = (view.w - base.width * scale) / 2;
+  const offY = (view.h - base.height * scale) / 2;
+  const side = Math.floor(Math.min(frame.size / scale, base.width, base.height));
+  const clampTo = (v: number, max: number) => Math.round(Math.min(Math.max(0, v), max));
+  const crop = {
+    originX: clampTo((frame.x - offX) / scale, base.width - side),
+    originY: clampTo((frame.y - offY) / scale, base.height - side),
+    width: side,
+    height: side,
+  };
+  const actions: ImageManipulator.Action[] = [{ crop }];
+  if (side > SEND_SIZE) actions.push({ resize: { width: SEND_SIZE, height: SEND_SIZE } });
+  const out = await ImageManipulator.manipulateAsync(base.uri, actions, {
+    compress: 0.8,
     format: ImageManipulator.SaveFormat.JPEG,
   });
   return out.uri;
@@ -133,28 +176,35 @@ async function resolveSpecies(
   return { fallbackQuery: normalized };
 }
 
-// ── ViewfinderFrame ───────────────────────────────────────────────────────────
+// ── FrameMask: darkens everything outside the square ─────────────────────────
 
-function ViewfinderFrame() {
-  const size = SW * 0.78;
-  const top = SH * 0.18;
+function FrameMask({ frame, children }: { frame: Frame; children?: ReactNode }) {
+  const { x, y, size } = frame;
   return (
-    <View
-      pointerEvents="none"
-      style={{
-        position: "absolute",
-        top,
-        left: (SW - size) / 2,
-        width: size,
-        height: size,
-      }}
-    >
-      {/* Corner brackets */}
-      <View style={[sc.corner, { top: 0, left: 0, borderTopWidth: 3, borderLeftWidth: 3 }]} />
-      <View style={[sc.corner, { top: 0, right: 0, borderTopWidth: 3, borderRightWidth: 3 }]} />
-      <View style={[sc.corner, { bottom: 0, left: 0, borderBottomWidth: 3, borderLeftWidth: 3 }]} />
-      <View style={[sc.corner, { bottom: 0, right: 0, borderBottomWidth: 3, borderRightWidth: 3 }]} />
-      <Text style={sc.hint}>Fit the whole plant, leaves in focus</Text>
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <View style={[sc.veil, { top: 0, left: 0, right: 0, height: y }]} />
+      <View style={[sc.veil, { top: y + size, left: 0, right: 0, bottom: 0 }]} />
+      <View style={[sc.veil, { top: y, left: 0, width: x, height: size }]} />
+      <View style={[sc.veil, { top: y, left: x + size, right: 0, height: size }]} />
+      {/* Inside the square: anything drawn here (the scan line) is clipped to it */}
+      <View style={{ position: "absolute", left: x, top: y, width: size, height: size, overflow: "hidden" }}>
+        {children}
+      </View>
+      <View style={{ position: "absolute", left: x, top: y, width: size, height: size }}>
+        <View style={[sc.corner, { top: 0, left: 0, borderTopWidth: 3, borderLeftWidth: 3 }]} />
+        <View style={[sc.corner, { top: 0, right: 0, borderTopWidth: 3, borderRightWidth: 3 }]} />
+        <View style={[sc.corner, { bottom: 0, left: 0, borderBottomWidth: 3, borderLeftWidth: 3 }]} />
+        <View style={[sc.corner, { bottom: 0, right: 0, borderBottomWidth: 3, borderRightWidth: 3 }]} />
+      </View>
+    </View>
+  );
+}
+
+// Text just under the square.
+function FrameCaption({ frame, children }: { frame: Frame; children: ReactNode }) {
+  return (
+    <View style={[sc.caption, { top: frame.y + frame.size + 16 }]} pointerEvents="none">
+      {children}
     </View>
   );
 }
@@ -165,27 +215,29 @@ function TopBar({
   onClose,
   flash,
   onFlash,
+  onHelp,
 }: {
   onClose: () => void;
   flash: "off" | "on";
   onFlash: () => void;
+  onHelp: () => void;
 }) {
   const { top } = useSafeAreaInsets();
   return (
     <View style={[sc.topBar, { paddingTop: top + 8 }]}>
-      <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Close camera" style={sc.iconBtn}>
-        <Ionicons name="close" size={24} color="#fff" />
+      <Pressable onPress={onClose} hitSlop={8} accessibilityLabel="Close camera" style={sc.iconBtn}>
+        <Ionicons name="close" size={24} color={WHITE} />
       </Pressable>
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <Pressable onPress={onFlash} hitSlop={10} accessibilityLabel="Toggle flash" style={sc.iconBtn}>
+        <Pressable onPress={onFlash} hitSlop={8} accessibilityLabel="Toggle flash" style={sc.iconBtn}>
           <Ionicons
             name={flash === "on" ? "flash" : "flash-off"}
-            size={22}
-            color={flash === "on" ? D.mustard : "#fff"}
+            size={20}
+            color={flash === "on" ? D.primary : WHITE}
           />
         </Pressable>
-        <Pressable hitSlop={10} accessibilityLabel="Help" style={sc.iconBtn}>
-          <Ionicons name="help-circle-outline" size={22} color="#fff" />
+        <Pressable onPress={onHelp} hitSlop={8} accessibilityLabel="Tips for a good photo" style={sc.iconBtn}>
+          <Ionicons name="help" size={20} color={WHITE} />
         </Pressable>
       </View>
     </View>
@@ -209,8 +261,7 @@ function BottomBar({
 }) {
   const { bottom } = useSafeAreaInsets();
   return (
-    <View style={[sc.bottomBar, { paddingBottom: bottom + 20 }]}>
-      {/* Gallery thumbnail or placeholder */}
+    <View style={[sc.bottomBar, { paddingBottom: bottom + 24 }]}>
       <Pressable
         onPress={onGallery}
         disabled={disabled}
@@ -220,183 +271,134 @@ function BottomBar({
         {galleryUri ? (
           <Image source={{ uri: galleryUri }} style={sc.galleryThumb} />
         ) : (
-          <Ionicons name="image-outline" size={26} color="#fff" />
+          <Ionicons name="images-outline" size={22} color={WHITE} />
         )}
       </Pressable>
 
-      {/* Shutter */}
       <Pressable
         onPress={onShutter}
         disabled={disabled}
         accessibilityLabel="Take photo"
-        style={({ pressed }) => [sc.shutter, pressed && { transform: [{ scale: 0.93 }] }]}
+        style={({ pressed }) => [sc.shutter, pressed && { transform: [{ scale: 0.95 }] }]}
       >
         <View style={sc.shutterInner} />
       </Pressable>
 
-      {/* Flip */}
       <Pressable
         onPress={onFlip}
         disabled={disabled}
         accessibilityLabel="Flip camera"
-        style={sc.iconBtn}
+        style={sc.galleryBtn}
       >
-        <Ionicons name="camera-reverse-outline" size={28} color="#fff" />
+        <Ionicons name="camera-reverse-outline" size={24} color={WHITE} />
       </Pressable>
     </View>
   );
 }
 
-// ── PulsingDot ────────────────────────────────────────────────────────────────
+// ── TipsSheet ─────────────────────────────────────────────────────────────────
 
-function PulsingDot({ delay }: { delay: number }) {
-  const opacity = useSharedValue(0.3);
-  const dotStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
-  useEffect(() => {
-    opacity.value = withDelay(
-      delay,
-      withRepeat(
-        withSequence(
-          withTiming(1,   { duration: 400 }),
-          withTiming(0.3, { duration: 400 }),
-        ),
-        -1,
-      ),
-    );
-    return () => cancelAnimation(opacity);
-  }, [delay]);
-  return <Animated.View style={[sc.dot, dotStyle]} />;
-}
-
-// ── ScanningOverlay ───────────────────────────────────────────────────────────
-
-function ScanningOverlay() {
-  const sweepY      = useSharedValue(0);
-  const cornerPulse = useSharedValue(1);
-  const textOpacity = useSharedValue(1);
-  const [msgIdx, setMsgIdx] = useState(0);
-
-  useEffect(() => {
-    sweepY.value = withRepeat(
-      withTiming(1, { duration: 2400, easing: Easing.linear }),
-      -1,
-      false,
-    );
-    cornerPulse.value = withRepeat(
-      withSequence(
-        withTiming(1.05, { duration: 900, easing: Easing.inOut(Easing.ease) }),
-        withTiming(1,    { duration: 900, easing: Easing.inOut(Easing.ease) }),
-      ),
-      -1,
-    );
-
-    let idx = 0;
-    const timer = setInterval(() => {
-      // Fade out → swap message → fade in
-      textOpacity.value = withSequence(
-        withTiming(0, { duration: 200 }),
-        withTiming(1, { duration: 320 }),
-      );
-      setTimeout(() => {
-        idx = (idx + 1) % SCAN_MESSAGES.length;
-        setMsgIdx(idx);
-      }, 200);
-    }, 2200);
-
-    return () => {
-      cancelAnimation(sweepY);
-      cancelAnimation(cornerPulse);
-      cancelAnimation(textOpacity);
-      clearInterval(timer);
-    };
-  }, []);
-
-  const sweepStyle  = useAnimatedStyle(() => ({ top: `${sweepY.value * 100}%` }));
-  const frameStyle  = useAnimatedStyle(() => ({ transform: [{ scale: cornerPulse.value }] }));
-  const textStyle   = useAnimatedStyle(() => ({ opacity: textOpacity.value }));
-
-  const frameSize = SW * 0.72;
-  const frameTop  = (SH - frameSize) / 2 - SH * 0.04;
-
+function TipsSheet({ onClose }: { onClose: () => void }) {
+  const { bottom } = useSafeAreaInsets();
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {/* Dark veil */}
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.38)" }]} />
-
-      {/* Sweep band */}
-      <Animated.View style={[sc.sweepWrap, sweepStyle]}>
-        <LinearGradient
-          colors={[
-            "rgba(127,181,97,0)",
-            "rgba(127,181,97,0.22)",
-            "rgba(127,181,97,0.55)",
-            "rgba(127,181,97,0.22)",
-            "rgba(127,181,97,0)",
-          ]}
-          style={sc.sweepBand}
-        />
-        <View style={sc.sweepLine} />
-      </Animated.View>
-
-      {/* Pulsing analysis frame */}
-      <Animated.View
-        style={[
-          frameStyle,
-          { position: "absolute", top: frameTop, left: (SW - frameSize) / 2, width: frameSize, height: frameSize },
-        ]}
-      >
-        <View style={[sc.scanCorner, { top: 0, left: 0, borderTopWidth: 2.5, borderLeftWidth: 2.5 }]} />
-        <View style={[sc.scanCorner, { top: 0, right: 0, borderTopWidth: 2.5, borderRightWidth: 2.5 }]} />
-        <View style={[sc.scanCorner, { bottom: 0, left: 0, borderBottomWidth: 2.5, borderLeftWidth: 2.5 }]} />
-        <View style={[sc.scanCorner, { bottom: 0, right: 0, borderBottomWidth: 2.5, borderRightWidth: 2.5 }]} />
-      </Animated.View>
-
-      {/* Status text + bouncing dots */}
-      <View style={sc.scanMsgWrap}>
-        <View style={sc.scanDots}>
-          <PulsingDot delay={0} />
-          <PulsingDot delay={220} />
-          <PulsingDot delay={440} />
+    <View style={[StyleSheet.absoluteFill, { zIndex: 20 }]}>
+      <Pressable
+        onPress={onClose}
+        accessibilityLabel="Close tips"
+        style={[StyleSheet.absoluteFill, { backgroundColor: alpha(D.shadow, 0.6) }]}
+      />
+      <View style={[sc.sheet, { paddingBottom: bottom + 24 }]}>
+        <Text style={sc.sheetTitle}>Getting a good match</Text>
+        <View style={{ gap: 16, marginTop: 20 }}>
+          {TIPS.map((t) => (
+            <View key={t.icon} style={sc.tipRow}>
+              <Ionicons name={t.icon} size={18} color={D.sub} />
+              <Text style={sc.tipText}>{t.text}</Text>
+            </View>
+          ))}
         </View>
-        <Animated.Text style={[sc.scanMsg, textStyle]}>
-          {SCAN_MESSAGES[msgIdx]}
-        </Animated.Text>
+        <Pressable
+          onPress={onClose}
+          style={({ pressed }) => [sc.primaryBtn, { marginTop: 28 }, pressed && { opacity: 0.85 }]}
+        >
+          <Text style={sc.primaryBtnText}>Got it</Text>
+        </Pressable>
       </View>
     </View>
   );
 }
 
-// ── ResultChip ────────────────────────────────────────────────────────────────
+// ── ScanLine: one quiet sweep, inside the square only ─────────────────────────
 
-function ResultChip({
+const TRAIL = 72;
+
+function ScanLine({ size }: { size: number }) {
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.value = withRepeat(
+      withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.quad) }),
+      -1,
+      false,
+    );
+    return () => cancelAnimation(t);
+  }, [t]);
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateY: -TRAIL + t.value * (size + TRAIL) }],
+  }));
+  return (
+    <Animated.View style={[{ position: "absolute", left: 0, right: 0, height: TRAIL }, style]}>
+      <LinearGradient
+        colors={[alpha(D.primary, 0), alpha(D.primary, 0.2)]}
+        style={StyleSheet.absoluteFill}
+      />
+      <View style={sc.scanLine} />
+    </Animated.View>
+  );
+}
+
+// ── ResultRow ─────────────────────────────────────────────────────────────────
+
+function ResultRow({
   result,
+  best,
   onPress,
 }: {
   result: IdentifyResult;
+  best: boolean;
   onPress: () => void;
 }) {
   const pct = Math.round(result.score * 100);
-  const good = result.score >= 0.5;
-  const name = result.commonNames[0] ?? result.scientificName;
+  const common = result.commonNames[0];
+  const name = common ?? result.scientificName;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${pct}% confidence`}
-      style={({ pressed }) => [sc.chip, pressed && { opacity: 0.78 }]}
+      accessibilityLabel={`${name}, ${pct}% match`}
+      style={({ pressed }) => [
+        sc.row,
+        best && { borderColor: alpha(D.primary, 0.6) },
+        pressed && { backgroundColor: D.raised },
+      ]}
     >
-      <View style={[sc.chipThumb, { backgroundColor: good ? "rgba(111,154,91,0.18)" : "rgba(232,162,74,0.18)" }]}>
-        <Ionicons name="leaf" size={20} color={good ? D.sage : D.orange} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={sc.chipName} numberOfLines={1}>{name}</Text>
-        <Text style={sc.chipSpecies} numberOfLines={1}>{result.scientificName}</Text>
-      </View>
-      <View style={{ alignItems: "flex-end", gap: 6 }}>
-        <View style={[sc.confPill, { backgroundColor: good ? "rgba(111,154,91,0.20)" : "rgba(232,162,74,0.20)" }]}>
-          <Text style={[sc.confText, { color: good ? D.greenText : D.orangeText }]}>{pct}%</Text>
+      <View style={sc.rowTop}>
+        <View style={{ flex: 1 }}>
+          <Text style={sc.rowName} numberOfLines={1}>{name}</Text>
+          {common ? (
+            <Text style={sc.rowSpecies} numberOfLines={1}>{result.scientificName}</Text>
+          ) : null}
         </View>
-        <Ionicons name="chevron-forward" size={14} color={D.faint} />
+        <Text style={[sc.rowPct, best && { color: D.ink }]}>{pct}%</Text>
+        <Ionicons name="chevron-forward" size={16} color={D.faint} />
+      </View>
+      {/* How sure the match is, as a share of the row */}
+      <View style={sc.meter}>
+        <View
+          style={[
+            sc.meterFill,
+            { width: `${Math.max(2, pct)}%`, backgroundColor: best ? D.primary : alpha(D.ink, 0.28) },
+          ]}
+        />
       </View>
     </Pressable>
   );
@@ -414,6 +416,20 @@ export default function ScanScreen() {
   const [facing, setFacing] = useState<"back" | "front">("back");
   const [flash, setFlash]   = useState<"off" | "on">("off");
   const [lastGalleryUri, setLastGalleryUri] = useState<string | null>(null);
+  const [showTips, setShowTips] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const [showAll, setShowAll] = useState(false); // list every match instead of the top one
+
+  // The screen's real size, measured, so the frame drawn and the square cropped match.
+  const [view, setView] = useState<Size>(() => {
+    const { width, height } = Dimensions.get("window");
+    return { w: width, h: height };
+  });
+  const onRootLayout = useCallback((e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setView((v) => (v.w === width && v.h === height ? v : { w: width, h: height }));
+  }, []);
+  const frame = frameFor(view);
 
   const goBack = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -425,13 +441,21 @@ export default function ScanScreen() {
     else router.replace("/setup/search");
   }, []);
 
+  // Say so when identifying takes longer than usual, instead of inventing progress.
+  useEffect(() => {
+    setSlow(false);
+    if (state.kind !== "scanning") return;
+    const id = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
+    return () => clearTimeout(id);
+  }, [state.kind]);
+
   // ── Capture ──────────────────────────────────────────────────────────────────
 
   const handleShutter = useCallback(async () => {
     if (!cameraRef.current) return;
     const photo = await cameraRef.current.takePictureAsync({ quality: 0.9 });
     if (!photo) return;
-    setState({ kind: "preview", uri: photo.uri, width: photo.width, height: photo.height });
+    setState({ kind: "preview", uri: photo.uri });
   }, []);
 
   const handleGallery = useCallback(async () => {
@@ -442,36 +466,35 @@ export default function ScanScreen() {
     if (result.canceled) return;
     const asset = result.assets[0];
     setLastGalleryUri(asset.uri);
-    setState({ kind: "preview", uri: asset.uri, width: asset.width ?? 1280, height: asset.height ?? 1280 });
+    setState({ kind: "preview", uri: asset.uri });
   }, []);
 
   // ── Identify ─────────────────────────────────────────────────────────────────
 
   const handleUsePhoto = useCallback(
-    async (uri: string, width: number, height: number) => {
+    async (uri: string) => {
       setState({ kind: "scanning", uri });
       try {
-        const compressed = await compressPhoto(uri, width, height);
-        const results = await identifyPlant(compressed);
+        const square = await cropToFrame(uri, view, frameFor(view));
+        const results = await identifyPlant(square);
         await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         if (!results.length || results[0].score < LOW_CONFIDENCE) {
-          setState({ kind: "error", uri, type: "low_confidence" });
+          setState({ kind: "error", type: "low_confidence" });
         } else {
-          setState({ kind: "results", uri, results: results.slice(0, 3) });
+          setState({ kind: "results", uri: square, results: results.slice(0, 3) });
         }
       } catch (e) {
         await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
         const code = e instanceof IdentifyError ? e.code : "network";
         setState({
           kind: "error",
-          uri,
           type: code === "not_found" ? "not_found"
               : code === "rate_limit" ? "rate_limit"
               : "network",
         });
       }
     },
-    [],
+    [view],
   );
 
   // ── Resolve ───────────────────────────────────────────────────────────────────
@@ -535,7 +558,7 @@ export default function ScanScreen() {
 
   if (state.kind === "camera") {
     return (
-      <View style={sc.root}>
+      <View style={sc.root} onLayout={onRootLayout}>
         <Stack.Screen options={{ headerShown: false }} />
         <CameraView
           ref={cameraRef}
@@ -543,19 +566,24 @@ export default function ScanScreen() {
           flash={flash}
           style={StyleSheet.absoluteFill}
         />
-        <ViewfinderFrame />
+        <FrameMask frame={frame} />
+        <FrameCaption frame={frame}>
+          <Text style={sc.captionText}>Fit the plant inside the square</Text>
+        </FrameCaption>
         <TopBar
           onClose={goBack}
           flash={flash}
           onFlash={() => setFlash((f) => (f === "off" ? "on" : "off"))}
+          onHelp={() => setShowTips(true)}
         />
         <BottomBar
           onShutter={handleShutter}
           onFlip={() => setFacing((f) => (f === "back" ? "front" : "back"))}
           onGallery={handleGallery}
           galleryUri={lastGalleryUri}
-          disabled={false}
+          disabled={showTips}
         />
+        {showTips && <TipsSheet onClose={() => setShowTips(false)} />}
       </View>
     );
   }
@@ -564,33 +592,32 @@ export default function ScanScreen() {
 
   if (state.kind === "preview") {
     return (
-      <View style={sc.root}>
+      <View style={sc.root} onLayout={onRootLayout}>
         <Stack.Screen options={{ headerShown: false }} />
         <Image source={{ uri: state.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-        <LinearGradient
-          colors={["rgba(0,0,0,0.5)", "transparent", "transparent", "rgba(0,0,0,0.7)"]}
-          locations={[0, 0.15, 0.7, 1]}
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-        />
-        <View style={[sc.previewBar, { paddingTop: top + 12 }]}>
-          <Text style={sc.previewTitle}>Use this photo?</Text>
+        <FrameMask frame={frame} />
+        <View style={[sc.previewBar, { paddingTop: top + 16 }]}>
+          <View style={sc.titlePill}>
+            <Text style={sc.previewTitle}>Use this photo?</Text>
+          </View>
         </View>
-        <View style={[sc.previewActions, { paddingBottom: bottom + 28 }]}>
+        <FrameCaption frame={frame}>
+          <Text style={sc.captionText}>Only the square is sent to identify your plant</Text>
+        </FrameCaption>
+        <View style={[sc.previewActions, { paddingBottom: bottom + 24 }]}>
           <Pressable
             onPress={() => setState({ kind: "camera" })}
-            style={sc.retakeBtn}
+            style={({ pressed }) => [sc.secondaryBtn, pressed && { opacity: 0.85 }]}
             accessibilityLabel="Retake photo"
           >
-            <Ionicons name="camera-outline" size={20} color={D.ink} />
-            <Text style={sc.retakeText}>Retake</Text>
+            <Text style={sc.secondaryBtnText}>Retake</Text>
           </Pressable>
           <Pressable
-            onPress={() => handleUsePhoto(state.uri, state.width, state.height)}
-            style={sc.useBtn}
+            onPress={() => handleUsePhoto(state.uri)}
+            style={({ pressed }) => [sc.primaryBtn, { flex: 1 }, pressed && { opacity: 0.85 }]}
             accessibilityLabel="Use this photo"
           >
-            <Text style={sc.useBtnText}>Use photo</Text>
+            <Text style={sc.primaryBtnText}>Use photo</Text>
           </Pressable>
         </View>
       </View>
@@ -601,10 +628,21 @@ export default function ScanScreen() {
 
   if (state.kind === "scanning") {
     return (
-      <View style={sc.root}>
+      <View style={sc.root} onLayout={onRootLayout}>
         <Stack.Screen options={{ headerShown: false }} />
         <Image source={{ uri: state.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-        <ScanningOverlay />
+        <FrameMask frame={frame}>
+          <ScanLine size={frame.size} />
+        </FrameMask>
+        <View style={[sc.scanStatus, { top: frame.y + frame.size + 24 }]} pointerEvents="none">
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={sc.statusTitle}>Identifying your plant</Text>
+            <Text style={[sc.captionText, { textAlign: "left" }]}>
+              {slow ? "Still working. A slow connection can take a little longer" : "This takes a few seconds"}
+            </Text>
+          </View>
+          <Sprout face="curious" height={112} />
+        </View>
       </View>
     );
   }
@@ -612,46 +650,124 @@ export default function ScanScreen() {
   // ── Results ───────────────────────────────────────────────────────────────────
 
   if (state.kind === "results") {
-    const photoH = SH * 0.50;
-    return (
-      <View style={[sc.root, { backgroundColor: D.bg }]}>
-        <Stack.Screen options={{ headerShown: false }} />
+    const best = state.results[0];
+    const confident = best.score >= GOOD_MATCH;
+    const retake = () => {
+      setShowAll(false);
+      setState({ kind: "camera" });
+    };
+    const closeBtn = (
+      <Pressable
+        onPress={retake}
+        style={[sc.iconBtn, { backgroundColor: D.raised }]}
+        accessibilityLabel="Retake photo"
+      >
+        <Ionicons name="close" size={22} color={D.ink} />
+      </Pressable>
+    );
 
-        {/* Photo — top half, rounded bottom edge */}
-        <View style={{ width: SW, height: photoH, overflow: "hidden", borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
-          <Image source={{ uri: state.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-          <LinearGradient
-            colors={["rgba(0,0,0,0.48)", "transparent"]}
-            locations={[0, 0.32]}
-            style={StyleSheet.absoluteFill}
-            pointerEvents="none"
-          />
-          <Pressable
-            onPress={() => setState({ kind: "camera" })}
-            style={[sc.iconBtn, { position: "absolute", top: top + 12, left: 16 }]}
-            accessibilityLabel="Retake photo"
+    // One strong match: show it on its own, with a one-tap confirm.
+    if (confident && !showAll) {
+      const common = best.commonNames[0];
+      const pct = Math.round(best.score * 100);
+      return (
+        <View style={[sc.root, { backgroundColor: D.bg }]} onLayout={onRootLayout}>
+          <Stack.Screen options={{ headerShown: false }} />
+          <ScrollView
+            contentContainerStyle={[sc.resultsPanel, { paddingTop: top + 8, paddingBottom: bottom + 24 }]}
+            showsVerticalScrollIndicator={false}
           >
-            <Ionicons name="close" size={24} color="#fff" />
-          </Pressable>
-        </View>
+            {closeBtn}
+            <View style={sc.disc}>
+              <Image source={{ uri: state.uri }} style={sc.discPhoto} resizeMode="cover" />
+              <View style={sc.discBadge}>
+                <Ionicons name="checkmark" size={18} color={D.onPrimary} />
+              </View>
+            </View>
 
-        {/* Results panel */}
-        <View style={[sc.resultsPanel, { paddingBottom: bottom + 20 }]}>
-          <Text style={sc.resultsPanelTitle}>Best matches</Text>
-          <Text style={sc.resultsPanelSub}>Select a result to add this plant</Text>
-          <View style={{ gap: 10, marginTop: 16 }}>
-            {state.results.map((r) => (
-              <ResultChip
+            <Text style={sc.matchLead}>Looks like</Text>
+            <Text style={sc.matchName}>{common ?? best.scientificName}</Text>
+            {common ? <Text style={sc.matchSpecies}>{best.scientificName}</Text> : null}
+
+            <View style={sc.matchMeterWrap}>
+              <Text style={sc.matchPct}>{pct}% match</Text>
+              <View style={sc.meter}>
+                <View style={[sc.meterFill, { width: `${pct}%`, backgroundColor: D.primary }]} />
+              </View>
+            </View>
+
+            {state.results.length > 1 && (
+              <Pressable
+                onPress={() => setShowAll(true)}
+                style={({ pressed }) => [sc.otherRow, pressed && { backgroundColor: D.raised }]}
+                accessibilityRole="button"
+              >
+                <Text style={sc.otherText}>Not right? See other matches</Text>
+                <Ionicons name="chevron-forward" size={16} color={D.faint} />
+              </Pressable>
+            )}
+
+            <View style={{ flex: 1, minHeight: 24 }} />
+            <View style={{ alignItems: "center" }}>
+              <Sprout face="delighted" height={128} />
+            </View>
+            <Pressable
+              onPress={() => handlePickResult(state.uri, best)}
+              style={({ pressed }) => [sc.primaryBtn, { marginTop: 16 }, pressed && { opacity: 0.85 }]}
+            >
+              <Text style={sc.primaryBtnText}>That's it</Text>
+            </Pressable>
+          </ScrollView>
+        </View>
+      );
+    }
+
+    // Several candidates: let the user pick.
+    return (
+      <View style={[sc.root, { backgroundColor: D.bg }]} onLayout={onRootLayout}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <ScrollView
+          contentContainerStyle={[sc.resultsPanel, { paddingTop: top + 8, paddingBottom: bottom + 24 }]}
+          showsVerticalScrollIndicator={false}
+        >
+          {closeBtn}
+
+          {/* The square that was identified, shown as a specimen disc */}
+          <View style={sc.disc}>
+            <Image source={{ uri: state.uri }} style={sc.discPhoto} resizeMode="cover" />
+          </View>
+
+          <Text style={sc.resultsTitle}>Best matches</Text>
+          <Text style={sc.resultsSub}>
+            {confident
+              ? "Tap the one that matches your plant"
+              : "No strong match. Pick the closest one, or retake the photo closer up"}
+          </Text>
+          <View style={{ gap: 8, marginTop: 24 }}>
+            {state.results.map((r, i) => (
+              <ResultRow
                 key={r.scientificName}
                 result={r}
+                best={i === 0}
                 onPress={() => handlePickResult(state.uri, r)}
               />
             ))}
           </View>
-          <Pressable onPress={() => goManual()} style={{ alignSelf: "center", marginTop: 16 }}>
-            <Text style={sc.linkText}>Enter manually instead</Text>
+
+          <View style={{ flex: 1, minHeight: 24 }} />
+          <View style={sc.retakeRow}>
+            <Pressable
+              onPress={retake}
+              style={({ pressed }) => [sc.secondaryBtn, { flex: 1 }, pressed && { opacity: 0.85 }]}
+            >
+              <Text style={sc.secondaryBtnText}>Retake photo</Text>
+            </Pressable>
+            {!confident && <Sprout face="wondering" height={88} />}
+          </View>
+          <Pressable onPress={() => goManual()} hitSlop={8} style={{ alignSelf: "center", marginTop: 16 }}>
+            <Text style={sc.linkText}>Search by name instead</Text>
           </Pressable>
-        </View>
+        </ScrollView>
       </View>
     );
   }
@@ -659,23 +775,18 @@ export default function ScanScreen() {
   // ── Resolving ─────────────────────────────────────────────────────────────────
 
   if (state.kind === "resolving") {
-    const displayName = state.chosen.commonNames[0] ?? state.chosen.scientificName;
+    const common = state.chosen.commonNames[0];
     return (
       <View style={sc.root}>
         <Stack.Screen options={{ headerShown: false }} />
-        <Image source={{ uri: state.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.65)", alignItems: "center", justifyContent: "center", paddingHorizontal: 36 }]}>
-          <View style={sc.resolvingIcon}>
-            <Ionicons name="leaf" size={32} color={D.sage} />
-          </View>
-          <Text style={sc.resolvingName}>{displayName}</Text>
-          <Text style={sc.resolvingSpecies} numberOfLines={2}>{state.chosen.scientificName}</Text>
-          <View style={sc.resolvingDots}>
-            <PulsingDot delay={0} />
-            <PulsingDot delay={220} />
-            <PulsingDot delay={440} />
-          </View>
-          <Text style={sc.resolvingHint}>Confirming details…</Text>
+        <Image source={{ uri: state.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" blurRadius={24} />
+        <View style={[StyleSheet.absoluteFill, sc.resolving]}>
+          <Text style={sc.resolvingName}>{common ?? state.chosen.scientificName}</Text>
+          {common ? (
+            <Text style={sc.resolvingSpecies} numberOfLines={2}>{state.chosen.scientificName}</Text>
+          ) : null}
+          <ActivityIndicator color={D.ink} style={{ marginTop: 28 }} />
+          <Text style={sc.resolvingHint}>Looking up its care needs</Text>
         </View>
       </View>
     );
@@ -725,24 +836,21 @@ export default function ScanScreen() {
           <Text style={sc.errTitle}>{cfg.title}</Text>
           <Text style={sc.errBody}>{cfg.body}</Text>
           <View style={sc.errorBtns}>
-            {cfg.showRetry && state.uri && (
+            {cfg.showRetry && (
               <Pressable
-                onPress={() =>
-                  setState({ kind: "preview", uri: state.uri!, width: 1280, height: 1280 })
-                }
-                style={sc.retakeBtn}
+                onPress={() => setState({ kind: "camera" })}
+                style={({ pressed }) => [sc.secondaryBtn, pressed && { opacity: 0.85 }]}
                 accessibilityLabel="Retake photo"
               >
-                <Ionicons name="camera-outline" size={18} color={D.ink} />
-                <Text style={sc.retakeText}>Retake</Text>
+                <Text style={sc.secondaryBtnText}>Retake</Text>
               </Pressable>
             )}
             <Pressable
               onPress={() => goManual(state.hintName)}
-              style={sc.useBtn}
+              style={({ pressed }) => [sc.primaryBtn, { flex: 1 }, pressed && { opacity: 0.85 }]}
               accessibilityLabel="Search by name"
             >
-              <Text style={sc.useBtnText}>Enter manually</Text>
+              <Text style={sc.primaryBtnText}>Search by name</Text>
             </Pressable>
           </View>
         </View>
@@ -756,7 +864,7 @@ export default function ScanScreen() {
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 const sc = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#000" },
+  root: { flex: 1, backgroundColor: D.shadow },
 
   // Top bar
   topBar: {
@@ -772,30 +880,53 @@ const sc = StyleSheet.create({
     zIndex: 10,
   },
   iconBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "rgba(0,0,0,0.40)",
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: alpha(D.shadow, 0.4),
     alignItems: "center",
     justifyContent: "center",
   },
 
-  // Viewfinder
+  // Frame
+  veil: { position: "absolute", backgroundColor: VEIL },
   corner: {
     position: "absolute",
     width: 28,
     height: 28,
-    borderColor: "#ffffff",
-    borderRadius: 2,
+    borderColor: D.primary,
+    borderRadius: 4,
   },
-  hint: {
+  caption: {
     position: "absolute",
-    bottom: -28,
-    alignSelf: "center",
+    left: 24,
+    right: 24,
+    alignItems: "center",
+    gap: 4,
+  },
+  captionText: {
     fontFamily: F.r,
-    fontSize: 13,
-    color: "rgba(255,255,255,0.80)",
+    fontSize: 14,
+    lineHeight: 20,
+    color: alpha(D.ink, 0.72),
     textAlign: "center",
+  },
+  scanStatus: {
+    position: "absolute",
+    left: 24,
+    right: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  statusTitle: { fontFamily: F.x, fontSize: 24, lineHeight: 30, color: WHITE },
+  scanLine: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 2,
+    backgroundColor: D.primary,
   },
 
   // Bottom bar
@@ -811,93 +942,70 @@ const sc = StyleSheet.create({
     zIndex: 10,
   },
   galleryBtn: {
-    width: 52,
-    height: 52,
-    borderRadius: 14,
-    backgroundColor: "rgba(0,0,0,0.45)",
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: alpha(D.shadow, 0.4),
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
   },
-  galleryThumb: { width: 52, height: 52 },
+  galleryThumb: { width: 48, height: 48 },
   shutter: {
     width: 76,
     height: 76,
     borderRadius: 38,
-    backgroundColor: "rgba(255,255,255,0.25)",
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 3,
-    borderColor: "#fff",
+    borderWidth: 4,
+    borderColor: WHITE,
   },
   shutterInner: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: "#fff",
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: WHITE,
   },
 
-  // Scanning overlay
-  sweepWrap: {
+  // Tips
+  sheet: {
     position: "absolute",
-    left: 0,
-    right: 0,
-    height: 80,
-    marginTop: -40,
-  },
-  sweepBand: {
-    position: "absolute",
-    top: 0,
     left: 0,
     right: 0,
     bottom: 0,
+    paddingHorizontal: 24,
+    paddingTop: 28,
+    backgroundColor: D.card,
+    borderTopLeftRadius: R.card,
+    borderTopRightRadius: R.card,
+    borderTopWidth: 1,
+    borderColor: D.hair,
   },
-  sweepLine: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    height: 2.5,
-    top: "50%",
-    backgroundColor: "rgba(127,181,97,0.95)",
-    shadowColor: D.green,
-    shadowOpacity: 0.9,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 0 },
-  },
-  scanCorner: {
-    position: "absolute",
-    width: 28,
-    height: 28,
-    borderColor: D.sage,
-    borderRadius: 3,
-  },
-  dot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: D.sage,
-  },
-  scanDots: {
-    flexDirection: "row",
-    gap: 5,
-    marginBottom: 10,
-  },
-  scanMsgWrap: {
-    position: "absolute",
-    bottom: "12%",
-    left: 0,
-    right: 0,
+  sheetTitle: { fontFamily: F.x, fontSize: 22, color: D.ink },
+  tipRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  tipText: { flex: 1, fontFamily: F.r, fontSize: 15, lineHeight: 20, color: D.ink },
+
+  // Buttons
+  primaryBtn: {
+    height: 52,
+    borderRadius: R.pill,
+    backgroundColor: D.primary,
     alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 24,
   },
-  scanMsg: {
-    fontFamily: F.m,
-    fontSize: 15,
-    color: "rgba(255,255,255,0.88)",
-    textShadowColor: "rgba(0,0,0,0.6)",
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
-    textAlign: "center",
+  primaryBtnText: { fontFamily: F.d, fontSize: 16, color: D.onPrimary },
+  secondaryBtn: {
+    height: 52,
+    borderRadius: R.pill,
+    paddingHorizontal: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: alpha(D.ink, 0.28),
+    backgroundColor: alpha(D.shadow, 0.25),
   },
+  secondaryBtnText: { fontFamily: F.s, fontSize: 15, color: D.ink },
 
   // Preview
   previewBar: {
@@ -906,17 +1014,16 @@ const sc = StyleSheet.create({
     left: 0,
     right: 0,
     alignItems: "center",
-    paddingBottom: 12,
     zIndex: 10,
   },
-  previewTitle: {
-    fontFamily: F.d,
-    fontSize: 18,
-    color: "#fff",
-    textShadowColor: "rgba(0,0,0,0.5)",
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
+  titlePill: {
+    height: 40,
+    paddingHorizontal: 20,
+    borderRadius: 20,
+    justifyContent: "center",
+    backgroundColor: alpha(D.shadow, 0.5),
   },
+  previewTitle: { fontFamily: F.d, fontSize: 17, color: WHITE },
   previewActions: {
     position: "absolute",
     bottom: 0,
@@ -924,117 +1031,131 @@ const sc = StyleSheet.create({
     right: 0,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 14,
-    paddingHorizontal: 24,
-  },
-  retakeBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    borderRadius: R.pill,
-    backgroundColor: "rgba(255,255,255,0.15)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.3)",
-  },
-  retakeText: { fontFamily: F.s, fontSize: 15, color: D.ink },
-  useBtn: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: R.pill,
-    backgroundColor: D.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  useBtnText: { fontFamily: F.d, fontSize: 16, color: D.onPrimary },
-
-  // Results panel
-  resultsPanel: {
-    flex: 1,
-    paddingHorizontal: 20,
-    paddingTop: 20,
-  },
-  resultsPanelTitle: {
-    fontFamily: F.x,
-    fontSize: 22,
-    color: D.ink,
-    letterSpacing: -0.3,
-  },
-  resultsPanelSub: {
-    fontFamily: F.r,
-    fontSize: 13,
-    color: D.sub,
-    marginTop: 3,
-  },
-
-  // Result chips
-  chip: {
-    flexDirection: "row",
-    alignItems: "center",
     gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    borderRadius: R.card,
+    paddingHorizontal: 24,
+  },
+
+  // Results
+  resultsPanel: {
+    flexGrow: 1,
+    paddingHorizontal: 20,
+  },
+  retakeRow: { flexDirection: "row", alignItems: "flex-end", gap: 12 },
+  discBadge: {
+    position: "absolute",
+    right: 6,
+    bottom: 6,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: D.primary,
+    borderWidth: 3,
+    borderColor: D.bg,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  matchLead: { fontFamily: F.r, fontSize: 15, color: D.sub, textAlign: "center", marginTop: 24 },
+  matchName: { fontFamily: F.x, fontSize: 30, lineHeight: 36, color: D.ink, textAlign: "center", marginTop: 2 },
+  matchSpecies: {
+    fontFamily: F.r,
+    fontStyle: "italic",
+    fontSize: 15,
+    color: D.sub,
+    textAlign: "center",
+    marginTop: 4,
+  },
+  matchMeterWrap: { marginTop: 24, paddingHorizontal: 24, gap: 8 },
+  matchPct: {
+    fontFamily: F.d,
+    fontSize: 20,
+    color: D.primary,
+    textAlign: "center",
+    fontVariant: ["tabular-nums"],
+  },
+  otherRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    marginTop: 24,
+    alignSelf: "center",
+    height: 44,
+    paddingHorizontal: 20,
+    borderRadius: 22,
     backgroundColor: D.card,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.07)",
+    borderColor: D.hair,
   },
-  chipThumb: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
+  otherText: { fontFamily: F.s, fontSize: 14, color: D.ink },
+  // Photo in a thin ring with a small gap, so it reads as a framed specimen.
+  disc: {
+    alignSelf: "center",
+    width: DISC + 16,
+    height: DISC + 16,
+    borderRadius: (DISC + 16) / 2,
+    padding: 7,
+    borderWidth: 1.5,
+    borderColor: alpha(D.primary, 0.7),
+    marginTop: 4,
   },
-  chipName: { fontFamily: F.s, fontSize: 15, color: D.ink },
-  chipSpecies: { fontFamily: F.r, fontStyle: "italic", fontSize: 12, color: D.sub, marginTop: 2 },
-  confPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: R.pill,
+  discPhoto: {
+    width: DISC,
+    height: DISC,
+    borderRadius: DISC / 2,
+    backgroundColor: D.card,
   },
-  confText: { fontFamily: F.s, fontSize: 12 },
+  resultsTitle: { fontFamily: F.x, fontSize: 24, color: D.ink, textAlign: "center", marginTop: 24 },
+  resultsSub: {
+    fontFamily: F.r,
+    fontSize: 14,
+    lineHeight: 20,
+    color: D.sub,
+    textAlign: "center",
+    marginTop: 4,
+    paddingHorizontal: 16,
+  },
+  row: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 16,
+    borderRadius: R.tile,
+    backgroundColor: D.card,
+    borderWidth: 1,
+    borderColor: D.hair,
+    gap: 12,
+  },
+  rowTop: { flexDirection: "row", alignItems: "center", gap: 8 },
+  rowName: { fontFamily: F.s, fontSize: 16, color: D.ink },
+  // Scientific names are italic by botanical convention.
+  rowSpecies: { fontFamily: F.r, fontStyle: "italic", fontSize: 13, color: D.sub, marginTop: 2 },
+  rowPct: {
+    fontFamily: F.s,
+    fontSize: 15,
+    color: D.sub,
+    fontVariant: ["tabular-nums"],
+    minWidth: 40,
+    textAlign: "right",
+  },
+  meter: { height: 4, borderRadius: 2, backgroundColor: D.track, overflow: "hidden" },
+  meterFill: { height: 4, borderRadius: 2 },
 
   // Resolving
-  resolvingIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: "rgba(111,154,91,0.16)",
-    borderWidth: 1,
-    borderColor: "rgba(111,154,91,0.32)",
+  resolving: {
+    backgroundColor: alpha(D.bg, 0.72),
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 22,
+    paddingHorizontal: 36,
   },
-  resolvingName: {
-    fontFamily: F.x,
-    fontSize: 26,
-    color: D.ink,
-    textAlign: "center",
-    letterSpacing: -0.3,
-  },
+  resolvingName: { fontFamily: F.x, fontSize: 28, color: D.ink, textAlign: "center" },
   resolvingSpecies: {
     fontFamily: F.r,
     fontStyle: "italic",
-    fontSize: 14,
+    fontSize: 15,
     color: D.sub,
     textAlign: "center",
-    marginTop: 6,
+    marginTop: 4,
   },
-  resolvingDots: {
-    flexDirection: "row",
-    gap: 6,
-    marginTop: 26,
-  },
-  resolvingHint: {
-    fontFamily: F.r,
-    fontSize: 13,
-    color: D.faint,
-    marginTop: 10,
-  },
+  resolvingHint: { fontFamily: F.r, fontSize: 14, color: D.sub, marginTop: 12 },
 
   // Permission
   permWrap: {
@@ -1046,7 +1167,7 @@ const sc = StyleSheet.create({
   permBody: { fontFamily: F.r, fontSize: 15, lineHeight: 22, color: D.sub, marginTop: 12 },
   permBtn: {
     marginTop: 28,
-    height: 54,
+    height: 52,
     borderRadius: R.pill,
     backgroundColor: D.primary,
     alignItems: "center",
@@ -1070,7 +1191,7 @@ const sc = StyleSheet.create({
     ...SHADOW,
   },
   errTitle: { fontFamily: F.x, fontSize: 26, color: D.ink, marginTop: 20, lineHeight: 32 },
-  errBody: { fontFamily: F.r, fontSize: 15, lineHeight: 22, color: D.sub, marginTop: 10 },
+  errBody: { fontFamily: F.r, fontSize: 15, lineHeight: 22, color: D.sub, marginTop: 12 },
   errorBtns: {
     flexDirection: "row",
     gap: 12,
