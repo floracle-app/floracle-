@@ -178,14 +178,23 @@ async function resolveSpecies(
 
 // ── FrameMask: darkens everything outside the square ─────────────────────────
 
-function FrameMask({ frame, children }: { frame: Frame; children?: ReactNode }) {
+function FrameMask({
+  frame,
+  veil = VEIL,
+  children,
+}: {
+  frame: Frame;
+  veil?: string;
+  children?: ReactNode;
+}) {
   const { x, y, size } = frame;
+  const v = { backgroundColor: veil };
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <View style={[sc.veil, { top: 0, left: 0, right: 0, height: y }]} />
-      <View style={[sc.veil, { top: y + size, left: 0, right: 0, bottom: 0 }]} />
-      <View style={[sc.veil, { top: y, left: 0, width: x, height: size }]} />
-      <View style={[sc.veil, { top: y, left: x + size, right: 0, height: size }]} />
+      <View style={[sc.veil, v, { top: 0, left: 0, right: 0, height: y }]} />
+      <View style={[sc.veil, v, { top: y + size, left: 0, right: 0, bottom: 0 }]} />
+      <View style={[sc.veil, v, { top: y, left: 0, width: x, height: size }]} />
+      <View style={[sc.veil, v, { top: y, left: x + size, right: 0, height: size }]} />
       {/* Inside the square: anything drawn here (the scan line) is clipped to it */}
       <View style={{ position: "absolute", left: x, top: y, width: size, height: size, overflow: "hidden" }}>
         {children}
@@ -596,8 +605,8 @@ export default function ScanScreen() {
         <Stack.Screen options={{ headerShown: false }} />
         <Image source={{ uri: state.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
         <FrameMask frame={frame} />
-        <View style={[sc.previewBar, { paddingTop: top + 16 }]}>
-          <View style={sc.titlePill}>
+        <View style={[sc.previewBar, { paddingTop: top + 12 }]}>
+          <View style={sc.titleBar}>
             <Text style={sc.previewTitle}>Use this photo?</Text>
           </View>
         </View>
@@ -605,9 +614,12 @@ export default function ScanScreen() {
           <Text style={sc.captionText}>Only the square is sent to identify your plant</Text>
         </FrameCaption>
         <View style={[sc.previewActions, { paddingBottom: bottom + 24 }]}>
+          <View style={sc.previewSprout} pointerEvents="none">
+            <Sprout face="curious" height={96} />
+          </View>
           <Pressable
             onPress={() => setState({ kind: "camera" })}
-            style={({ pressed }) => [sc.secondaryBtn, pressed && { opacity: 0.85 }]}
+            style={({ pressed }) => [sc.secondaryBtn, { flex: 1 }, pressed && { opacity: 0.85 }]}
             accessibilityLabel="Retake photo"
           >
             <Text style={sc.secondaryBtnText}>Retake</Text>
@@ -631,17 +643,17 @@ export default function ScanScreen() {
       <View style={sc.root} onLayout={onRootLayout}>
         <Stack.Screen options={{ headerShown: false }} />
         <Image source={{ uri: state.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-        <FrameMask frame={frame}>
+        <FrameMask frame={frame} veil={alpha(D.bg, 0.94)}>
           <ScanLine size={frame.size} />
         </FrameMask>
-        <View style={[sc.scanStatus, { top: frame.y + frame.size + 24 }]} pointerEvents="none">
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={sc.statusTitle}>Identifying your plant</Text>
+        <View style={[sc.scanStatus, { bottom: bottom + 32 }]} pointerEvents="none">
+          <View style={{ flex: 1, gap: 8 }}>
+            <Text style={sc.statusTitle}>Identifying{"\n"}your plant</Text>
             <Text style={[sc.captionText, { textAlign: "left" }]}>
               {slow ? "Still working. A slow connection can take a little longer" : "This takes a few seconds"}
             </Text>
           </View>
-          <Sprout face="curious" height={112} />
+          <Sprout face="curious" height={136} />
         </View>
       </View>
     );
@@ -678,21 +690,21 @@ export default function ScanScreen() {
             showsVerticalScrollIndicator={false}
           >
             {closeBtn}
-            <View style={sc.disc}>
+            {/* Above the card (zIndex for iOS, elevation for Android, where the card's own
+                elevation would otherwise draw it on top) */}
+            <View style={[sc.disc, { zIndex: 1, elevation: 8, backgroundColor: D.bg }]}>
               <Image source={{ uri: state.uri }} style={sc.discPhoto} resizeMode="cover" />
               <View style={sc.discBadge}>
                 <Ionicons name="checkmark" size={18} color={D.onPrimary} />
               </View>
             </View>
 
-            <Text style={sc.matchLead}>Looks like</Text>
-            <Text style={sc.matchName}>{common ?? best.scientificName}</Text>
-            {common ? <Text style={sc.matchSpecies}>{best.scientificName}</Text> : null}
-
-            <View style={sc.matchMeterWrap}>
+            <View style={sc.matchCard}>
+              <Text style={sc.matchName}>Looks like{"\n"}{common ?? best.scientificName}</Text>
+              {common ? <Text style={sc.matchSpecies}>{best.scientificName}</Text> : null}
               <Text style={sc.matchPct}>{pct}% match</Text>
-              <View style={sc.meter}>
-                <View style={[sc.meterFill, { width: `${pct}%`, backgroundColor: D.primary }]} />
+              <View style={[sc.meter, { height: 8, borderRadius: 4, alignSelf: "stretch" }]}>
+                <View style={[sc.meterFill, { height: 8, borderRadius: 4, width: `${pct}%`, backgroundColor: D.primary }]} />
               </View>
             </View>
 
@@ -702,14 +714,18 @@ export default function ScanScreen() {
                 style={({ pressed }) => [sc.otherRow, pressed && { backgroundColor: D.raised }]}
                 accessibilityRole="button"
               >
-                <Text style={sc.otherText}>Not right? See other matches</Text>
-                <Ionicons name="chevron-forward" size={16} color={D.faint} />
+                <Image source={{ uri: state.uri }} style={sc.otherThumb} resizeMode="cover" />
+                <View style={{ flex: 1 }}>
+                  <Text style={sc.otherLead}>Not right?</Text>
+                  <Text style={sc.otherText}>See other matches</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={D.faint} />
               </Pressable>
             )}
 
             <View style={{ flex: 1, minHeight: 24 }} />
             <View style={{ alignItems: "center" }}>
-              <Sprout face="delighted" height={128} />
+              <Sprout face="delighted" height={152} />
             </View>
             <Pressable
               onPress={() => handlePickResult(state.uri, best)}
@@ -762,7 +778,11 @@ export default function ScanScreen() {
             >
               <Text style={sc.secondaryBtnText}>Retake photo</Text>
             </Pressable>
-            {!confident && <Sprout face="wondering" height={88} />}
+            {!confident && (
+              <View style={sc.listSprout} pointerEvents="none">
+                <Sprout face="wondering" height={96} />
+              </View>
+            )}
           </View>
           <Pressable onPress={() => goManual()} hitSlop={8} style={{ alignSelf: "center", marginTop: 16 }}>
             <Text style={sc.linkText}>Search by name instead</Text>
@@ -801,9 +821,9 @@ export default function ScanScreen() {
       showRetry: true,
     },
     not_found: {
-      title: "We couldn't identify this one",
-      body: "This plant isn't in our database yet. Search by name and we'll help you find it.",
-      showRetry: false,
+      title: "We couldn't recognise this plant",
+      body: "Try again with the plant filling the square and its leaves in focus, or search by name.",
+      showRetry: true,
     },
     rate_limit: {
       title: "Scanning is busy today",
@@ -822,37 +842,39 @@ export default function ScanScreen() {
     return (
       <View style={[sc.root, { backgroundColor: D.bg }]}>
         <Stack.Screen options={{ headerShown: false }} />
-        <View style={[sc.errorWrap, { paddingTop: top + 20, paddingBottom: bottom + 32 }]}>
-          <Pressable onPress={goBack} style={[sc.iconBtn, { alignSelf: "flex-start" }]}>
-            <Ionicons name="close" size={24} color={D.ink} />
+        <View style={[sc.errorWrap, { paddingTop: top + 8, paddingBottom: bottom + 24 }]}>
+          <Pressable
+            onPress={goBack}
+            style={[sc.iconBtn, { backgroundColor: D.raised }]}
+            accessibilityLabel="Close"
+          >
+            <Ionicons name="close" size={22} color={D.ink} />
           </Pressable>
-          <View style={sc.errorIcon}>
-            <Ionicons
-              name={state.type === "rate_limit" ? "timer-outline" : "leaf-outline"}
-              size={40}
-              color={D.primary}
-            />
+          <View style={sc.errorCenter}>
+            <Sprout face="wondering" height={168} />
+            <Text style={sc.errTitle}>{cfg.title}</Text>
+            <Text style={sc.errBody}>{cfg.body}</Text>
           </View>
-          <Text style={sc.errTitle}>{cfg.title}</Text>
-          <Text style={sc.errBody}>{cfg.body}</Text>
-          <View style={sc.errorBtns}>
-            {cfg.showRetry && (
-              <Pressable
-                onPress={() => setState({ kind: "camera" })}
-                style={({ pressed }) => [sc.secondaryBtn, pressed && { opacity: 0.85 }]}
-                accessibilityLabel="Retake photo"
-              >
-                <Text style={sc.secondaryBtnText}>Retake</Text>
-              </Pressable>
-            )}
+          {cfg.showRetry && (
             <Pressable
-              onPress={() => goManual(state.hintName)}
-              style={({ pressed }) => [sc.primaryBtn, { flex: 1 }, pressed && { opacity: 0.85 }]}
-              accessibilityLabel="Search by name"
+              onPress={() => setState({ kind: "camera" })}
+              style={({ pressed }) => [sc.primaryBtn, pressed && { opacity: 0.85 }]}
+              accessibilityLabel="Retake photo"
             >
-              <Text style={sc.primaryBtnText}>Search by name</Text>
+              <Text style={sc.primaryBtnText}>Retake photo</Text>
             </Pressable>
-          </View>
+          )}
+          <Pressable
+            onPress={() => goManual(state.hintName)}
+            style={({ pressed }) => [
+              cfg.showRetry ? sc.secondaryBtn : sc.primaryBtn,
+              { marginTop: 12 },
+              pressed && { opacity: 0.85 },
+            ]}
+            accessibilityLabel="Search by name"
+          >
+            <Text style={cfg.showRetry ? sc.secondaryBtnText : sc.primaryBtnText}>Search by name</Text>
+          </Pressable>
         </View>
       </View>
     );
@@ -916,10 +938,10 @@ const sc = StyleSheet.create({
     left: 24,
     right: 16,
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-end",
     gap: 12,
   },
-  statusTitle: { fontFamily: F.x, fontSize: 24, lineHeight: 30, color: WHITE },
+  statusTitle: { fontFamily: F.x, fontSize: 30, lineHeight: 36, color: WHITE },
   scanLine: {
     position: "absolute",
     left: 0,
@@ -1016,14 +1038,19 @@ const sc = StyleSheet.create({
     alignItems: "center",
     zIndex: 10,
   },
-  titlePill: {
-    height: 40,
-    paddingHorizontal: 20,
-    borderRadius: 20,
+  titleBar: {
+    alignSelf: "stretch",
+    marginHorizontal: 16,
+    height: 52,
+    borderRadius: R.tile,
+    alignItems: "center",
     justifyContent: "center",
-    backgroundColor: alpha(D.shadow, 0.5),
+    backgroundColor: alpha(D.bg, 0.72),
+    borderWidth: 1,
+    borderColor: D.hair,
   },
-  previewTitle: { fontFamily: F.d, fontSize: 17, color: WHITE },
+  previewTitle: { fontFamily: F.x, fontSize: 20, color: WHITE },
+  previewSprout: { position: "absolute", right: 16, bottom: "100%", marginBottom: -8 },
   previewActions: {
     position: "absolute",
     bottom: 0,
@@ -1040,7 +1067,8 @@ const sc = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: 20,
   },
-  retakeRow: { flexDirection: "row", alignItems: "flex-end", gap: 12 },
+  retakeRow: { flexDirection: "row", alignItems: "center", marginTop: 24 },
+  listSprout: { position: "absolute", right: -4, bottom: -12 },
   discBadge: {
     position: "absolute",
     right: 6,
@@ -1054,8 +1082,18 @@ const sc = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  matchLead: { fontFamily: F.r, fontSize: 15, color: D.sub, textAlign: "center", marginTop: 24 },
-  matchName: { fontFamily: F.x, fontSize: 30, lineHeight: 36, color: D.ink, textAlign: "center", marginTop: 2 },
+  // The card sits under the disc; the disc overlaps its top edge.
+  matchCard: {
+    marginTop: -(DISC + 16) / 2,
+    paddingTop: (DISC + 16) / 2 + 16,
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+    borderRadius: R.card,
+    backgroundColor: D.card,
+    alignItems: "center",
+    ...SHADOW,
+  },
+  matchName: { fontFamily: F.x, fontSize: 28, lineHeight: 34, color: D.ink, textAlign: "center" },
   matchSpecies: {
     fontFamily: F.r,
     fontStyle: "italic",
@@ -1064,29 +1102,29 @@ const sc = StyleSheet.create({
     textAlign: "center",
     marginTop: 4,
   },
-  matchMeterWrap: { marginTop: 24, paddingHorizontal: 24, gap: 8 },
   matchPct: {
-    fontFamily: F.d,
-    fontSize: 20,
+    fontFamily: F.x,
+    fontSize: 28,
     color: D.primary,
     textAlign: "center",
     fontVariant: ["tabular-nums"],
+    marginTop: 16,
+    marginBottom: 8,
   },
   otherRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-    marginTop: 24,
-    alignSelf: "center",
-    height: 44,
-    paddingHorizontal: 20,
-    borderRadius: 22,
+    gap: 12,
+    marginTop: 12,
+    padding: 12,
+    borderRadius: R.tile,
     backgroundColor: D.card,
     borderWidth: 1,
     borderColor: D.hair,
   },
-  otherText: { fontFamily: F.s, fontSize: 14, color: D.ink },
+  otherThumb: { width: 40, height: 40, borderRadius: 20 },
+  otherLead: { fontFamily: F.r, fontSize: 13, color: D.sub },
+  otherText: { fontFamily: F.s, fontSize: 15, color: D.primary },
   // Photo in a thin ring with a small gap, so it reads as a framed specimen.
   disc: {
     alignSelf: "center",
@@ -1178,26 +1216,11 @@ const sc = StyleSheet.create({
   // Error
   errorWrap: {
     flex: 1,
-    paddingHorizontal: 28,
+    paddingHorizontal: 20,
   },
-  errorIcon: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: D.raised,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 40,
-    ...SHADOW,
-  },
-  errTitle: { fontFamily: F.x, fontSize: 26, color: D.ink, marginTop: 20, lineHeight: 32 },
-  errBody: { fontFamily: F.r, fontSize: 15, lineHeight: 22, color: D.sub, marginTop: 12 },
-  errorBtns: {
-    flexDirection: "row",
-    gap: 12,
-    marginTop: 28,
-  },
-
+  errorCenter: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  errTitle: { fontFamily: F.x, fontSize: 26, color: D.ink, marginTop: 24, lineHeight: 32, textAlign: "center" },
+  errBody: { fontFamily: F.r, fontSize: 15, lineHeight: 22, color: D.sub, marginTop: 8, textAlign: "center" },
   // Shared
   linkText: { fontFamily: F.s, fontSize: 14, color: D.primary },
 });

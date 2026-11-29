@@ -464,9 +464,9 @@ export default function SearchStep() {
 
 const s = StyleSheet.create({
   body: { paddingTop: 20, paddingBottom: 24 },
-  kicker: { fontFamily: F.s, fontSize: 14, color: D.primary },
-  title: { fontFamily: F.x, fontSize: 32, lineHeight: 37, letterSpacing: -0.6, color: D.ink, marginTop: 6 },
-  subtitle: { fontFamily: F.r, fontSize: 17, lineHeight: 25, color: D.sub, marginTop: 10 },
+  kicker: { fontFamily: F.s, fontSize: 14, color: D.primary, textAlign: "center" },
+  title: { fontFamily: F.x, fontSize: 32, lineHeight: 37, letterSpacing: -0.6, color: D.ink, marginTop: 6, textAlign: "center" },
+  subtitle: { fontFamily: F.r, fontSize: 16, lineHeight: 23, color: D.sub, marginTop: 8, textAlign: "center", paddingHorizontal: 8 },
   field: { marginTop: 24, minHeight: 56, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, ...SHADOW, borderRadius: R.pill, borderWidth: 2, borderColor: D.hair, backgroundColor: D.card },
   fieldOn: { borderColor: D.primary },
   input: { flex: 1, fontFamily: F.m, fontSize: 17, color: D.ink, paddingVertical: 12 },
@@ -492,5 +492,5 @@ const s = StyleSheet.create({
   scanSub: { fontFamily: F.r, fontSize: 14, lineHeight: 20, color: D.sub, marginTop: 2 },
   // Stands on the card's top edge, above the camera tile.
   sprout: { position: "absolute", top: -(SPROUT_H - 20), right: 56, width: SPROUT_W, height: SPROUT_H, zIndex: 1 },
-  searchLink: { fontFamily: F.s, fontSize: 14, color: D.primary },
+  searchLink: { fontFamily: F.s, fontSize: 15, color: D.primary },
 });

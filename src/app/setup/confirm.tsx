@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
 import { getCurrentUserId } from "../../auth";
 import { getApiUrl } from "../../config";
 import { D, F, R, SHADOW } from "../../Components/dashTheme";
@@ -38,6 +39,26 @@ const SIZE_LABEL = {
 } as const;
 
 type IconName = keyof typeof Ionicons.glyphMap;
+
+// A gentle amber arc where the photo meets the plant's name, like a label on a specimen jar.
+const ARC = 24;
+function PhotoArc() {
+  const curve = `M0 ${ARC} Q50 ${4 - ARC} 100 ${ARC}`; // peaks 2 units below the top
+  return (
+    <View style={{ marginTop: -ARC, height: ARC }} pointerEvents="none">
+      <Svg width="100%" height={ARC} viewBox={`0 0 100 ${ARC}`} preserveAspectRatio="none">
+        <Path d={`${curve} Z`} fill={D.card} />
+        <Path
+          d={curve}
+          stroke={D.primary}
+          strokeWidth={2}
+          fill="none"
+          vectorEffect="non-scaling-stroke"
+        />
+      </Svg>
+    </View>
+  );
+}
 
 // One fact as a small tile: icon, label, value.
 function Tile({ icon, color, label, value }: { icon: IconName; color: string; label: string; value: string }) {
@@ -212,6 +233,7 @@ export default function ConfirmStep() {
               <Ionicons name="leaf-outline" size={40} color={D.faint} />
             </View>
           )}
+          <PhotoArc />
           <View style={s.names}>
             <Text style={s.common}>{p.common_name}</Text>
             <Text style={s.latin}>{p.species}</Text>
@@ -270,14 +292,13 @@ const s = StyleSheet.create({
   screen: { flex: 1 },
   body: { flexGrow: 1, paddingTop: 20 },
   spacer: { flexGrow: 1, minHeight: 24 },
-  kicker: { fontFamily: F.s, fontSize: 14, color: D.primary },
-  title: { fontFamily: F.x, fontSize: 32, lineHeight: 37, letterSpacing: -0.6, color: D.ink, marginTop: 6 },
-  subtitle: { fontFamily: F.r, fontSize: 17, lineHeight: 25, color: D.sub, marginTop: 10 },
+  kicker: { fontFamily: F.s, fontSize: 14, color: D.primary, textAlign: "center" },
+  title: { fontFamily: F.x, fontSize: 32, lineHeight: 37, letterSpacing: -0.6, color: D.ink, marginTop: 6, textAlign: "center" },
+  subtitle: { fontFamily: F.r, fontSize: 16, lineHeight: 23, color: D.sub, marginTop: 8, textAlign: "center", paddingHorizontal: 8 },
   plantCard: { marginTop: 24, borderRadius: R.card, backgroundColor: D.card, overflow: "hidden", ...SHADOW },
-  photo: { width: "100%", height: 180, backgroundColor: D.raised },
+  photo: { width: "100%", height: 168, backgroundColor: D.raised },
   photoEmpty: { alignItems: "center", justifyContent: "center" },
-  // A thin amber line between the photo and the names, like a label on a specimen.
-  names: { alignItems: "center", paddingHorizontal: 16, paddingVertical: 16, borderTopWidth: 2, borderTopColor: D.primary },
+  names: { alignItems: "center", paddingHorizontal: 16, paddingTop: 4, paddingBottom: 16 },
   common: { fontFamily: F.x, fontSize: 24, color: D.ink, textAlign: "center" },
   latin: { fontFamily: F.r, fontStyle: "italic", fontSize: 15, color: D.sub, marginTop: 2, textAlign: "center" },
   credit: { fontFamily: F.r, fontSize: 12, color: D.sub, marginTop: 8 },
