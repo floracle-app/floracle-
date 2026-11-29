@@ -21,6 +21,11 @@ import {
 import { StepArt, StepNav } from "../../Components/StepTop";
 import { Plant, useWizard, useWizardFooter } from "../../Components/WizardContext";
 import plantsData from "../../data/plants.json";
+import sproutFaces from "../../../assets/sprout/sprout_faces.json";
+
+// Sprout perches on the scan card. Same artwork as onboarding and the scan screens.
+const SPROUT_H = 84;
+const SPROUT_W = Math.round((SPROUT_H * sproutFaces.size[0]) / sproutFaces.size[1]);
 
 export type { Plant } from "../../Components/WizardContext";
 
@@ -225,7 +230,7 @@ export default function SearchStep() {
                 style={({ pressed }) => [
                   s.row,
                   i > 0 && s.divider,
-                  !busy && pressed && { backgroundColor: D.sageSoft },
+                  !busy && pressed && { backgroundColor: D.raised },
                   busy && !saving && { opacity: 0.45 },
                 ]}
               >
@@ -281,7 +286,8 @@ export default function SearchStep() {
                 style={({ pressed }) => [
                   s.row,
                   i > 0 && s.divider,
-                  (on || pressed) && { backgroundColor: D.sageSoft },
+                  pressed && { backgroundColor: D.raised },
+                  on && { backgroundColor: D.mustardSoft },
                 ]}
               >
                 {p.photo_url ? (
@@ -314,22 +320,30 @@ export default function SearchStep() {
     switch (state.kind) {
       case "idle":
         return (
-          <View style={{ marginTop: 20 }}>
-            <Pressable
-              onPress={() => router.push("/setup/scan")}
-              accessibilityRole="button"
-              accessibilityLabel="Scan your plant"
-              style={({ pressed }) => [s.scanCard, pressed && { opacity: 0.85 }]}
-            >
-              <View style={s.scanIconWrap}>
-                <Ionicons name="scan-outline" size={34} color={D.primary} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={s.scanTitle}>Scan your plant</Text>
-                <Text style={s.scanSub}>Point your camera — we'll identify it</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color={D.faint} />
-            </Pressable>
+          <View style={{ marginTop: 8 }}>
+            <View style={{ marginTop: SPROUT_H - 20 }}>
+              <Image
+                source={require("../../../assets/sprout/sprout_face_curious.png")}
+                style={s.sprout}
+                resizeMode="contain"
+                accessible={false}
+              />
+              <Pressable
+                onPress={() => router.push("/setup/scan")}
+                accessibilityRole="button"
+                accessibilityLabel="Scan your plant"
+                style={({ pressed }) => [s.scanCard, pressed && { backgroundColor: D.raised }]}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={s.scanTitle}>Scan your plant</Text>
+                  <Text style={s.scanSub}>Point your camera and we'll identify it</Text>
+                </View>
+                <View style={s.scanIconWrap}>
+                  <Ionicons name="scan-outline" size={28} color={D.primary} />
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={D.faint} />
+              </Pressable>
+            </View>
             <Pressable
               onPress={() => inputRef.current?.focus()}
               accessibilityRole="button"
@@ -461,7 +475,7 @@ const s = StyleSheet.create({
   list: { marginTop: 8, borderRadius: R.card, backgroundColor: D.card, overflow: "hidden", ...SHADOW },
   row: { minHeight: 70, flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 10 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: D.line },
-  thumb: { width: 50, height: 50, borderRadius: 16, marginRight: 12, backgroundColor: D.sageSoft },
+  thumb: { width: 50, height: 50, borderRadius: 16, marginRight: 12, backgroundColor: D.raised },
   thumbEmpty: { alignItems: "center", justifyContent: "center" },
   common: { fontFamily: F.s, fontSize: 17, color: D.ink },
   latin: { fontFamily: F.r, fontStyle: "italic", fontSize: 14, color: D.sub, marginTop: 2 },
@@ -472,9 +486,11 @@ const s = StyleSheet.create({
   offlineText: { fontFamily: F.s, fontSize: 13, color: D.sub },
   widerBtn: { marginTop: 20, paddingVertical: 12, paddingHorizontal: 24, borderRadius: R.pill, borderWidth: 1.5, borderColor: D.primary },
   widerBtnText: { fontFamily: F.s, fontSize: 15, color: D.primary },
-  scanCard: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingVertical: 18, borderRadius: R.card, backgroundColor: D.card, ...SHADOW },
+  scanCard: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 20, paddingRight: 16, paddingVertical: 20, borderRadius: R.card, backgroundColor: D.card, ...SHADOW },
   scanIconWrap: { width: 52, height: 52, borderRadius: 16, backgroundColor: D.mustardSoft, alignItems: "center", justifyContent: "center" },
-  scanTitle: { fontFamily: F.s, fontSize: 17, color: D.ink },
-  scanSub: { fontFamily: F.r, fontSize: 13, color: D.sub, marginTop: 2 },
+  scanTitle: { fontFamily: F.x, fontSize: 20, color: D.ink },
+  scanSub: { fontFamily: F.r, fontSize: 14, lineHeight: 20, color: D.sub, marginTop: 2 },
+  // Stands on the card's top edge, above the camera tile.
+  sprout: { position: "absolute", top: -(SPROUT_H - 20), right: 56, width: SPROUT_W, height: SPROUT_H, zIndex: 1 },
   searchLink: { fontFamily: F.s, fontSize: 14, color: D.primary },
 });

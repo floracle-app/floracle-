@@ -37,6 +37,19 @@ const SIZE_LABEL = {
   large: "Large pot",
 } as const;
 
+type IconName = keyof typeof Ionicons.glyphMap;
+
+// One fact as a small tile: icon, label, value.
+function Tile({ icon, color, label, value }: { icon: IconName; color: string; label: string; value: string }) {
+  return (
+    <View style={s.tile}>
+      <Ionicons name={icon} size={20} color={color} />
+      <Text style={s.tileLabel} numberOfLines={1}>{label}</Text>
+      <Text style={s.tileValue} numberOfLines={2}>{value}</Text>
+    </View>
+  );
+}
+
 async function send(method: "POST" | "PUT", path: string, body: object) {
   const res = await fetch(`${getApiUrl()}${path}`, {
     method,
@@ -147,26 +160,28 @@ export default function ConfirmStep() {
     );
   }
 
-  const rows: { icon: keyof typeof Ionicons.glyphMap; k: string; v: string }[] =
-    [
-      { icon: "location-outline", k: "Zone", v: zoneName ?? "—" },
-      { icon: "cube-outline", k: "Pot", v: data.vesselName ?? "—" },
-      { icon: "resize-outline", k: "Size", v: SIZE_LABEL[size] },
-    ];
+  const rows: { icon: IconName; k: string; v: string }[] = [
+    { icon: "location-outline", k: "Zone", v: zoneName ?? "—" },
+    { icon: "flower-outline", k: "Pot", v: data.vesselName ?? "—" },
+    { icon: "resize-outline", k: "Size", v: SIZE_LABEL[size] },
+  ];
 
-  const care = [
+  const care: { icon: IconName; color: string; k: string; v: string }[] = [
     {
-      icon: "water-outline" as const,
+      icon: "water-outline",
+      color: D.water,
       k: "Soil moisture",
       v: `${p.min_soil_moist}–${p.max_soil_moist}%`,
     },
     {
-      icon: "thermometer-outline" as const,
+      icon: "thermometer-outline",
+      color: D.heat,
       k: "Temperature",
       v: `${Math.round((p.min_temp * 9) / 5 + 32)}–${Math.round((p.max_temp * 9) / 5 + 32)}°F`,
     },
     {
-      icon: "sunny-outline" as const,
+      icon: "sunny-outline",
+      color: D.sun,
       k: "Light",
       v: `${(p.min_light_lux / 1000).toFixed(1)}–${(p.max_light_lux / 1000).toFixed(1)}k lux`,
     },
@@ -194,10 +209,10 @@ export default function ConfirmStep() {
             />
           ) : (
             <View style={[s.photo, s.photoEmpty]}>
-              <Ionicons name="leaf" size={48} color={D.primary} />
+              <Ionicons name="leaf-outline" size={40} color={D.faint} />
             </View>
           )}
-          <View style={{ padding: 16 }}>
+          <View style={s.names}>
             <Text style={s.common}>{p.common_name}</Text>
             <Text style={s.latin}>{p.species}</Text>
             {SHOW_PHOTO_CREDIT && p.photo_credit ? (
@@ -208,26 +223,20 @@ export default function ConfirmStep() {
 
         {/* What you set up */}
         <Text style={s.section}>Your setup</Text>
-        <View style={s.list}>
+        <View style={s.tileCard}>
           {rows.map((r, i) => (
-            <View key={r.k} style={[s.row, i > 0 && s.divider]}>
-              <Ionicons name={r.icon} size={20} color={D.primary} />
-              <Text style={s.rowKey}>{r.k}</Text>
-              <Text style={s.rowVal} numberOfLines={1}>
-                {r.v}
-              </Text>
+            <View key={r.k} style={[{ flex: 1 }, i > 0 && s.tileDivider]}>
+              <Tile icon={r.icon} color={D.primary} label={r.k} value={r.v} />
             </View>
           ))}
         </View>
 
         {/* Care ranges */}
         <Text style={s.section}>Ideal conditions</Text>
-        <View style={s.list}>
-          {care.map((r, i) => (
-            <View key={r.k} style={[s.row, i > 0 && s.divider]}>
-              <Ionicons name={r.icon} size={20} color={D.primary} />
-              <Text style={s.rowKey}>{r.k}</Text>
-              <Text style={s.rowVal}>{r.v}</Text>
+        <View style={s.tileGrid}>
+          {care.map((r) => (
+            <View key={r.k} style={s.tileBox}>
+              <Tile icon={r.icon} color={r.color} label={r.k} value={r.v} />
             </View>
           ))}
         </View>
@@ -264,18 +273,22 @@ const s = StyleSheet.create({
   kicker: { fontFamily: F.s, fontSize: 14, color: D.primary },
   title: { fontFamily: F.x, fontSize: 32, lineHeight: 37, letterSpacing: -0.6, color: D.ink, marginTop: 6 },
   subtitle: { fontFamily: F.r, fontSize: 17, lineHeight: 25, color: D.sub, marginTop: 10 },
-  plantCard: { marginTop: 24, borderRadius: R.card + 4, backgroundColor: D.card, overflow: "hidden", ...SHADOW },
-  photo: { width: "100%", height: 210, backgroundColor: D.sageSoft },
+  plantCard: { marginTop: 24, borderRadius: R.card, backgroundColor: D.card, overflow: "hidden", ...SHADOW },
+  photo: { width: "100%", height: 180, backgroundColor: D.raised },
   photoEmpty: { alignItems: "center", justifyContent: "center" },
-  common: { fontFamily: F.x, fontSize: 24, color: D.ink },
-  latin: { fontFamily: F.r, fontStyle: "italic", fontSize: 15, color: D.sub, marginTop: 2 },
+  // A thin amber line between the photo and the names, like a label on a specimen.
+  names: { alignItems: "center", paddingHorizontal: 16, paddingVertical: 16, borderTopWidth: 2, borderTopColor: D.primary },
+  common: { fontFamily: F.x, fontSize: 24, color: D.ink, textAlign: "center" },
+  latin: { fontFamily: F.r, fontStyle: "italic", fontSize: 15, color: D.sub, marginTop: 2, textAlign: "center" },
   credit: { fontFamily: F.r, fontSize: 12, color: D.sub, marginTop: 8 },
-  section: { fontFamily: F.d, fontSize: 19, color: D.ink, marginTop: 28, marginBottom: 8 },
-  list: { borderRadius: R.card, backgroundColor: D.card, overflow: "hidden", ...SHADOW },
-  row: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 18, paddingVertical: 12 },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: D.line },
-  rowKey: { fontFamily: F.r, fontSize: 16, color: D.sub, flex: 1 },
-  rowVal: { fontFamily: F.s, fontSize: 16, color: D.ink, maxWidth: "55%", textAlign: "right" },
-  note: { fontFamily: F.r, fontSize: 14, lineHeight: 20, color: D.sub, marginTop: 12 },
+  section: { fontFamily: F.d, fontSize: 19, color: D.ink, marginTop: 28, marginBottom: 12 },
+  tileCard: { flexDirection: "row", borderRadius: R.tile, backgroundColor: D.card, ...SHADOW },
+  tileDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: D.line },
+  tileGrid: { flexDirection: "row", gap: 8 },
+  tileBox: { flex: 1, borderRadius: R.tile, backgroundColor: D.card, ...SHADOW },
+  tile: { alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 16 },
+  tileLabel: { fontFamily: F.r, fontSize: 13, color: D.sub, textAlign: "center", marginTop: 4 },
+  tileValue: { fontFamily: F.s, fontSize: 14, lineHeight: 18, color: D.ink, textAlign: "center", fontVariant: ["tabular-nums"] },
+  note: { fontFamily: F.r, fontSize: 14, lineHeight: 20, color: D.sub, marginTop: 12, textAlign: "center" },
   error: { fontFamily: F.s, fontSize: 15, color: D.redText, marginTop: 16 },
 });
