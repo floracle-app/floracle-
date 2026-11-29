@@ -17,6 +17,7 @@ import { useFonts } from "expo-font";
 import { DarkTheme, Stack, ThemeProvider } from "expo-router";
 import { useEffect, useState } from "react";
 import { loadApiUrl } from "../config";
+import { loadMockSetting } from "../mock";
 import { restoreSession } from "../session";
 
 const theme = {
@@ -44,7 +45,7 @@ export default function RootLayout() {
   const [startupReady, setStartupReady] = useState(false);
   useEffect(() => {
     // The backend address first, so the restored session's requests go to the right server.
-    loadApiUrl()
+    Promise.all([loadApiUrl(), loadMockSetting()])
       .then(restoreSession)
       .finally(() => setStartupReady(true));
   }, []);

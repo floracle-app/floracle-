@@ -11,6 +11,7 @@ import { useApiUrl } from "../../config";
 import { clearSession } from "../../session";
 import { resetGarden } from "../../store/garden";
 import { useNotificationSetting } from "../../Components/useNotificationSetting";
+import { setMockData, useMockData } from "../../mock";
 
 type RowProps = {
   icon: keyof typeof Ionicons.glyphMap;
@@ -43,6 +44,7 @@ export default function Settings() {
   const tabBarSpace = useTabBarSpace();
   const { enabled: notifOn, toggle: toggleNotif } = useNotificationSetting();
   const apiUrl = useApiUrl();
+  const mockOn = useMockData();
   const handleLogout = async () => {
     const userId = getCurrentUserId();
     if (userId) await unregisterPushToken(userId);
@@ -101,6 +103,19 @@ export default function Settings() {
             onPress={() => router.push("/server")}
           />
           <View style={s.divider} />
+          {/* Development builds only: made-up readings on every plant and zone, shown on
+              this phone only and never sent to the backend. */}
+          {__DEV__ && (
+            <>
+              <Row
+                icon="flask-outline"
+                label="Mock sensor data"
+                value={mockOn ? "On" : "Off"}
+                onPress={() => setMockData(!mockOn)}
+              />
+              <View style={s.divider} />
+            </>
+          )}
           <Row
             icon="log-out-outline"
             label="Sign out"

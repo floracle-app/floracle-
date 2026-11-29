@@ -1,6 +1,7 @@
 // Live readings for one pot (soil moisture) and its zone (temperature, humidity, light).
 import { useEffect, useState } from "react";
 import { getApiUrl } from "../config";
+import { mockReading, useMockData } from "../mock";
 
 // Any value is null when the backend has nothing for it yet.
 export type Reading = {
@@ -78,6 +79,7 @@ export function useReadings(opts: {
   zoneSensorId?: string; // MAC of the zone's room sensor
 }) {
   const { vesselSensorId, zoneSensorId } = opts;
+  const mock = useMockData(); // made-up readings, never fetched from or sent to the backend
   const [state, setState] = useState<{
     cur: Reading | null;
     prev: Reading | null;
@@ -90,7 +92,9 @@ export function useReadings(opts: {
     if (!vesselSensorId && !zoneSensorId) return;
     let alive = true;
     const tick = async () => {
-      const next = await fetchLatest(vesselSensorId, zoneSensorId);
+      const next = mock
+        ? mockReading(vesselSensorId, zoneSensorId)
+        : await fetchLatest(vesselSensorId, zoneSensorId);
       if (!alive) return;
       setState((s) => (next ? { cur: next, prev: s.cur } : s));
     };
@@ -100,7 +104,7 @@ export function useReadings(opts: {
       alive = false;
       clearInterval(id);
     };
-  }, [vesselSensorId, zoneSensorId]);
+  }, [vesselSensorId, zoneSensorId, mock]);
 
   return state; // { cur, prev } (cur is null until the first real reading)
 }
