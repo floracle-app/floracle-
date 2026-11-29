@@ -19,9 +19,16 @@ import type { Plant } from "../Components/WizardContext";
 type Option = {
     key: string;
     title: string;
+    short: string; // used in the results summary line
     sub: string;
     icon: any;
     filters: BrowseFilters;
+};
+
+type Question = {
+    key: string;
+    text: string;
+    options: Option[];
 };
 
 // Light is measured in lux in the plant table.
@@ -29,6 +36,7 @@ const LIGHT: Option[] = [
     {
         key: "dim",
         title: "Dim",
+        short: "Dim light",
         sub: "Far from a window, or a north-facing room",
         icon: "moon-outline",
         filters: { lightMax: 1000 },
@@ -36,6 +44,7 @@ const LIGHT: Option[] = [
     {
         key: "medium",
         title: "Bright, no direct sun",
+        short: "Bright light",
         sub: "A well-lit room or a spot near a window",
         icon: "partly-sunny-outline",
         filters: { lightMin: 2000, lightMax: 5000 },
@@ -43,6 +52,7 @@ const LIGHT: Option[] = [
     {
         key: "sunny",
         title: "Sunny",
+        short: "Sunny",
         sub: "A south or west window with direct sun",
         icon: "sunny-outline",
         filters: { lightMin: 20000 },
@@ -54,6 +64,7 @@ const WATER: Option[] = [
     {
         key: "rarely",
         title: "Rarely",
+        short: "Rarely watered",
         sub: "I forget, or I'm away a lot",
         icon: "hourglass-outline",
         filters: { maxMoistureMin: 15 },
@@ -61,6 +72,7 @@ const WATER: Option[] = [
     {
         key: "weekly",
         title: "About once a week",
+        short: "Weekly",
         sub: "A steady routine",
         icon: "water-outline",
         filters: { maxMoistureMin: 25 },
@@ -68,58 +80,115 @@ const WATER: Option[] = [
     {
         key: "often",
         title: "Often",
+        short: "Often watered",
         sub: "I like looking after my plants",
         icon: "rainy-outline",
         filters: {},
     },
 ];
 
+// The plant table stores temperature in Celsius. Each answer is one temperature the plant has
+// to tolerate: with tempMin = tempMax the API keeps plants whose range includes it.
+const TEMP: Option[] = [
+    {
+        key: "cool",
+        title: "Cool",
+        short: "Cool room",
+        sub: "Around 55\u00b0F (13\u00b0C): a hallway, porch or unheated room",
+        icon: "snow-outline",
+        filters: { tempMin: 13, tempMax: 13 },
+    },
+    {
+        key: "average",
+        title: "Average",
+        short: "Room temperature",
+        sub: "Around 70\u00b0F (21\u00b0C): a typical heated home",
+        icon: "home-outline",
+        filters: { tempMin: 21, tempMax: 21 },
+    },
+    {
+        key: "warm",
+        title: "Warm",
+        short: "Warm room",
+        sub: "Around 80\u00b0F (27\u00b0C): a sunny or very warm room",
+        icon: "thermometer-outline",
+        filters: { tempMin: 27, tempMax: 27 },
+    },
+];
+
+// forgiving keeps plants that tolerate a wide range of light and moisture.
+const TOUGH: Option[] = [
+    {
+        key: "tough",
+        title: "Hard to kill",
+        short: "Beginner-friendly",
+        sub: "I'm new to plants, or I'm busy",
+        icon: "shield-checkmark-outline",
+        filters: { forgiving: true },
+    },
+    {
+        key: "any",
+        title: "Any plant",
+        short: "Any difficulty",
+        sub: "I'm happy to learn what it needs",
+        icon: "leaf-outline",
+        filters: {},
+    },
+];
+
+// To add a question, add an entry here. Nothing else needs to change.
+const QUESTIONS: Question[] = [
+    { key: "light", text: "How much light does the spot get?", options: LIGHT },
+    { key: "water", text: "How often will you water?", options: WATER },
+    { key: "temp", text: "How warm is the room?", options: TEMP },
+    { key: "tough", text: "How forgiving should the plant be?", options: TOUGH },
+];
+
 const MAX_SHOWN = 20;
 
 export default function Quiz() {
     const { top } = useSafeAreaInsets();
-    const [light, setLight] = useState<Option | null>(null);
-    const [water, setWater] = useState<Option | null>(null);
+    const [picked, setPicked] = useState<Option[]>([]); // one answer per question so far
     const [plants, setPlants] = useState<Plant[]>([]);
     const [status, setStatus] = useState<"idle" | "loading" | "ok" | "error">("idle");
 
-    // 0 = light question, 1 = watering question, 2 = results
-    const step = light === null ? 0 : water === null ? 1 : 2;
+    const total = QUESTIONS.length;
+    const step = picked.length; // equals total once every question is answered
+    const done = step === total;
 
-    const find = async (l: Option, w: Option) => {
+    const find = async (chosen: Option[]) => {
         setStatus("loading");
         try {
-            setPlants(await fetchBrowse({ ...l.filters, ...w.filters }));
+            const filters: BrowseFilters = Object.assign({}, ...chosen.map((o) => o.filters));
+            setPlants(await fetchBrowse(filters));
             setStatus("ok");
         } catch {
             setStatus("error");
         }
     };
 
-    const pickWater = (o: Option) => {
-        setWater(o);
-        if (light) find(light, o);
+    const pick = (o: Option) => {
+        const next = [...picked, o];
+        setPicked(next);
+        if (next.length === total) find(next);
     };
 
     const restart = () => {
-        setLight(null);
-        setWater(null);
+        setPicked([]);
         setPlants([]);
         setStatus("idle");
     };
 
     const goBack = () => {
-        if (step === 2) {
-            setWater(null);
-            setStatus("idle");
-        } else if (step === 1) {
-            setLight(null);
-        } else {
+        if (step === 0) {
             router.back();
+        } else {
+            setPicked(picked.slice(0, -1));
+            setStatus("idle");
         }
     };
 
-    const options = step === 0 ? LIGHT : WATER;
+    const question = QUESTIONS[step];
 
     return (
         <View style={{ flex: 1, backgroundColor: D.bg }}>
@@ -144,18 +213,16 @@ export default function Quiz() {
                     <View style={{ width: 40 }} />
                 </View>
 
-                {step < 2 ? (
+                {!done ? (
                     <View style={s.body}>
-                        <Text style={s.stepLabel}>Question {step + 1} of 2</Text>
-                        <Text style={s.question}>
-                            {step === 0
-                                ? "How much light does the spot get?"
-                                : "How often will you water?"}
+                        <Text style={s.stepLabel}>
+                            Question {step + 1} of {total}
                         </Text>
-                        {options.map((o) => (
+                        <Text style={s.question}>{question.text}</Text>
+                        {question.options.map((o) => (
                             <Pressable
                                 key={o.key}
-                                onPress={() => (step === 0 ? setLight(o) : pickWater(o))}
+                                onPress={() => pick(o)}
                                 accessibilityRole="button"
                                 style={({ pressed }) => [s.option, pressed && { opacity: 0.8 }]}
                             >
@@ -180,7 +247,7 @@ export default function Quiz() {
                                     Can't reach the server right now. Check that the API is running.
                                 </Text>
                                 <Pressable
-                                    onPress={() => light && water && find(light, water)}
+                                    onPress={() => find(picked)}
                                     accessibilityRole="button"
                                     style={s.button}
                                 >
@@ -190,7 +257,7 @@ export default function Quiz() {
                         ) : (
                             <>
                                 <Text style={s.stepLabel}>
-                                    {light?.title} · {water?.title}
+                                    {picked.map((o) => o.short).join(" · ")}
                                 </Text>
                                 <Text style={s.question}>
                                     {plants.length === 0
@@ -199,7 +266,7 @@ export default function Quiz() {
                                 </Text>
                                 {plants.length === 0 ? (
                                     <Text style={s.empty}>
-                                        No plants match both answers. Try a different combination.
+                                        No plants match all of your answers. Try a different combination.
                                     </Text>
                                 ) : null}
                                 {plants.slice(0, MAX_SHOWN).map((p) => (

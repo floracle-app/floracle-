@@ -71,3 +71,33 @@ export type AlertItem = {
   createdAt: string; // ISO timestamp
   resolvedAt: string | null; // null = still open
 };
+export type WateringPrediction = {
+  predictedDate: string; // "YYYY-MM-DD"
+  daysRemaining: number;
+  confidence: number; // 0 to 1
+  status: "OPTIMAL" | "WATER_SOON" | "NEEDS_WATER_NOW" | (string & {});
+};
+
+export type CareMetric = {
+  current: number | null;
+  min: number | null;
+  max: number | null;
+  status: string;
+  label: string;
+  unit: string;
+};
+
+export type VesselCareStatus = {
+  vesselId: string;
+  vesselLabel: string;
+  plantId: string | null;
+  plantName: string | null;
+  species: string | null;
+  lastReadingAt: string | null;
+  moisture: CareMetric;
+  temperature: CareMetric;
+  light: CareMetric;
+  humidity: CareMetric;
+  overallStatus: string;
+  wateringPrediction: WateringPrediction | null;
+};

@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { D, F, R, SHADOW } from "../../Components/dashTheme";
 import SensorLink from "../../Components/SensorLink";
+import WateringCard from "../../Components/WateringCard";
 import { useAlerts } from "../../Components/useAlerts";
 import { useReadings } from "../../Components/useReadings";
 import { usePlant } from "../../Components/usePlant";
@@ -676,6 +677,7 @@ export default function VesselScreen() {
       </View>
 
       {vessel.sensorId && <SensorLink label="Plant sensor" sensorId={vessel.sensorId} />}
+      {vessel.serverId ? <WateringCard vesselId={vessel.serverId} /> : null}
 
       {/* Zone readings: temperature, humidity, light */}
       <View style={s.secHead}>
