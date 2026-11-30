@@ -325,12 +325,9 @@ export default function SearchStep() {
                 accessibilityLabel="Scan your plant"
                 style={({ pressed }) => [s.scanCard, pressed && { backgroundColor: D.raised }]}
               >
-                <View style={s.scanBody}>
-                  <Ionicons name="scan" size={40} color={D.primary} />
-                  <Text style={s.scanTitle}>Scan your plant</Text>
-                  <Text style={s.scanSub}>Point your camera and we'll identify it</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={20} color={D.primary} />
+                <Ionicons name="scan" size={40} color={D.primary} />
+                <Text style={s.scanTitle}>Scan your plant</Text>
+                <Text style={s.scanSub}>Point your camera and we'll identify it</Text>
               </Pressable>
               <View style={s.sprout} pointerEvents="none">
                 <SproutArt pose="stand" height={164} />
@@ -478,9 +475,9 @@ const s = StyleSheet.create({
   offlineText: { fontFamily: F.s, fontSize: 13, color: D.sub },
   widerBtn: { marginTop: 20, paddingVertical: 12, paddingHorizontal: 24, borderRadius: R.pill, borderWidth: 1.5, borderColor: D.primary },
   widerBtnText: { fontFamily: F.s, fontSize: 15, color: D.primary },
-  // Leaves room on the right for Sprout, who overlaps the card's edge.
-  scanCard: { flexDirection: "row", alignItems: "center", gap: 4, marginRight: 44, paddingLeft: 16, paddingRight: 36, paddingVertical: 24, borderRadius: R.card, backgroundColor: D.card, ...SHADOW },
-  scanBody: { flex: 1, alignItems: "center" },
+  // Full width like the search field. Equal side padding keeps the text centered
+  // and clear of Sprout, who stands on the bottom-right corner.
+  scanCard: { alignItems: "center", paddingHorizontal: 72, paddingVertical: 24, borderRadius: R.card, backgroundColor: D.card, ...SHADOW },
   scanTitle: { fontFamily: F.x, fontSize: 22, color: D.ink, marginTop: 12, textAlign: "center" },
   scanSub: { fontFamily: F.r, fontSize: 14, lineHeight: 20, color: D.sub, marginTop: 4, textAlign: "center" },
   // Above the card: on Android a card's elevation would otherwise draw it on top.
