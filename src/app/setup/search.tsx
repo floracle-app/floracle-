@@ -20,12 +20,8 @@ import {
 } from "../../Components/searchPlants";
 import { StepArt, StepNav } from "../../Components/StepTop";
 import { Plant, useWizard, useWizardFooter } from "../../Components/WizardContext";
+import { SproutArt } from "../../Components/SproutArt";
 import plantsData from "../../data/plants.json";
-import sproutFaces from "../../../assets/sprout/sprout_faces.json";
-
-// Sprout perches on the scan card. Same artwork as onboarding and the scan screens.
-const SPROUT_H = 84;
-const SPROUT_W = Math.round((SPROUT_H * sproutFaces.size[0]) / sproutFaces.size[1]);
 
 export type { Plant } from "../../Components/WizardContext";
 
@@ -320,29 +316,25 @@ export default function SearchStep() {
     switch (state.kind) {
       case "idle":
         return (
-          <View style={{ marginTop: 8 }}>
-            <View style={{ marginTop: SPROUT_H - 20 }}>
-              <Image
-                source={require("../../../assets/sprout/sprout_face_curious.png")}
-                style={s.sprout}
-                resizeMode="contain"
-                accessible={false}
-              />
+          <View style={{ marginTop: 20 }}>
+            {/* Sprout stands beside the card, leaning in over its right edge */}
+            <View>
               <Pressable
                 onPress={() => router.push("/setup/scan")}
                 accessibilityRole="button"
                 accessibilityLabel="Scan your plant"
                 style={({ pressed }) => [s.scanCard, pressed && { backgroundColor: D.raised }]}
               >
-                <View style={{ flex: 1 }}>
+                <View style={s.scanBody}>
+                  <Ionicons name="scan" size={40} color={D.primary} />
                   <Text style={s.scanTitle}>Scan your plant</Text>
                   <Text style={s.scanSub}>Point your camera and we'll identify it</Text>
                 </View>
-                <View style={s.scanIconWrap}>
-                  <Ionicons name="scan-outline" size={28} color={D.primary} />
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={D.faint} />
+                <Ionicons name="chevron-forward" size={20} color={D.primary} />
               </Pressable>
+              <View style={s.sprout} pointerEvents="none">
+                <SproutArt pose="stand" height={164} />
+              </View>
             </View>
             <Pressable
               onPress={() => inputRef.current?.focus()}
@@ -486,11 +478,13 @@ const s = StyleSheet.create({
   offlineText: { fontFamily: F.s, fontSize: 13, color: D.sub },
   widerBtn: { marginTop: 20, paddingVertical: 12, paddingHorizontal: 24, borderRadius: R.pill, borderWidth: 1.5, borderColor: D.primary },
   widerBtnText: { fontFamily: F.s, fontSize: 15, color: D.primary },
-  scanCard: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 20, paddingRight: 16, paddingVertical: 20, borderRadius: R.card, backgroundColor: D.card, ...SHADOW },
-  scanIconWrap: { width: 52, height: 52, borderRadius: 16, backgroundColor: D.mustardSoft, alignItems: "center", justifyContent: "center" },
-  scanTitle: { fontFamily: F.x, fontSize: 20, color: D.ink },
-  scanSub: { fontFamily: F.r, fontSize: 14, lineHeight: 20, color: D.sub, marginTop: 2 },
-  // Stands on the card's top edge, above the camera tile.
-  sprout: { position: "absolute", top: -(SPROUT_H - 20), right: 56, width: SPROUT_W, height: SPROUT_H, zIndex: 1 },
+  // Leaves room on the right for Sprout, who overlaps the card's edge.
+  scanCard: { flexDirection: "row", alignItems: "center", gap: 4, marginRight: 44, paddingLeft: 16, paddingRight: 36, paddingVertical: 24, borderRadius: R.card, backgroundColor: D.card, ...SHADOW },
+  scanBody: { flex: 1, alignItems: "center" },
+  scanTitle: { fontFamily: F.x, fontSize: 22, color: D.ink, marginTop: 12, textAlign: "center" },
+  scanSub: { fontFamily: F.r, fontSize: 14, lineHeight: 20, color: D.sub, marginTop: 4, textAlign: "center" },
+  // Above the card: on Android a card's elevation would otherwise draw it on top.
+  // No background, so the elevation casts no shadow.
+  sprout: { position: "absolute", right: -20, bottom: -10, zIndex: 1, elevation: 6 },
   searchLink: { fontFamily: F.s, fontSize: 15, color: D.primary },
 });

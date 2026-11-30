@@ -3,10 +3,10 @@ import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Path } from "react-native-svg";
 import { getCurrentUserId } from "../../auth";
 import { getApiUrl } from "../../config";
-import { D, F, R, SHADOW } from "../../Components/dashTheme";
+import { alpha, D, F, R, SHADOW } from "../../Components/dashTheme";
+import { SproutArt } from "../../Components/SproutArt";
 import { StepNav } from "../../Components/StepTop";
 import { useWizard } from "../../Components/WizardContext";
 import WizardFooter from "../../Components/WizardFooter";
@@ -40,31 +40,11 @@ const SIZE_LABEL = {
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-// A gentle amber arc where the photo meets the plant's name, like a label on a specimen jar.
-const ARC = 24;
-function PhotoArc() {
-  const curve = `M0 ${ARC} Q50 ${4 - ARC} 100 ${ARC}`; // peaks 2 units below the top
-  return (
-    <View style={{ marginTop: -ARC, height: ARC }} pointerEvents="none">
-      <Svg width="100%" height={ARC} viewBox={`0 0 100 ${ARC}`} preserveAspectRatio="none">
-        <Path d={`${curve} Z`} fill={D.card} />
-        <Path
-          d={curve}
-          stroke={D.primary}
-          strokeWidth={2}
-          fill="none"
-          vectorEffect="non-scaling-stroke"
-        />
-      </Svg>
-    </View>
-  );
-}
-
 // One fact as a small tile: icon, label, value.
 function Tile({ icon, color, label, value }: { icon: IconName; color: string; label: string; value: string }) {
   return (
     <View style={s.tile}>
-      <Ionicons name={icon} size={20} color={color} />
+      <Ionicons name={icon} size={26} color={color} />
       <Text style={s.tileLabel} numberOfLines={1}>{label}</Text>
       <Text style={s.tileValue} numberOfLines={2}>{value}</Text>
     </View>
@@ -182,26 +162,26 @@ export default function ConfirmStep() {
   }
 
   const rows: { icon: IconName; k: string; v: string }[] = [
-    { icon: "location-outline", k: "Zone", v: zoneName ?? "—" },
-    { icon: "flower-outline", k: "Pot", v: data.vesselName ?? "—" },
-    { icon: "resize-outline", k: "Size", v: SIZE_LABEL[size] },
+    { icon: "home", k: "Zone", v: zoneName ?? "—" },
+    { icon: "flower", k: "Pot", v: data.vesselName ?? "—" },
+    { icon: "resize", k: "Size", v: SIZE_LABEL[size] },
   ];
 
   const care: { icon: IconName; color: string; k: string; v: string }[] = [
     {
-      icon: "water-outline",
+      icon: "water",
       color: D.water,
       k: "Soil moisture",
       v: `${p.min_soil_moist}–${p.max_soil_moist}%`,
     },
     {
-      icon: "thermometer-outline",
+      icon: "thermometer",
       color: D.heat,
       k: "Temperature",
       v: `${Math.round((p.min_temp * 9) / 5 + 32)}–${Math.round((p.max_temp * 9) / 5 + 32)}°F`,
     },
     {
-      icon: "sunny-outline",
+      icon: "sunny",
       color: D.sun,
       k: "Light",
       v: `${(p.min_light_lux / 1000).toFixed(1)}–${(p.max_light_lux / 1000).toFixed(1)}k lux`,
@@ -216,9 +196,8 @@ export default function ConfirmStep() {
         <Text style={s.title} accessibilityRole="header">
           Ready to add it?
         </Text>
-        <Text style={s.subtitle}>Check everything, then we'll save it.</Text>
 
-        {/* Plant card with photo */}
+        {/* The plant: an amber pill with its photo in a disc */}
         <View style={s.plantCard}>
           {p.photo_url ? (
             <Image
@@ -230,13 +209,12 @@ export default function ConfirmStep() {
             />
           ) : (
             <View style={[s.photo, s.photoEmpty]}>
-              <Ionicons name="leaf-outline" size={40} color={D.faint} />
+              <Ionicons name="leaf-outline" size={32} color={D.faint} />
             </View>
           )}
-          <PhotoArc />
           <View style={s.names}>
-            <Text style={s.common}>{p.common_name}</Text>
-            <Text style={s.latin}>{p.species}</Text>
+            <Text style={s.common} numberOfLines={2}>{p.common_name}</Text>
+            <Text style={s.latin} numberOfLines={1}>{p.species}</Text>
             {SHOW_PHOTO_CREDIT && p.photo_credit ? (
               <Text style={s.credit}>Photo: {p.photo_credit}</Text>
             ) : null}
@@ -262,9 +240,12 @@ export default function ConfirmStep() {
             </View>
           ))}
         </View>
-        <Text style={s.note}>
-          General guidance for this type of plant. You can change it later.
-        </Text>
+        <View style={s.noteRow}>
+          <Text style={s.note}>
+            General guidance for this type of plant. You can change it later.
+          </Text>
+          <SproutArt pose="stand" height={112} style={{ marginRight: -8 }} />
+        </View>
 
         {error || missing ? (
           <Text style={s.error} accessibilityLiveRegion="polite">
@@ -292,16 +273,17 @@ const s = StyleSheet.create({
   screen: { flex: 1 },
   body: { flexGrow: 1, paddingTop: 20 },
   spacer: { flexGrow: 1, minHeight: 24 },
-  kicker: { fontFamily: F.s, fontSize: 14, color: D.primary, textAlign: "center" },
-  title: { fontFamily: F.x, fontSize: 32, lineHeight: 37, letterSpacing: -0.6, color: D.ink, marginTop: 6, textAlign: "center" },
-  subtitle: { fontFamily: F.r, fontSize: 16, lineHeight: 23, color: D.sub, marginTop: 8, textAlign: "center", paddingHorizontal: 8 },
-  plantCard: { marginTop: 24, borderRadius: R.card, backgroundColor: D.card, overflow: "hidden", ...SHADOW },
-  photo: { width: "100%", height: 168, backgroundColor: D.raised },
+  kicker: { fontFamily: F.s, fontSize: 14, color: D.primary },
+  title: { fontFamily: F.x, fontSize: 32, lineHeight: 37, letterSpacing: -0.6, color: D.ink, marginTop: 6 },
+  subtitle: { fontFamily: F.r, fontSize: 16, lineHeight: 23, color: D.sub, marginTop: 8 },
+  // The one bright thing on the screen: the plant being added.
+  plantCard: { marginTop: 24, flexDirection: "row", alignItems: "center", gap: 16, padding: 8, paddingRight: 24, borderRadius: R.pill, backgroundColor: D.primary },
+  photo: { width: 88, height: 88, borderRadius: 44, backgroundColor: D.raised, borderWidth: 3, borderColor: alpha(D.onPrimary, 0.18) },
   photoEmpty: { alignItems: "center", justifyContent: "center" },
-  names: { alignItems: "center", paddingHorizontal: 16, paddingTop: 4, paddingBottom: 16 },
-  common: { fontFamily: F.x, fontSize: 24, color: D.ink, textAlign: "center" },
-  latin: { fontFamily: F.r, fontStyle: "italic", fontSize: 15, color: D.sub, marginTop: 2, textAlign: "center" },
-  credit: { fontFamily: F.r, fontSize: 12, color: D.sub, marginTop: 8 },
+  names: { flex: 1 },
+  common: { fontFamily: F.x, fontSize: 22, lineHeight: 26, color: D.onPrimary },
+  latin: { fontFamily: F.r, fontStyle: "italic", fontSize: 15, color: alpha(D.onPrimary, 0.72), marginTop: 2 },
+  credit: { fontFamily: F.r, fontSize: 12, color: alpha(D.onPrimary, 0.72), marginTop: 4 },
   section: { fontFamily: F.d, fontSize: 19, color: D.ink, marginTop: 28, marginBottom: 12 },
   tileCard: { flexDirection: "row", borderRadius: R.tile, backgroundColor: D.card, ...SHADOW },
   tileDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: D.line },
@@ -310,6 +292,7 @@ const s = StyleSheet.create({
   tile: { alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 16 },
   tileLabel: { fontFamily: F.r, fontSize: 13, color: D.sub, textAlign: "center", marginTop: 4 },
   tileValue: { fontFamily: F.s, fontSize: 14, lineHeight: 18, color: D.ink, textAlign: "center", fontVariant: ["tabular-nums"] },
-  note: { fontFamily: F.r, fontSize: 14, lineHeight: 20, color: D.sub, marginTop: 12, textAlign: "center" },
+  noteRow: { flexDirection: "row", alignItems: "flex-end", gap: 12, marginTop: 8 },
+  note: { flex: 1, fontFamily: F.r, fontSize: 14, lineHeight: 20, color: D.sub, paddingBottom: 16 },
   error: { fontFamily: F.s, fontSize: 15, color: D.redText, marginTop: 16 },
 });

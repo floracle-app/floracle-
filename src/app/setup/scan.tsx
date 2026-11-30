@@ -30,7 +30,8 @@ import { alpha, D, F, R, SHADOW } from "../../Components/dashTheme";
 import { IdentifyError, identifyPlant, type IdentifyResult } from "../../Components/identify";
 import { fetchPlants, importFromLookup, searchWiderCatalog } from "../../Components/searchPlants";
 import { useWizard } from "../../Components/WizardContext";
-import sproutFaces from "../../../assets/sprout/sprout_faces.json";
+import { SproutArt } from "../../Components/SproutArt";
+import plantsData from "../../data/plants.json";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -38,26 +39,8 @@ const LOW_CONFIDENCE = 0.15;
 const GOOD_MATCH = 0.5;
 const SLOW_AFTER_MS = 8000;
 const SEND_SIZE = 1024; // the cropped square is sent at most this many pixels wide
-const DISC = 168; // diameter of the photo on the results screen
-
-// Sprout reacts to each step. Same artwork as onboarding (Sprout in its pot).
-const SPROUT = {
-  curious: require("../../../assets/sprout/sprout_face_curious.png"),
-  wondering: require("../../../assets/sprout/sprout_face_wondering.png"),
-  delighted: require("../../../assets/sprout/sprout_face_delighted.png"),
-};
-const SPROUT_RATIO = sproutFaces.size[0] / sproutFaces.size[1];
-
-function Sprout({ face, height }: { face: keyof typeof SPROUT; height: number }) {
-  return (
-    <Image
-      source={SPROUT[face]}
-      style={{ height, width: Math.round(height * SPROUT_RATIO) }}
-      resizeMode="contain"
-      accessible={false}
-    />
-  );
-}
+const DISC = 168; // diameter of the photo on the confident result
+const DISC_SMALL = 120; // and on the list of matches
 
 const VEIL = alpha(D.shadow, 0.55); // darkens everything outside the frame
 const WHITE = D.ink; // the frame, icons and text drawn over the camera
@@ -72,6 +55,15 @@ const TIPS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
 // Remove "×" hybrid markers and collapse spaces before searching our DB.
 const normalizeSpecies = (s: string) =>
   s.replace(/×/g, "").replace(/\s+/g, " ").trim();
+
+// Photos for the match list, from the plants bundled with the app. A match that
+// isn't one of them gets a leaf instead.
+const PHOTO_BY_SPECIES = new Map<string, string>();
+for (const p of plantsData as { species: string; photo_url?: string | null }[]) {
+  if (p.photo_url) PHOTO_BY_SPECIES.set(normalizeSpecies(p.species).toLowerCase(), p.photo_url);
+}
+const photoFor = (scientificName: string) =>
+  PHOTO_BY_SPECIES.get(normalizeSpecies(scientificName).toLowerCase());
 
 // ── State machine ─────────────────────────────────────────────────────────────
 
@@ -181,10 +173,12 @@ async function resolveSpecies(
 function FrameMask({
   frame,
   veil = VEIL,
+  glow = false,
   children,
 }: {
   frame: Frame;
   veil?: string;
+  glow?: boolean; // a soft amber light around the square while it is being read
   children?: ReactNode;
 }) {
   const { x, y, size } = frame;
@@ -195,6 +189,19 @@ function FrameMask({
       <View style={[sc.veil, v, { top: y + size, left: 0, right: 0, bottom: 0 }]} />
       <View style={[sc.veil, v, { top: y, left: 0, width: x, height: size }]} />
       <View style={[sc.veil, v, { top: y, left: x + size, right: 0, height: size }]} />
+      {glow && (
+        <View
+          style={{
+            position: "absolute",
+            left: x,
+            top: y,
+            width: size,
+            height: size,
+            borderRadius: 4,
+            boxShadow: `0 0 36px 6px ${alpha(D.primary, 0.32)}`,
+          }}
+        />
+      )}
       {/* Inside the square: anything drawn here (the scan line) is clipped to it */}
       <View style={{ position: "absolute", left: x, top: y, width: size, height: size, overflow: "hidden" }}>
         {children}
@@ -379,35 +386,39 @@ function ResultRow({
   const pct = Math.round(result.score * 100);
   const common = result.commonNames[0];
   const name = common ?? result.scientificName;
+  const photo = photoFor(result.scientificName);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${pct}% match`}
+      accessibilityLabel={`${name}, ${result.scientificName}, ${pct}% match`}
       style={({ pressed }) => [
         sc.row,
-        best && { borderColor: alpha(D.primary, 0.6) },
+        best && { borderColor: alpha(D.primary, 0.5) },
         pressed && { backgroundColor: D.raised },
       ]}
     >
-      <View style={sc.rowTop}>
-        <View style={{ flex: 1 }}>
-          <Text style={sc.rowName} numberOfLines={1}>{name}</Text>
-          {common ? (
-            <Text style={sc.rowSpecies} numberOfLines={1}>{result.scientificName}</Text>
-          ) : null}
+      {photo ? (
+        <Image source={{ uri: photo }} style={sc.rowThumb} resizeMode="cover" />
+      ) : (
+        <View style={[sc.rowThumb, sc.rowThumbEmpty]}>
+          <Ionicons name="leaf-outline" size={22} color={D.faint} />
         </View>
-        <Text style={[sc.rowPct, best && { color: D.ink }]}>{pct}%</Text>
-        <Ionicons name="chevron-forward" size={16} color={D.faint} />
-      </View>
-      {/* How sure the match is, as a share of the row */}
-      <View style={sc.meter}>
-        <View
-          style={[
-            sc.meterFill,
-            { width: `${Math.max(2, pct)}%`, backgroundColor: best ? D.primary : alpha(D.ink, 0.28) },
-          ]}
-        />
+      )}
+      <View style={{ flex: 1, gap: 10 }}>
+        <View style={sc.rowTop}>
+          <Text style={sc.rowName} numberOfLines={1}>{name}</Text>
+          <Text style={[sc.rowPct, best && { color: D.primary }]}>{pct}%</Text>
+        </View>
+        {/* How sure the match is, as a share of the row */}
+        <View style={sc.meter}>
+          <View
+            style={[
+              sc.meterFill,
+              { width: `${Math.max(2, pct)}%`, backgroundColor: best ? D.primary : alpha(D.ink, 0.32) },
+            ]}
+          />
+        </View>
       </View>
     </Pressable>
   );
@@ -615,7 +626,7 @@ export default function ScanScreen() {
         </FrameCaption>
         <View style={[sc.previewActions, { paddingBottom: bottom + 24 }]}>
           <View style={sc.previewSprout} pointerEvents="none">
-            <Sprout face="curious" height={96} />
+            <SproutArt pose="camera" height={136} />
           </View>
           <Pressable
             onPress={() => setState({ kind: "camera" })}
@@ -643,17 +654,17 @@ export default function ScanScreen() {
       <View style={sc.root} onLayout={onRootLayout}>
         <Stack.Screen options={{ headerShown: false }} />
         <Image source={{ uri: state.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-        <FrameMask frame={frame} veil={alpha(D.bg, 0.94)}>
+        <FrameMask frame={frame} veil={alpha(D.bg, 0.94)} glow>
           <ScanLine size={frame.size} />
         </FrameMask>
         <View style={[sc.scanStatus, { bottom: bottom + 32 }]} pointerEvents="none">
-          <View style={{ flex: 1, gap: 8 }}>
+          <View style={{ flex: 1, gap: 8, paddingBottom: 12 }}>
             <Text style={sc.statusTitle}>Identifying{"\n"}your plant</Text>
             <Text style={[sc.captionText, { textAlign: "left" }]}>
               {slow ? "Still working. A slow connection can take a little longer" : "This takes a few seconds"}
             </Text>
           </View>
-          <Sprout face="curious" height={136} />
+          <SproutArt pose="magnifier" height={168} />
         </View>
       </View>
     );
@@ -690,46 +701,42 @@ export default function ScanScreen() {
             showsVerticalScrollIndicator={false}
           >
             {closeBtn}
-            {/* Above the card (zIndex for iOS, elevation for Android, where the card's own
-                elevation would otherwise draw it on top) */}
-            <View style={[sc.disc, { zIndex: 1, elevation: 8, backgroundColor: D.bg }]}>
+            <View style={[sc.disc, sc.discRing]}>
               <Image source={{ uri: state.uri }} style={sc.discPhoto} resizeMode="cover" />
               <View style={sc.discBadge}>
-                <Ionicons name="checkmark" size={18} color={D.onPrimary} />
+                <Ionicons name="checkmark" size={20} color={D.onPrimary} />
               </View>
             </View>
 
-            <View style={sc.matchCard}>
-              <Text style={sc.matchName}>Looks like{"\n"}{common ?? best.scientificName}</Text>
-              {common ? <Text style={sc.matchSpecies}>{best.scientificName}</Text> : null}
-              <Text style={sc.matchPct}>{pct}% match</Text>
-              <View style={[sc.meter, { height: 8, borderRadius: 4, alignSelf: "stretch" }]}>
-                <View style={[sc.meterFill, { height: 8, borderRadius: 4, width: `${pct}%`, backgroundColor: D.primary }]} />
-              </View>
+            <Text style={sc.matchName}>Looks like{"\n"}{common ?? best.scientificName}</Text>
+            {common ? <Text style={sc.matchSpecies}>{best.scientificName}</Text> : null}
+            <Text style={sc.matchPct}>{pct}% match</Text>
+            <View style={sc.matchMeter}>
+              <View style={[sc.matchMeterFill, { width: `${pct}%` }]} />
             </View>
-
-            {state.results.length > 1 && (
-              <Pressable
-                onPress={() => setShowAll(true)}
-                style={({ pressed }) => [sc.otherRow, pressed && { backgroundColor: D.raised }]}
-                accessibilityRole="button"
-              >
-                <Image source={{ uri: state.uri }} style={sc.otherThumb} resizeMode="cover" />
-                <View style={{ flex: 1 }}>
-                  <Text style={sc.otherLead}>Not right?</Text>
-                  <Text style={sc.otherText}>See other matches</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={D.faint} />
-              </Pressable>
-            )}
 
             <View style={{ flex: 1, minHeight: 24 }} />
-            <View style={{ alignItems: "center" }}>
-              <Sprout face="delighted" height={152} />
+            {/* Sprout cheers; the way back to the other matches is what it is "saying" */}
+            <View style={sc.cheerRow}>
+              {state.results.length > 1 ? (
+                <Pressable
+                  onPress={() => setShowAll(true)}
+                  style={({ pressed }) => [sc.bubble, pressed && { backgroundColor: D.card }]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Not right? See other matches"
+                >
+                  <Text style={sc.bubbleLead}>Not right?</Text>
+                  <Text style={sc.bubbleText}>See other matches</Text>
+                  <View style={sc.bubbleTail} />
+                </Pressable>
+              ) : (
+                <View style={{ flex: 1 }} />
+              )}
+              <SproutArt pose="cheer" height={168} style={{ marginRight: -12 }} />
             </View>
             <Pressable
               onPress={() => handlePickResult(state.uri, best)}
-              style={({ pressed }) => [sc.primaryBtn, { marginTop: 16 }, pressed && { opacity: 0.85 }]}
+              style={({ pressed }) => [sc.primaryBtn, { marginTop: 8 }, pressed && { opacity: 0.85 }]}
             >
               <Text style={sc.primaryBtnText}>That's it</Text>
             </Pressable>
@@ -748,9 +755,18 @@ export default function ScanScreen() {
         >
           {closeBtn}
 
-          {/* The square that was identified, shown as a specimen disc */}
-          <View style={sc.disc}>
-            <Image source={{ uri: state.uri }} style={sc.discPhoto} resizeMode="cover" />
+          {/* The square that was identified, shown as a specimen disc. When no match is
+              strong, Sprout wonders beside it. */}
+          <View style={sc.listHead}>
+            <View style={[sc.discSmall, sc.discRing]}>
+              <Image source={{ uri: state.uri }} style={sc.discSmallPhoto} resizeMode="cover" />
+            </View>
+            {!confident && (
+              <View style={sc.wonder} pointerEvents="none">
+                <Text style={sc.wonderMark}>?</Text>
+                <SproutArt pose="wonder" height={124} />
+              </View>
+            )}
           </View>
 
           <Text style={sc.resultsTitle}>Best matches</Text>
@@ -759,7 +775,7 @@ export default function ScanScreen() {
               ? "Tap the one that matches your plant"
               : "No strong match. Pick the closest one, or retake the photo closer up"}
           </Text>
-          <View style={{ gap: 8, marginTop: 24 }}>
+          <View style={{ gap: 10, marginTop: 24 }}>
             {state.results.map((r, i) => (
               <ResultRow
                 key={r.scientificName}
@@ -771,19 +787,12 @@ export default function ScanScreen() {
           </View>
 
           <View style={{ flex: 1, minHeight: 24 }} />
-          <View style={sc.retakeRow}>
-            <Pressable
-              onPress={retake}
-              style={({ pressed }) => [sc.secondaryBtn, { flex: 1 }, pressed && { opacity: 0.85 }]}
-            >
-              <Text style={sc.secondaryBtnText}>Retake photo</Text>
-            </Pressable>
-            {!confident && (
-              <View style={sc.listSprout} pointerEvents="none">
-                <Sprout face="wondering" height={96} />
-              </View>
-            )}
-          </View>
+          <Pressable
+            onPress={retake}
+            style={({ pressed }) => [sc.primaryBtn, { marginTop: 8 }, pressed && { opacity: 0.85 }]}
+          >
+            <Text style={sc.primaryBtnText}>Retake photo</Text>
+          </Pressable>
           <Pressable onPress={() => goManual()} hitSlop={8} style={{ alignSelf: "center", marginTop: 16 }}>
             <Text style={sc.linkText}>Search by name instead</Text>
           </Pressable>
@@ -851,7 +860,7 @@ export default function ScanScreen() {
             <Ionicons name="close" size={22} color={D.ink} />
           </Pressable>
           <View style={sc.errorCenter}>
-            <Sprout face="wondering" height={168} />
+            <SproutArt pose="wonder" height={176} />
             <Text style={sc.errTitle}>{cfg.title}</Text>
             <Text style={sc.errBody}>{cfg.body}</Text>
           </View>
@@ -1050,7 +1059,8 @@ const sc = StyleSheet.create({
     borderColor: D.hair,
   },
   previewTitle: { fontFamily: F.x, fontSize: 20, color: WHITE },
-  previewSprout: { position: "absolute", right: 16, bottom: "100%", marginBottom: -8 },
+  // Sprout peeks in from the right edge, standing on the buttons
+  previewSprout: { position: "absolute", right: 0, bottom: "100%", marginBottom: -6 },
   previewActions: {
     position: "absolute",
     bottom: 0,
@@ -1067,33 +1077,46 @@ const sc = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: 20,
   },
-  retakeRow: { flexDirection: "row", alignItems: "center", marginTop: 24 },
-  listSprout: { position: "absolute", right: -4, bottom: -12 },
+  // Photo in a solid amber ring with a small gap, so it reads as a framed specimen.
+  discRing: {
+    alignSelf: "center",
+    padding: 6,
+    borderWidth: 3,
+    borderColor: D.primary,
+  },
+  disc: {
+    width: DISC + 18,
+    height: DISC + 18,
+    borderRadius: (DISC + 18) / 2,
+    marginTop: 8,
+  },
+  discPhoto: {
+    width: DISC,
+    height: DISC,
+    borderRadius: DISC / 2,
+    backgroundColor: D.card,
+  },
   discBadge: {
     position: "absolute",
-    right: 6,
-    bottom: 6,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: D.primary,
+    right: 4,
+    bottom: 4,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: D.green,
     borderWidth: 3,
     borderColor: D.bg,
     alignItems: "center",
     justifyContent: "center",
   },
-  // The card sits under the disc; the disc overlaps its top edge.
-  matchCard: {
-    marginTop: -(DISC + 16) / 2,
-    paddingTop: (DISC + 16) / 2 + 16,
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-    borderRadius: R.card,
-    backgroundColor: D.card,
-    alignItems: "center",
-    ...SHADOW,
+  matchName: {
+    fontFamily: F.x,
+    fontSize: 30,
+    lineHeight: 36,
+    color: D.ink,
+    textAlign: "center",
+    marginTop: 24,
   },
-  matchName: { fontFamily: F.x, fontSize: 28, lineHeight: 34, color: D.ink, textAlign: "center" },
   matchSpecies: {
     fontFamily: F.r,
     fontStyle: "italic",
@@ -1104,45 +1127,70 @@ const sc = StyleSheet.create({
   },
   matchPct: {
     fontFamily: F.x,
-    fontSize: 28,
+    fontSize: 44,
+    lineHeight: 52,
     color: D.primary,
     textAlign: "center",
     fontVariant: ["tabular-nums"],
-    marginTop: 16,
-    marginBottom: 8,
+    marginTop: 24,
   },
-  otherRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginTop: 12,
-    padding: 12,
-    borderRadius: R.tile,
-    backgroundColor: D.card,
-    borderWidth: 1,
-    borderColor: D.hair,
-  },
-  otherThumb: { width: 40, height: 40, borderRadius: 20 },
-  otherLead: { fontFamily: F.r, fontSize: 13, color: D.sub },
-  otherText: { fontFamily: F.s, fontSize: 15, color: D.primary },
-  // Photo in a thin ring with a small gap, so it reads as a framed specimen.
-  disc: {
+  matchMeter: {
     alignSelf: "center",
-    width: DISC + 16,
-    height: DISC + 16,
-    borderRadius: (DISC + 16) / 2,
-    padding: 7,
-    borderWidth: 1.5,
-    borderColor: alpha(D.primary, 0.7),
-    marginTop: 4,
+    width: "78%",
+    height: 10,
+    borderRadius: 5,
+    marginTop: 12,
+    backgroundColor: D.track,
+    overflow: "hidden",
   },
-  discPhoto: {
-    width: DISC,
-    height: DISC,
-    borderRadius: DISC / 2,
+  matchMeterFill: { height: 10, borderRadius: 5, backgroundColor: D.primary },
+  cheerRow: { flexDirection: "row", alignItems: "flex-end" },
+  // A speech bubble whose tail points at Sprout
+  bubble: {
+    flex: 1,
+    marginRight: 16,
+    marginBottom: 72,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: R.tile,
+    backgroundColor: D.raised,
+  },
+  bubbleTail: {
+    position: "absolute",
+    right: -6,
+    bottom: 18,
+    width: 14,
+    height: 14,
+    borderRadius: 2,
+    backgroundColor: D.raised,
+    transform: [{ rotate: "45deg" }],
+  },
+  bubbleLead: { fontFamily: F.r, fontSize: 14, color: D.sub },
+  bubbleText: { fontFamily: F.s, fontSize: 16, color: D.ink, marginTop: 2 },
+  listHead: { alignItems: "center", marginTop: 4 },
+  discSmall: {
+    width: DISC_SMALL + 18,
+    height: DISC_SMALL + 18,
+    borderRadius: (DISC_SMALL + 18) / 2,
+  },
+  discSmallPhoto: {
+    width: DISC_SMALL,
+    height: DISC_SMALL,
+    borderRadius: DISC_SMALL / 2,
     backgroundColor: D.card,
   },
-  resultsTitle: { fontFamily: F.x, fontSize: 24, color: D.ink, textAlign: "center", marginTop: 24 },
+  // Sprout stands to the right of the disc, wondering
+  wonder: { position: "absolute", right: -8, bottom: -48 },
+  wonderMark: {
+    position: "absolute",
+    top: 40,
+    right: -8,
+    fontFamily: F.x,
+    fontSize: 30,
+    color: D.primary,
+    transform: [{ rotate: "12deg" }],
+  },
+  resultsTitle: { fontFamily: F.x, fontSize: 26, color: D.ink, textAlign: "center", marginTop: 20 },
   resultsSub: {
     fontFamily: F.r,
     fontSize: 14,
@@ -1153,29 +1201,29 @@ const sc = StyleSheet.create({
     paddingHorizontal: 16,
   },
   row: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    padding: 12,
+    paddingRight: 16,
     borderRadius: R.tile,
     backgroundColor: D.card,
     borderWidth: 1,
     borderColor: D.hair,
-    gap: 12,
   },
+  rowThumb: { width: 52, height: 52, borderRadius: 12, backgroundColor: D.raised },
+  rowThumbEmpty: { alignItems: "center", justifyContent: "center" },
   rowTop: { flexDirection: "row", alignItems: "center", gap: 8 },
-  rowName: { fontFamily: F.s, fontSize: 16, color: D.ink },
-  // Scientific names are italic by botanical convention.
-  rowSpecies: { fontFamily: F.r, fontStyle: "italic", fontSize: 13, color: D.sub, marginTop: 2 },
+  rowName: { flex: 1, fontFamily: F.s, fontSize: 16, color: D.ink },
   rowPct: {
     fontFamily: F.s,
     fontSize: 15,
     color: D.sub,
     fontVariant: ["tabular-nums"],
-    minWidth: 40,
     textAlign: "right",
   },
-  meter: { height: 4, borderRadius: 2, backgroundColor: D.track, overflow: "hidden" },
-  meterFill: { height: 4, borderRadius: 2 },
+  meter: { height: 6, borderRadius: 3, backgroundColor: D.track, overflow: "hidden" },
+  meterFill: { height: 6, borderRadius: 3 },
 
   // Resolving
   resolving: {
