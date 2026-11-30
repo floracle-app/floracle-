@@ -330,7 +330,7 @@ export default function SearchStep() {
                 <Text style={s.scanSub}>Point your camera and we'll identify it</Text>
               </Pressable>
               <View style={s.sprout} pointerEvents="none">
-                <SproutArt pose="stand" height={164} />
+                <SproutArt pose="stand" height={136} />
               </View>
             </View>
             <Pressable
@@ -482,6 +482,7 @@ const s = StyleSheet.create({
   scanSub: { fontFamily: F.r, fontSize: 14, lineHeight: 20, color: D.sub, marginTop: 4, textAlign: "center" },
   // Above the card: on Android a card's elevation would otherwise draw it on top.
   // No background, so the elevation casts no shadow.
-  sprout: { position: "absolute", right: -20, bottom: -10, zIndex: 1, elevation: 6 },
+  // Pot straddles the bottom-right corner; leaves reach the screen margin.
+  sprout: { position: "absolute", right: -24, bottom: -14, zIndex: 1, elevation: 6 },
   searchLink: { fontFamily: F.s, fontSize: 15, color: D.primary },
 });
