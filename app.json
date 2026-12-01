@@ -46,6 +46,7 @@
       "expo-secure-store",
       "expo-video",
       "./plugins/withoutIosPush",
+      "./plugins/withSceneLifecycle",
       "expo-notifications",
       [
         "react-native-ble-plx",
