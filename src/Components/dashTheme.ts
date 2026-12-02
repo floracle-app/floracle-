@@ -22,6 +22,10 @@ export const D = {
   mustard: "#F5A623",
   mustardSoft: "rgba(245,166,35,0.13)",
   onMustard: "#1A1204",
+  // Bronze gold, for subtle metallic edges (card corners). Light, mid and deep, for a soft shine.
+  bronzeLight: "#E8CF9C",
+  bronze: "#B48E57",
+  bronzeDeep: "#7C5C32",
   sage: "#5F8A52",
   sageSoft: "rgba(110,156,94,0.12)",
 

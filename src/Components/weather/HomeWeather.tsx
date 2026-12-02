@@ -129,20 +129,21 @@ export function WeatherCard({ weather, noZip }: { weather: WeatherState; noZip: 
           <View style={st.photoBox} pointerEvents="none">
             <Image source={PHOTO[look.art]} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false} />
             <LinearGradient
-              colors={[D.card, alpha(D.card, 0.7), alpha(D.card, 0)]}
-              locations={[0, 0.35, 0.8]}
+              colors={[D.card, D.card, alpha(D.card, 0.7), alpha(D.card, 0)]}
+              locations={[0, 0.06, 0.38, 0.8]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={StyleSheet.absoluteFill}
             />
+            {/* Fully faded into the card well before the readings, so no edge shows there */}
             <LinearGradient
-              colors={[alpha(D.card, 0), D.card]}
-              locations={[0.45, 1]}
+              colors={[alpha(D.card, 0), alpha(D.card, 0.75), D.card]}
+              locations={[0.3, 0.55, 0.72]}
               style={StyleSheet.absoluteFill}
             />
           </View>
         ) : null}
-        <CornerBrackets inset={8} size={26} />
+        <CornerBrackets variant="edge" radius={R.card + 4} />
 
         <View style={st.inner}>
           <Text style={st.greeting} accessibilityRole="header" numberOfLines={1}>
@@ -214,14 +215,16 @@ const st = StyleSheet.create({
     overflow: "hidden",
     ...SHADOW,
   },
+  // The full height of the card, so its bottom is the card's bottom: no edge inside the card.
   photoBox: {
     position: "absolute",
     top: 0,
     right: 0,
+    bottom: 0,
     width: "72%",
-    height: "78%",
     overflow: "hidden",
-    borderTopRightRadius: R.card + 3, // the card's corner, inside its 1px edge
+    borderTopRightRadius: R.card + 3, // the card's corners, inside its 1px edge
+    borderBottomRightRadius: R.card + 3,
   },
   inner: { paddingHorizontal: 18, paddingTop: 18, paddingBottom: 16 },
   greeting: { fontFamily: F.d, fontSize: SIZE.title, lineHeight: SIZE.title + 6, color: D.ink },
