@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
 import { useTabBarSpace } from "../../Components/FloatingTabBar";
-import { D, F, R, SHADOW } from "../../Components/dashTheme";
+import { alpha, D, F, R, SHADOW } from "../../Components/dashTheme";
 import { clearCurrentUserId, getCurrentUserId } from "../../auth";
 import { unregisterPushToken } from "../../services/pushToken";
 import { useApiUrl } from "../../config";
@@ -29,7 +29,7 @@ function Row({ icon, label, value, onPress, destructive }: RowProps) {
       style={({ pressed }) => [s.row, pressed && onPress && { opacity: 0.65 }]}
       accessibilityRole={onPress ? "button" : "none"}
     >
-      <View style={[s.rowIcon, destructive && { backgroundColor: "rgba(229,112,95,0.14)" }]}>
+      <View style={[s.rowIcon, destructive && { backgroundColor: alpha(D.red, 0.14) }]}>
         <Ionicons name={icon} size={20} color={destructive ? D.red : D.primary} />
       </View>
       <Text style={[s.rowLabel, destructive && { color: D.red }]}>{label}</Text>

@@ -19,13 +19,14 @@ import { useEffect, useState } from "react";
 import { loadApiUrl } from "../config";
 import { loadMockSetting } from "../mock";
 import { restoreSession } from "../session";
+import { D } from "../Components/dashTheme";
 
 const theme = {
   ...DarkTheme,
   colors: {
     ...DarkTheme.colors,
-    background: "#15171A",
-    card: "#15171A",
+    background: D.bg,
+    card: D.bg,
   },
 };
 
@@ -60,7 +61,7 @@ export default function RootLayout() {
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: "#15171A" },
+          contentStyle: { backgroundColor: D.bg },
         }}
       />
     </ThemeProvider>

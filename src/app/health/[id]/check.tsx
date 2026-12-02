@@ -22,7 +22,11 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getCurrentTempUnit } from "../../../auth";
 import {
-  cropToFrame,
+  AdjustablePhoto,
+  cropPhoto,
+  type Photo as FramePhoto,
+  type PhotoLayout,
+  uprightPhoto,
   FrameCaption,
   FrameMask,
   frameFor,
@@ -66,7 +70,9 @@ import {
 } from "../../../health/HealthUI";
 import { useHealthCheck } from "../../../health/useHealthCheck";
 
-type Photo = { uri: string; key: string }; // key names the original photo, for the cache
+// The photo being previewed. key names the original photo, for the answer cache; fit says
+// whether it starts as the camera showed it or filling the square (gallery photos).
+type Picked = FramePhoto & { key: string; fit: "screen" | "frame" };
 
 // TODO: remove after debugging "No plant found". Development builds only: the exact file that
 // was uploaded, with its size, in the top-right corner.
@@ -143,10 +149,11 @@ export default function HealthCheck() {
   const { state, run, reset } = useHealthCheck(serverId);
   const [permission, requestPermission] = useCameraPermissions();
   const cameraRef = useRef<CameraView>(null);
-  const [photo, setPhoto] = useState<Photo | null>(null);
+  const [photo, setPhoto] = useState<Picked | null>(null);
+  const photoLayout = useRef<(() => PhotoLayout) | null>(null); // where the photo sits after pinch/drag
   const [preparing, setPreparing] = useState(false);
   const using = useRef(false); // set on the first tap, so a double tap starts one check
-  const lastRun = useRef<Photo | null>(null);
+  const lastRun = useRef<{ uri: string; key: string } | null>(null);
   const [entry, setEntry] = useState<HealthEntry | null>(null);
   const [chips, setChips] = useState<string[]>([]);
   const [showOthers, setShowOthers] = useState(false);
@@ -207,7 +214,8 @@ export default function HealthCheck() {
 
   const shoot = useCallback(async () => {
     const shot = await cameraRef.current?.takePictureAsync({ quality: 0.9 });
-    if (shot) setPhoto({ uri: shot.uri, key: shot.uri });
+    // Camera photos are saved upright, and width/height are the upright size.
+    if (shot) setPhoto({ uri: shot.uri, w: shot.width, h: shot.height, key: shot.uri, fit: "screen" });
   }, []);
 
   const pick = useCallback(async () => {
@@ -217,25 +225,32 @@ export default function HealthCheck() {
     // The picker copies the file each time, so name the picture by what stays the same.
     const key =
       a.assetId ?? (a.fileName && a.fileSize ? `${a.fileName}|${a.fileSize}|${a.width}x${a.height}` : a.uri);
-    setPhoto({ uri: a.uri, key });
+    try {
+      setPhoto({ ...(await uprightPhoto(a.uri)), key, fit: "frame" });
+    } catch {
+      Alert.alert("We couldn't open that photo", "Try another one.");
+    }
   }, []);
 
   // The ONLY place a check starts.
   const submitPhoto = useCallback(async () => {
-    if (!photo || using.current) return;
+    const layout = photoLayout.current?.();
+    if (!photo || !layout || using.current) return;
     using.current = true;
     setPreparing(true);
     try {
-      const square = await cropToFrame(photo.uri, view, frame, { maxSize: 2048, quality: 0.95 });
-      lastRun.current = { uri: square, key: photo.key };
-      await run(square, photo.key);
+      const square = await cropPhoto(photo, layout, frame, { maxSize: 2048, quality: 0.95 });
+      // The same photo framed the same way reuses its answer; zoomed or moved, it is a new check.
+      const key = `${photo.key}|${layout.scale.toFixed(4)}|${Math.round(layout.cx)}|${Math.round(layout.cy)}`;
+      lastRun.current = { uri: square, key };
+      await run(square, key);
     } catch {
       Alert.alert("We couldn't read that photo", "Try taking it again.");
     } finally {
       using.current = false;
       setPreparing(false);
     }
-  }, [photo, view, frame, run]);
+  }, [photo, frame, run]);
 
   const tryAgain = useCallback(() => {
     if (lastRun.current) run(lastRun.current.uri, lastRun.current.key); // only on the user's tap
@@ -532,20 +547,18 @@ export default function HealthCheck() {
     return (
       <View style={st.camRoot} onLayout={onRootLayout}>
         <Stack.Screen options={{ headerShown: false }} />
-        <Image source={{ uri: photo.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <AdjustablePhoto photo={photo} view={view} frame={frame} fit={photo.fit} readLayout={photoLayout} />
         <FrameMask frame={frame} />
-        <View style={[st.topBar, { paddingTop: top + 12 }]}>
+        <View style={[st.topBar, { paddingTop: top + 12 }]} pointerEvents="none">
           <View style={st.titlePill}>
             <Text style={st.pillText}>Use this photo?</Text>
           </View>
         </View>
         <FrameCaption frame={frame}>
+          <Text style={frameText.caption}>Pinch and drag to fit the problem in the square</Text>
           <Text style={frameText.caption}>Only the square is checked</Text>
         </FrameCaption>
         <View style={[st.previewActions, { paddingBottom: bottom + 24 }]}>
-          <View style={st.previewSprout} pointerEvents="none">
-            <SproutArt pose={SPROUT_HEALTH_POSES.camera} height={136} />
-          </View>
           <SecondaryButton label="Retake" onPress={() => setPhoto(null)} style={[st.camBtn, { flex: 1 }]} />
           <PrimaryButton
             label={preparing ? "Checking…" : "Use this photo"}
@@ -744,7 +757,6 @@ const st = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 24,
   },
-  previewSprout: { position: "absolute", right: 0, bottom: "100%", marginBottom: -6 },
   camBtn: { backgroundColor: alpha(D.shadow, 0.25) },
 
   // Analyzing

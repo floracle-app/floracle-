@@ -10,7 +10,7 @@ import {
     TextInputProps,
     View,
 } from "react-native";
-import { D, F } from "./dashTheme";
+import { alpha, D, F } from "./dashTheme";
 
 type TextProps = TextInputProps & { label: string; type?: "text" };
 type SelectProps = {
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
     fontSize: 17,
     color: D.ink,
   },
-  scrim: { flex: 1, backgroundColor: "rgba(0,0,0,0.72)" },
+  scrim: { flex: 1, backgroundColor: alpha(D.shadow, 0.72) },
   sheet: {
     backgroundColor: D.card,
     borderTopLeftRadius: 24,

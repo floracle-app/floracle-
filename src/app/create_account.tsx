@@ -6,7 +6,7 @@ import BackButton from "../Components/BackButton";
 import FormField from "../Components/FormField";
 import KeyboardScreen from "../Components/KeyboardScreen";
 import { WelcomeOverlay } from "../Components/WelcomeOverlay";
-import { D, F, R } from "../Components/dashTheme";
+import { D, F, mix, R } from "../Components/dashTheme";
 import { setCurrentProfile, setCurrentUserId } from "../auth";
 import { registerPushToken } from "../services/pushToken";
 import { loadGarden } from "../store/garden";
@@ -177,7 +177,7 @@ export default function CreateAccount() {
             style={({ pressed }) => [
               styles.button,
               !canSubmit && { opacity: 0.4 },
-              pressed && { backgroundColor: "#BF9139" },
+              pressed && { backgroundColor: mix(D.primary, D.shadow, 0.15) },
             ]}
           >
             <Text style={styles.buttonText}>Create account</Text>

@@ -10,6 +10,7 @@ import {
     View,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import { alpha, D } from "./dashTheme";
 
 const SafePath = Platform.OS === "web"
   ? React.forwardRef<any, any>(({ collapsable: _c, ...props }, ref) => <Path ref={ref} {...props} />)
@@ -17,7 +18,7 @@ const SafePath = Platform.OS === "web"
 const AnimatedPath = Animated.createAnimatedComponent(SafePath);
 
 const GREEN = "#7BC47F";
-const GOLD = "#D9A94A";
+const GOLD = D.primary;
 const INK_ON_GREEN = "#10201A";
 
 const SPARKS = [
@@ -301,7 +302,7 @@ export function WelcomeOverlay({
 const s = StyleSheet.create({
   overlay: {
     zIndex: 100,
-    backgroundColor: "rgba(21,23,26,0.97)",
+    backgroundColor: alpha(D.bg, 0.97),
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 40,
@@ -311,7 +312,7 @@ const s = StyleSheet.create({
     fontSize: 30,
     lineHeight: 34,
     letterSpacing: -0.5,
-    color: "#F4F1EA",
+    color: D.ink,
     textAlign: "center",
     marginTop: 20,
   },
@@ -320,7 +321,7 @@ const s = StyleSheet.create({
     fontSize: 28,
     lineHeight: 32,
     letterSpacing: -0.4,
-    color: "#F4F1EA",
+    color: D.ink,
     textAlign: "center",
     marginTop: 26,
   },
@@ -328,7 +329,7 @@ const s = StyleSheet.create({
     fontFamily: "Nunito_400Regular",
     fontSize: 17,
     lineHeight: 25,
-    color: "#A3A8AE",
+    color: D.sub,
     textAlign: "center",
     marginTop: 10,
   },

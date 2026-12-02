@@ -95,7 +95,7 @@ const s = StyleSheet.create({
   },
   rowTitle: { fontFamily: F.m, fontSize: 16, color: D.ink },
   rowSub: { fontFamily: F.r, fontSize: 13, color: D.sub, marginTop: 1 },
-  divider: { height: 1, backgroundColor: "rgba(255,255,255,0.07)" },
+  divider: { height: 1, backgroundColor: D.line },
   empty: { marginHorizontal: 24, marginTop: 24, gap: 6 },
   emptyTitle: { fontFamily: F.d, fontSize: 20, color: D.ink },
   emptySub: { fontFamily: F.r, fontSize: 15, lineHeight: 22, color: D.sub },

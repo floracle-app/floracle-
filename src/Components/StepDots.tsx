@@ -1,8 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Animated, View, useColorScheme } from "react-native";
+import { alpha, D } from "./dashTheme";
 
-const ACTIVE = "#D9A94A";
-const IDLE = "#3A3F44";
 
 function Dot({
   state,
@@ -47,7 +46,7 @@ function Dot({
 export function StepDots({ index, total }: { index: number; total: number }) {
   const dark = useColorScheme() === "dark";
   const colors = dark
-    ? { on: "#FFB224", off: "#3A3F44" }
+    ? { on: D.primary, off: alpha(D.ink, 0.16) }
     : { on: "#F5A623", off: "#C9CFD5" };
   return (
     <View
