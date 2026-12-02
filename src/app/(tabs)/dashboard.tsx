@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTabBarSpace } from "../../Components/FloatingTabBar";
 import { alpha, D, F, R, SHADOW, SIZE } from "../../Components/dashTheme";
 import { ART, RATIO } from "../../Components/plantPageArt";
 import { useAlerts } from "../../Components/useAlerts";
@@ -268,6 +269,25 @@ function AddSheet({
   );
 }
 
+// Soft leaves pinned to the screen's edges, behind everything. Fixed to the screen (not the
+// scrolling content), so cards changing size can never push them out of place.
+function Leaves() {
+  const { top } = useSafeAreaInsets();
+  const bar = useTabBarSpace();
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Image source={ART.leafBranch} style={[s.leafBranch, { top: top - 8 }]} accessible={false} />
+      <Image source={ART.leaves} style={s.leavesSide} accessible={false} />
+      <Image source={ART.leaves} style={[s.leavesCorner, { bottom: bar - 18, right: -26 }]} accessible={false} />
+      <Image
+        source={ART.leaves}
+        style={[s.leavesCorner, { bottom: bar - 30, left: -34, transform: [{ scaleX: -1 }] }]}
+        accessible={false}
+      />
+    </View>
+  );
+}
+
 // ---- Screen ----
 export default function Dashboard() {
   const { top } = useSafeAreaInsets();
@@ -285,6 +305,7 @@ export default function Dashboard() {
 
   return (
     <View style={s.root}>
+      <Leaves />
       <ScrollView
         contentContainerStyle={{ paddingTop: top + 8, paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
@@ -292,8 +313,6 @@ export default function Dashboard() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={D.sub} />
         }
       >
-        <Image source={ART.leafBranch} style={s.decoBranch} accessible={false} />
-
         <View style={s.topBar}>
           <Text style={s.date}>{today}</Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -317,7 +336,6 @@ export default function Dashboard() {
         <PlantTiles zones={zones} onAdd={() => setAdding(true)} />
 
         <View style={{ marginTop: 32 }}>
-          <Image source={ART.leaves} style={s.decoLeaves} accessible={false} />
           <SectionHead icon="warning-outline" tint={D.primary} title="Needs attention" />
           {alerts.length === 0 ? (
             <View style={s.allSet}>
@@ -383,7 +401,6 @@ export default function Dashboard() {
         </View>
 
         <ZonesGrid zones={zones} />
-        <Image source={ART.leaves} style={s.decoBottom} accessible={false} />
       </ScrollView>
 
       <AddSheet visible={adding} zones={zones} onClose={() => setAdding(false)} />
@@ -393,29 +410,18 @@ export default function Dashboard() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: D.bg },
-  decoBranch: {
+  leafBranch: { position: "absolute", left: -28, width: 140, height: 140 / RATIO.leafBranch, opacity: 0.22 },
+  // Right edge, about halfway down, leaning in
+  leavesSide: {
     position: "absolute",
-    top: 0,
-    left: -16,
-    width: 150,
-    height: 150 / RATIO.leafBranch,
-    opacity: 0.3,
-  },
-  decoLeaves: {
-    position: "absolute",
-    right: -24,
-    top: -56,
+    right: -58,
+    top: "44%",
     width: 150,
     height: 150 / RATIO.leaves,
-    opacity: 0.4,
+    opacity: 0.28,
+    transform: [{ rotate: "-62deg" }],
   },
-  decoBottom: {
-    alignSelf: "flex-end",
-    width: 190,
-    height: 190 / RATIO.leaves,
-    marginTop: 8,
-    opacity: 0.35,
-  },
+  leavesCorner: { position: "absolute", width: 170, height: 170 / RATIO.leaves, opacity: 0.26 },
 
   topBar: {
     flexDirection: "row",

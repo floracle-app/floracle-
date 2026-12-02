@@ -7,7 +7,6 @@ import { router } from "expo-router";
 import { useEffect } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
-  FadeIn,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -123,9 +122,11 @@ export function WeatherCard({ weather, noZip }: { weather: WeatherState; noZip: 
   return (
     <>
       <View style={st.card}>
-        {/* Today's sky on the right, fading into the card on the left and at the bottom */}
+        {/* Today's sky on the right, fading into the card on the left and at the bottom.
+            No entering animation: on Android it drew the photo outside the rounded corner
+            for a moment. The box clips itself to the card's corner. */}
         {look ? (
-          <Animated.View key={look.art} entering={FadeIn.duration(500)} style={st.photoBox} pointerEvents="none">
+          <View style={st.photoBox} pointerEvents="none">
             <Image source={PHOTO[look.art]} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false} />
             <LinearGradient
               colors={[D.card, alpha(D.card, 0.7), alpha(D.card, 0)]}
@@ -139,7 +140,7 @@ export function WeatherCard({ weather, noZip }: { weather: WeatherState; noZip: 
               locations={[0.45, 1]}
               style={StyleSheet.absoluteFill}
             />
-          </Animated.View>
+          </View>
         ) : null}
         <CornerBrackets inset={8} size={26} />
 
@@ -213,7 +214,15 @@ const st = StyleSheet.create({
     overflow: "hidden",
     ...SHADOW,
   },
-  photoBox: { position: "absolute", top: 0, right: 0, width: "72%", height: "78%" },
+  photoBox: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    width: "72%",
+    height: "78%",
+    overflow: "hidden",
+    borderTopRightRadius: R.card + 3, // the card's corner, inside its 1px edge
+  },
   inner: { paddingHorizontal: 18, paddingTop: 18, paddingBottom: 16 },
   greeting: { fontFamily: F.d, fontSize: SIZE.title, lineHeight: SIZE.title + 6, color: D.ink },
   tempRow: { flexDirection: "row", alignItems: "center", gap: 14, marginTop: 2 },
