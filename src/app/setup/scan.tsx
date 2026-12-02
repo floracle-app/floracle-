@@ -903,8 +903,8 @@ const sc = StyleSheet.create({
     borderColor: D.hair,
   },
   previewTitle: { fontFamily: F.x, fontSize: 20, color: WHITE },
-  // Sprout peeks in from the right edge, standing on the buttons
-  previewSprout: { position: "absolute", right: 0, bottom: "100%", marginBottom: -6 },
+  // Pot stands just above the buttons, never overlapping them
+  previewSprout: { position: "absolute", right: 8, bottom: "100%", marginBottom: 4 },
   previewActions: {
     position: "absolute",
     bottom: 0,
