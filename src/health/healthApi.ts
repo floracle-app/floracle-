@@ -17,7 +17,7 @@ export const HEALTH_CHECK_PATH = "/api/vessels/{vesselId}/health-check";
 
 // How many checks this phone may send per day. Only a convenience guard so nobody burns
 // credits by accident: the real cap lives in the backend.
-export const HEALTH_CHECKS_PER_DAY = 5;
+export const HEALTH_CHECKS_PER_DAY = 95;
 
 // Development builds ask "This uses 1 credit. Continue?" before every real call.
 export const CONFIRM_BEFORE_CHECK = __DEV__;
