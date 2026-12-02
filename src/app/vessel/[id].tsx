@@ -19,6 +19,7 @@ import { alpha, D, F, R, SHADOW } from "../../Components/dashTheme";
 import MoistureHistory from "../../Components/MoistureHistory";
 import CornerBrackets from "../../Components/CornerBrackets";
 import { ART, RATIO } from "../../Components/plantPageArt";
+import PlantHealthCard from "../../Components/PlantHealthCard";
 import SensorLink from "../../Components/SensorLink";
 import { SproutArt } from "../../Components/SproutArt";
 import WateringCard from "../../Components/WateringCard";
@@ -571,6 +572,7 @@ export default function VesselScreen() {
       ) : null}
 
       <ClinicCard localId={vessel.id} serverId={vessel.serverId} />
+      {vessel.serverId ? <PlantHealthCard vesselId={vessel.serverId} /> : null}
 
       {vessel.sensorId && <SensorLink label="Plant sensor" sensorId={vessel.sensorId} />}
       {zone.sensorId && <SensorLink label="Room sensor" sensorId={zone.sensorId} />}

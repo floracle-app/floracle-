@@ -18,6 +18,8 @@ import { ART, RATIO } from "../../Components/plantPageArt";
 import { useAlerts } from "../../Components/useAlerts";
 import { usePlant } from "../../Components/usePlant";
 import { useReadings } from "../../Components/useReadings";
+import { useWateringPrediction } from "../../Components/useWateringPrediction";
+import { predictionPill } from "../../Components/WateringCard";
 import { useWeather } from "../../Components/useWeather";
 import { WeatherCard } from "../../Components/weather/HomeWeather";
 import ZonesGrid from "../../Components/zones/ZonesGrid";
@@ -85,10 +87,14 @@ function PotTile({
   v,
   caption,
   captionColor = D.sub,
+  subCaption,
+  subCaptionColor = D.faint,
 }: {
   v: GardenVessel;
   caption: string;
   captionColor?: string;
+  subCaption?: string;
+  subCaptionColor?: string;
 }) {
   return (
     <Pressable
@@ -97,7 +103,7 @@ function PotTile({
       }
       style={({ pressed }) => [s.tile, pressed && { backgroundColor: D.raised }]}
       accessibilityRole="button"
-      accessibilityLabel={`${v.nickname}, ${caption}, open details`}
+      accessibilityLabel={`${v.nickname}, ${caption}${subCaption ? `, ${subCaption}` : ""}, open details`}
     >
       <View style={s.tilePhoto}>
         {v.photoUrl ? (
@@ -112,6 +118,9 @@ function PotTile({
       <Text style={[s.tileCaption, { color: captionColor }]} numberOfLines={1}>
         {caption}
       </Text>
+      <Text style={[s.tileSubCaption, { color: subCaptionColor }]} numberOfLines={1}>
+        {subCaption ?? " "}
+      </Text>
     </Pressable>
   );
 }
@@ -121,14 +130,31 @@ function PotTile({
 function SensedPot({ v }: { v: GardenVessel }) {
   const { plant } = usePlant(v.plantId, v.species);
   const { cur } = useReadings({ vesselSensorId: v.sensorId });
+  const { prediction } = useWateringPrediction(v.serverId);
   const soil = cur?.soil ?? null;
   const thirsty =
     soil != null && plant?.min_soil_moist != null && soil < plant.min_soil_moist;
+  const pill = prediction ? predictionPill(prediction) : null;
   return (
     <PotTile
       v={v}
       caption={soil == null ? "Waiting" : `${Math.round(soil)}% soil`}
       captionColor={thirsty ? D.redText : soil == null ? D.sub : D.blueText}
+      subCaption={pill?.text}
+      subCaptionColor={pill?.color ?? D.faint}
+    />
+  );
+}
+
+function UnpairedPot({ v }: { v: GardenVessel }) {
+  const { prediction } = useWateringPrediction(v.serverId);
+  const pill = prediction ? predictionPill(prediction) : null;
+  return (
+    <PotTile
+      v={v}
+      caption="No sensor"
+      subCaption={pill?.text}
+      subCaptionColor={pill?.color ?? D.faint}
     />
   );
 }
@@ -146,7 +172,7 @@ function PlantTiles({ zones, onAdd }: { zones: GardenZone[]; onAdd: () => void }
         v.sensorId ? (
           <SensedPot key={v.id} v={v} />
         ) : (
-          <PotTile key={v.id} v={v} caption="No sensor" />
+          <UnpairedPot key={v.id} v={v} />
         ),
       )}
       <Pressable
@@ -160,6 +186,7 @@ function PlantTiles({ zones, onAdd }: { zones: GardenZone[]; onAdd: () => void }
         </View>
         <Text style={s.tileName}>Add</Text>
         <Text style={s.tileCaption}> </Text>
+        <Text style={s.tileSubCaption}> </Text>
       </Pressable>
     </ScrollView>
   );
@@ -488,6 +515,15 @@ const s = StyleSheet.create({
     fontSize: SIZE.caption,
     color: D.sub,
     marginTop: 1,
+    maxWidth: SIZE.tile - 12,
+    fontVariant: ["tabular-nums"],
+  },
+  tileSubCaption: {
+    fontFamily: F.m,
+    fontSize: 10.5,
+    color: D.faint,
+    marginTop: 1,
+    maxWidth: SIZE.tile - 12,
     fontVariant: ["tabular-nums"],
   },
 
