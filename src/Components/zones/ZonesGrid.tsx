@@ -7,7 +7,7 @@ import { Href, router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { GardenZone } from "../../store/garden";
-import { D, F, R, alpha } from "../dashTheme";
+import { D, F, R, SIZE, alpha } from "../dashTheme";
 
 const GAP = 12;
 
@@ -70,7 +70,7 @@ function ZoneCard({ zone, width }: { zone: GardenZone; width: number }) {
       />
 
       <View style={st.pin}>
-        <Ionicons name="location-outline" size={18} color={D.ink} />
+        <Ionicons name="location-outline" size={SIZE.iconSm + 1} color={D.ink} />
       </View>
 
       <View style={st.foot}>
@@ -95,7 +95,7 @@ export default function ZonesGrid({ zones }: { zones: GardenZone[] }) {
     <View style={{ marginTop: 32 }}>
       <View style={st.head}>
         <View style={st.headSide}>
-          <Ionicons name="grid-outline" size={24} color={D.ink} />
+          <Ionicons name="grid-outline" size={SIZE.icon} color={D.ink} />
           <Text style={st.title} accessibilityRole="header">
             Zones
           </Text>
@@ -103,7 +103,7 @@ export default function ZonesGrid({ zones }: { zones: GardenZone[] }) {
         {/* No zones list screen exists yet, so this is a label, not a button. */}
         <View style={st.headSide}>
           <Text style={st.headCount}>{zones.length}</Text>
-          <Ionicons name="chevron-forward" size={20} color={D.sub} />
+          <Ionicons name="chevron-forward" size={SIZE.iconSm + 2} color={D.sub} />
         </View>
       </View>
 
@@ -135,12 +135,12 @@ const st = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
   },
-  headSide: { flexDirection: "row", alignItems: "center", gap: 10 },
-  title: { fontFamily: F.x, fontSize: 24, lineHeight: 30, color: D.ink },
+  headSide: { flexDirection: "row", alignItems: "center", gap: 8 },
+  title: { fontFamily: F.d, fontSize: SIZE.title, lineHeight: SIZE.title + 6, color: D.ink },
   headCount: {
     fontFamily: F.dm,
-    fontSize: 18,
-    color: D.ink,
+    fontSize: SIZE.body + 1,
+    color: D.sub,
     fontVariant: ["tabular-nums"],
   },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: GAP, marginTop: 12 },
@@ -161,11 +161,11 @@ const st = StyleSheet.create({
   },
   pin: {
     position: "absolute",
-    top: 14,
-    left: 14,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    top: 12,
+    left: 12,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: alpha(D.bg, 0.55),
     borderWidth: 1,
     borderColor: D.hair,
@@ -181,6 +181,6 @@ const st = StyleSheet.create({
     alignItems: "flex-end",
     gap: 8,
   },
-  name: { fontFamily: F.x, fontSize: 22, lineHeight: 28, color: D.ink },
-  plants: { fontFamily: F.dr, fontSize: 14, lineHeight: 18, color: alpha(D.ink, 0.75) },
+  name: { fontFamily: F.d, fontSize: SIZE.heading + 2, lineHeight: SIZE.heading + 8, color: D.ink },
+  plants: { fontFamily: F.dr, fontSize: SIZE.caption, lineHeight: 16, color: alpha(D.ink, 0.75) },
 });

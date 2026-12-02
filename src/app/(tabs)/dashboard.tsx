@@ -12,7 +12,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { alpha, D, F, R, SHADOW } from "../../Components/dashTheme";
+import { alpha, D, F, R, SHADOW, SIZE } from "../../Components/dashTheme";
 import { ART, RATIO } from "../../Components/plantPageArt";
 import { useAlerts } from "../../Components/useAlerts";
 import { usePlant } from "../../Components/usePlant";
@@ -45,7 +45,7 @@ type IconName = keyof typeof Ionicons.glyphMap;
 function SectionHead({ icon, tint, title }: { icon: IconName; tint: string; title: string }) {
   return (
     <View style={s.secHead}>
-      <Ionicons name={icon} size={26} color={tint} />
+      <Ionicons name={icon} size={SIZE.icon} color={tint} />
       <Text style={s.secTitle} accessibilityRole="header">
         {title}
       </Text>
@@ -72,7 +72,7 @@ function IconBtn({
       accessibilityRole="button"
       style={({ pressed }) => [s.iconBtn, pressed && { backgroundColor: D.raised }]}
     >
-      <Ionicons name={name} size={22} color={D.ink} />
+      <Ionicons name={name} size={SIZE.icon} color={D.ink} />
       {dot ? <View style={s.iconDot} /> : null}
     </Pressable>
   );
@@ -155,7 +155,7 @@ function PlantTiles({ zones, onAdd }: { zones: GardenZone[]; onAdd: () => void }
         accessibilityLabel="Add a plant"
       >
         <View style={[s.tilePhoto, s.tileAdd]}>
-          <Ionicons name="add" size={34} color={D.ink} />
+          <Ionicons name="add" size={SIZE.icon + 6} color={D.ink} />
         </View>
         <Text style={s.tileName}>Add</Text>
         <Text style={s.tileCaption}> </Text>
@@ -322,7 +322,7 @@ export default function Dashboard() {
           {alerts.length === 0 ? (
             <View style={s.allSet}>
               <View style={s.checkBox}>
-                <Ionicons name="checkmark" size={26} color={D.green} />
+                <Ionicons name="checkmark" size={SIZE.icon} color={D.green} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={s.allSetTitle}>All set</Text>
@@ -334,7 +334,7 @@ export default function Dashboard() {
               <View style={s.allSetSprout} pointerEvents="none">
                 <Image
                   source={ART.sproutCheerful}
-                  style={{ width: 112 * RATIO.sproutCheerful, height: 112 }}
+                  style={{ width: SIZE.sprout * RATIO.sproutCheerful, height: SIZE.sprout }}
                   accessible={false}
                 />
               </View>
@@ -374,7 +374,7 @@ export default function Dashboard() {
                         </Text>
                       ) : null}
                     </View>
-                    <Ionicons name="chevron-forward" size={18} color={D.sub} />
+                    <Ionicons name="chevron-forward" size={SIZE.iconSm + 2} color={D.sub} />
                   </View>
                 ))}
               </View>
@@ -423,11 +423,11 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
   },
-  date: { fontFamily: F.dr, fontSize: 16, color: alpha(D.ink, 0.85) },
+  date: { fontFamily: F.dr, fontSize: SIZE.body, color: alpha(D.ink, 0.85) },
   iconBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: SIZE.button,
+    height: SIZE.button,
+    borderRadius: SIZE.button / 2,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: D.card,
@@ -436,34 +436,34 @@ const s = StyleSheet.create({
   },
   iconDot: {
     position: "absolute",
-    top: 11,
-    right: 12,
-    width: 9,
-    height: 9,
+    top: 9,
+    right: 10,
+    width: 8,
+    height: 8,
     borderRadius: 5,
     backgroundColor: D.primary,
     borderWidth: 2,
     borderColor: D.card,
   },
   meta: { fontFamily: F.r, fontSize: 13, lineHeight: 18, color: D.sub },
-  body: { fontFamily: F.r, fontSize: 15, lineHeight: 21, color: D.sub },
-  itemTitle: { fontFamily: F.m, fontSize: 15, lineHeight: 20, color: D.ink },
+  body: { fontFamily: F.r, fontSize: SIZE.body - 1, lineHeight: 19, color: D.sub },
+  itemTitle: { fontFamily: F.m, fontSize: SIZE.body, lineHeight: 20, color: D.ink },
 
   // Plant tiles
-  tiles: { paddingHorizontal: 16, gap: 12, alignItems: "flex-start" },
+  tiles: { paddingHorizontal: 16, gap: 10, alignItems: "flex-start" },
   tile: {
-    width: 116,
+    width: SIZE.tile,
     alignItems: "center",
-    paddingTop: 12,
-    paddingBottom: 14,
+    paddingTop: 10,
+    paddingBottom: 12,
     borderRadius: R.card,
     backgroundColor: D.card,
     ...SHADOW,
   },
   tilePhoto: {
-    width: 88,
-    height: 88,
-    borderRadius: 22,
+    width: SIZE.tilePhoto,
+    height: SIZE.tilePhoto,
+    borderRadius: 18,
     overflow: "hidden",
     backgroundColor: D.raised,
     alignItems: "center",
@@ -475,43 +475,43 @@ const s = StyleSheet.create({
     borderStyle: "dashed",
     borderColor: alpha(D.ink, 0.35),
   },
-  initialText: { fontFamily: F.d, fontSize: 30, color: D.sub },
-  tileName: { fontFamily: F.d, fontSize: 17, color: D.ink, marginTop: 10, maxWidth: 100 },
+  initialText: { fontFamily: F.d, fontSize: SIZE.title + 4, color: D.sub },
+  tileName: { fontFamily: F.d, fontSize: SIZE.heading - 1, color: D.ink, marginTop: 8, maxWidth: SIZE.tile - 14 },
   tileCaption: {
     fontFamily: F.r,
-    fontSize: 13,
+    fontSize: SIZE.caption,
     color: D.sub,
-    marginTop: 2,
+    marginTop: 1,
     fontVariant: ["tabular-nums"],
   },
 
   // Needs attention
-  secHead: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16 },
-  secTitle: { fontFamily: F.x, fontSize: 24, lineHeight: 30, color: D.ink },
+  secHead: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16 },
+  secTitle: { fontFamily: F.d, fontSize: SIZE.title, lineHeight: SIZE.title + 6, color: D.ink },
   allSet: {
     marginHorizontal: 16,
     marginTop: 12,
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-    padding: 18,
-    paddingRight: 108, // room for Sprout
+    gap: 12,
+    padding: 16,
+    paddingRight: SIZE.sprout, // room for Sprout
     borderRadius: R.card,
     backgroundColor: D.card,
     ...SHADOW,
   },
   checkBox: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: D.sageSoft,
     borderWidth: 1,
     borderColor: alpha(D.green, 0.3),
   },
-  allSetTitle: { fontFamily: F.x, fontSize: 20, lineHeight: 26, color: D.ink, marginBottom: 2 },
-  allSetSprout: { position: "absolute", right: 10, bottom: 4, zIndex: 1, elevation: 6 },
+  allSetTitle: { fontFamily: F.d, fontSize: SIZE.heading + 1, lineHeight: SIZE.heading + 7, color: D.ink, marginBottom: 2 },
+  allSetSprout: { position: "absolute", right: 8, bottom: 2, zIndex: 1, elevation: 6 },
   alerts: {
     marginHorizontal: 16,
     marginTop: 12,

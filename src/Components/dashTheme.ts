@@ -61,6 +61,23 @@ export const mix = (a: string, b: string, t: number) => {
   return `#${((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, "0")}`;
 };
 
+// Size scale for Home: medium and calm, with one big number (the temperature). Every size on
+// Home reads from here, so changing a value here resizes every place that uses it.
+export const SIZE = {
+  display: 60, // the temperature
+  title: 20, // greeting and section titles
+  heading: 16, // card titles, tile names, zone names
+  value: 17, // weather readings
+  body: 14,
+  caption: 12,
+  icon: 20, // icons in round buttons and section titles
+  iconSm: 14, // icons next to small labels
+  button: 42, // round icon buttons
+  tile: 100, // plant tile width
+  tilePhoto: 72, // plant photo inside a tile
+  sprout: 92, // Sprout's height on Home
+} as const;
+
 // Corner radii: big and friendly.
 export const R = { card: 24, tile: 16, pill: 999 } as const;
 

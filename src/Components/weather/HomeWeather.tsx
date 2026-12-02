@@ -18,7 +18,7 @@ import { getCurrentFirstName, getCurrentTempUnit } from "../../auth";
 import { plantTip, toUnit, weatherLook } from "../../services/weather";
 import type { Weather } from "../../types/api";
 import CornerBrackets from "../CornerBrackets";
-import { D, F, R, SHADOW, alpha } from "../dashTheme";
+import { D, F, R, SHADOW, SIZE, alpha } from "../dashTheme";
 import type { WeatherArtKey } from "./weatherArt";
 
 export type WeatherState = {
@@ -88,7 +88,7 @@ function Stat({ icon, label, value, tint, hot }: { icon: IconName; label: string
   return (
     <View style={st.stat} accessible accessibilityLabel={`${label} ${value}`}>
       <View style={st.statHead}>
-        <Ionicons name={icon} size={14} color={tint} />
+        <Ionicons name={icon} size={SIZE.iconSm - 2} color={tint} />
         <Text style={[st.statLabel, { color: tint }]} numberOfLines={1}>
           {label}
         </Text>
@@ -141,7 +141,7 @@ export function WeatherCard({ weather, noZip }: { weather: WeatherState; noZip: 
             />
           </Animated.View>
         ) : null}
-        <CornerBrackets inset={8} size={30} />
+        <CornerBrackets inset={8} size={26} />
 
         <View style={st.inner}>
           <Text style={st.greeting} accessibilityRole="header" numberOfLines={1}>
@@ -161,7 +161,7 @@ export function WeatherCard({ weather, noZip }: { weather: WeatherState; noZip: 
                 </View>
                 <View style={{ gap: 8 }}>
                   <View style={st.condPill}>
-                    <Ionicons name={COND_ICON[look.art]} size={18} color={D.ink} />
+                    <Ionicons name={COND_ICON[look.art]} size={SIZE.iconSm + 2} color={D.ink} />
                     <Text style={st.cond}>{look.label}</Text>
                   </View>
                   <Text style={st.feels}>Feels like {t(data.feelsLikeC)}</Text>
@@ -196,7 +196,7 @@ export function WeatherCard({ weather, noZip }: { weather: WeatherState; noZip: 
 
       {data ? (
         <View style={st.tip}>
-          <Ionicons name="bulb-outline" size={22} color={D.primary} />
+          <Ionicons name="bulb-outline" size={SIZE.icon - 2} color={D.primary} />
           <Text style={st.tipText}>{plantTip(data)}</Text>
         </View>
       ) : null}
@@ -214,46 +214,46 @@ const st = StyleSheet.create({
     ...SHADOW,
   },
   photoBox: { position: "absolute", top: 0, right: 0, width: "72%", height: "78%" },
-  inner: { paddingHorizontal: 22, paddingTop: 24, paddingBottom: 20 },
-  greeting: { fontFamily: F.x, fontSize: 24, lineHeight: 30, color: D.ink },
-  tempRow: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 4 },
+  inner: { paddingHorizontal: 18, paddingTop: 18, paddingBottom: 16 },
+  greeting: { fontFamily: F.d, fontSize: SIZE.title, lineHeight: SIZE.title + 6, color: D.ink },
+  tempRow: { flexDirection: "row", alignItems: "center", gap: 14, marginTop: 2 },
   tempBox: { flexDirection: "row", alignItems: "flex-start" },
-  temp: { fontFamily: F.dm, fontSize: 80, lineHeight: 88, letterSpacing: -2, color: D.ink },
-  deg: { fontFamily: F.dr, fontSize: 28, lineHeight: 34, color: D.ink, marginTop: 10, marginLeft: 2 },
+  temp: { fontFamily: F.dm, fontSize: SIZE.display, lineHeight: SIZE.display + 8, letterSpacing: -1.5, color: D.ink },
+  deg: { fontFamily: F.dr, fontSize: SIZE.title, lineHeight: SIZE.title + 6, color: D.ink, marginTop: 8, marginLeft: 2 },
   condPill: {
     alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 14,
-    height: 38,
+    gap: 6,
+    paddingHorizontal: 12,
+    height: 32,
     borderRadius: R.pill,
     backgroundColor: alpha(D.raised, 0.8),
     borderWidth: 1,
     borderColor: D.line,
   },
-  cond: { fontFamily: F.d, fontSize: 18, color: D.ink },
-  feels: { fontFamily: F.dr, fontSize: 15, lineHeight: 20, color: D.sub, paddingLeft: 4 },
-  stats: { flexDirection: "row", marginTop: 18 },
+  cond: { fontFamily: F.d, fontSize: SIZE.body + 1, color: D.ink },
+  feels: { fontFamily: F.dr, fontSize: SIZE.body - 1, lineHeight: 18, color: D.sub, paddingLeft: 4 },
+  stats: { flexDirection: "row", marginTop: 14 },
   statCell: { flex: 1, flexDirection: "row", alignItems: "center" },
-  divider: { width: 1, height: 34, backgroundColor: D.line },
-  stat: { flex: 1, alignItems: "center", gap: 4 },
+  divider: { width: 1, height: 30, backgroundColor: D.line },
+  stat: { flex: 1, alignItems: "center", gap: 2 },
   statHead: { flexDirection: "row", alignItems: "center", gap: 3 },
-  statLabel: { fontFamily: F.dr, fontSize: 12, lineHeight: 16 },
-  statValue: { fontFamily: F.dm, fontSize: 20, lineHeight: 24, color: D.ink, fontVariant: ["tabular-nums"] },
+  statLabel: { fontFamily: F.dr, fontSize: SIZE.caption - 1, lineHeight: 15 },
+  statValue: { fontFamily: F.dm, fontSize: SIZE.value, lineHeight: SIZE.value + 5, color: D.ink, fontVariant: ["tabular-nums"] },
   tip: {
     marginHorizontal: 16,
     marginTop: 12,
-    paddingHorizontal: 18,
-    paddingVertical: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 10,
     borderRadius: R.card,
     backgroundColor: D.card,
     ...SHADOW,
   },
-  tipText: { flex: 1, fontFamily: F.dr, fontSize: 15, lineHeight: 21, color: D.ink },
+  tipText: { flex: 1, fontFamily: F.dr, fontSize: SIZE.body, lineHeight: SIZE.body + 6, color: D.ink },
   note: { marginTop: 12, minHeight: 44, justifyContent: "center" },
   sk: { backgroundColor: alpha(D.ink, 0.08), borderRadius: 6 },
   skStats: { height: 44, marginTop: 18 },
