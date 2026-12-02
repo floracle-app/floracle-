@@ -12,7 +12,7 @@ import AnimatedWallpaper from "../Components/AnimatedWallpaper";
 import FormField from "../Components/FormField";
 import KeyboardScreen from "../Components/KeyboardScreen";
 import { WelcomeOverlay } from "../Components/WelcomeOverlay";
-import { D, F, R } from "../Components/dashTheme";
+import { alpha, D, F, R } from "../Components/dashTheme";
 import { getCurrentUserId, setCurrentProfile, setCurrentUserId } from "../auth";
 import { registerPushToken } from "../services/pushToken";
 import { getApiUrl } from "../config";
@@ -243,7 +243,7 @@ const s = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: "rgba(255,255,255,0.10)",
+    backgroundColor: alpha(D.ink, 0.1),
     marginVertical: 4,
   },
   legal: {

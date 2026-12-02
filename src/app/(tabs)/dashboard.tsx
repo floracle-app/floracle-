@@ -14,7 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
 import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
-import { D, F } from "../../Components/dashTheme";
+import { alpha, D, F } from "../../Components/dashTheme";
 import { useAlerts } from "../../Components/useAlerts";
 import { usePlant } from "../../Components/usePlant";
 import { useReadings } from "../../Components/useReadings";
@@ -639,7 +639,7 @@ const s = StyleSheet.create({
     minHeight: 64,
     paddingVertical: 12,
   },
-  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)" },
+  backdrop: { flex: 1, backgroundColor: alpha(D.shadow, 0.6) },
   sheet: {
     backgroundColor: D.card,
     borderTopLeftRadius: 24,

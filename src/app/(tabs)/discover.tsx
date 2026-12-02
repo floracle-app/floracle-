@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Href, router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
-import { D, F, R } from "../../Components/dashTheme";
+import { alpha, D, F, R } from "../../Components/dashTheme";
 
 export default function Discover() {
   return (
@@ -41,12 +41,12 @@ const s = StyleSheet.create({
     width: 76,
     height: 76,
     borderRadius: 38,
-    backgroundColor: "rgba(111,154,91,0.14)",
+    backgroundColor: D.sageSoft,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 22,
     borderWidth: 1.5,
-    borderColor: "rgba(111,154,91,0.30)",
+    borderColor: alpha(D.sage, 0.3),
   },
   title: {
     fontFamily: F.x,

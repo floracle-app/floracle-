@@ -1,44 +1,47 @@
-// Floracle dark theme, refreshed: same slate-and-amber identity, but softer.
+// Floracle dark theme: premium near-black with brass gold.
 // Rounder type (Fredoka headlines, Nunito body), bigger corners, and a colour per kind of reading.
 // Every screen reads colours from here, so a tweak in this file restyles the whole app.
 
+// Premium dark: almost-black surfaces with only small steps between them, a thin gilded
+// edge on every card, parchment-ivory text, a muted brass-gold accent, and reading colours
+// kept quiet so the gold and the plant photos carry the colour.
 export const D = {
-  bg: "#15171A",
-  card: "#1B1E22",
-  raised: "#25292D",
-  hair: "rgba(255,255,255,0.07)", // card hairline
-  line: "rgba(255,255,255,0.07)", // dividers inside cards
-  ink: "#F4F1EA",
-  sub: "#A3A8AE",
-  faint: "#6B7077",
+  bg: "#050506",
+  card: "#0E0F11",
+  raised: "#17181B",
+  hair: "rgba(201,164,92,0.16)", // gold hairline: the outline of every card
+  line: "rgba(239,232,218,0.06)", // dividers inside cards stay neutral
+  ink: "#EFE8DA",
+  sub: "#8F8A80",
+  faint: "#57534C",
 
-  primary: "#F5A623", // amber: buttons, active icons, ideal-range marks
-  onPrimary: "#1A1204",
-  gold: "#F5A623", // old name, same colour
-  onGold: "#1A1204",
-  mustard: "#F5A623",
-  mustardSoft: "rgba(245,166,35,0.14)",
-  onMustard: "#1A1204",
-  sage: "#6F9A5B",
-  sageSoft: "rgba(127,181,97,0.14)",
+  primary: "#C9A45C", // brass gold: buttons, active icons, ideal-range marks
+  onPrimary: "#120C02",
+  gold: "#C9A45C", // old name, same colour
+  onGold: "#120C02",
+  mustard: "#C9A45C",
+  mustardSoft: "rgba(201,164,92,0.12)",
+  onMustard: "#120C02",
+  sage: "#5F8A52",
+  sageSoft: "rgba(110,156,94,0.12)",
 
-  green: "#7FB561",
-  greenText: "#9CCB80",
-  orange: "#E8A24A",
-  orangeText: "#F0B766",
-  red: "#E5705F",
-  redText: "#F08B7C",
-  blue: "#7FB2E5",
-  blueText: "#7FB2E5",
+  green: "#6E9C5E",
+  greenText: "#8EB57E",
+  orange: "#C99252",
+  orangeText: "#DCAA70",
+  red: "#C4665A",
+  redText: "#D98376",
+  blue: "#7096BF",
+  blueText: "#87A8CC",
 
   // One colour per kind of reading, so the data is the personality.
-  water: "#7FB2E5",
-  sun: "#F5A623",
-  heat: "#F08B7C",
-  air: "#9CCB80",
+  water: "#7096BF",
+  sun: "#C9A45C",
+  heat: "#D98376",
+  air: "#8EB57E",
 
-  track: "rgba(255,255,255,0.10)", // empty bar / unlit ray
-  band: "rgba(127,181,97,0.45)", // ideal range on bars
+  track: "rgba(239,232,218,0.07)", // empty bar / unlit ray
+  band: "rgba(110,156,94,0.36)", // ideal range on bars
   shadow: "#000000",
 } as const;
 
@@ -75,8 +78,8 @@ export const SHADOW = {
   borderWidth: 1,
   borderColor: D.hair,
   shadowColor: D.shadow,
-  shadowOpacity: 0.35,
-  shadowRadius: 18,
+  shadowOpacity: 0.6, // deep and soft, so cards lift off the near-black
+  shadowRadius: 24,
   shadowOffset: { width: 0, height: 8 },
   elevation: 4,
 } as const;

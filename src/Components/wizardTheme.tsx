@@ -1,25 +1,27 @@
 import { useColorScheme } from "react-native";
+import { alpha, D, mix } from "./dashTheme";
 
 export function usePalette() {
   const dark = useColorScheme() === "dark";
   return dark
     ? {
         dark,
-        bg: "#15171A",
-        ink: "#EEEDE8",
-        mute: "#9EA3A0",
-        placeholder: "#8A8F8C",
-        field: "#1E2124",
-        fieldFocus: "#25292D",
-        line: "#2B2F33",
-        focusLine: "#FFB224",
-        segTrack: "#1E2124",
-        segSel: "#33383D",
-        kicker: "#FFB224",
-        accent: "#FFB224",
-        accentPressed: "#E89C10",
-        onAccent: "#15171A",
-        chipSelBg: "rgba(255,178,36,0.10)",
+        // Dark mode follows the app theme (dashTheme).
+        bg: D.bg,
+        ink: D.ink,
+        mute: D.sub,
+        placeholder: D.sub,
+        field: D.card,
+        fieldFocus: D.raised,
+        line: alpha(D.ink, 0.12),
+        focusLine: D.primary,
+        segTrack: D.card,
+        segSel: D.raised,
+        kicker: D.primary,
+        accent: D.primary,
+        accentPressed: mix(D.primary, D.shadow, 0.15),
+        onAccent: D.onPrimary,
+        chipSelBg: D.mustardSoft,
       }
     : {
         dark,

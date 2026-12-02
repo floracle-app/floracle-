@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { D } from "../Components/dashTheme";
 
 export default function Index() {
   const barCount = 30;
@@ -58,20 +59,20 @@ export default function Index() {
     if (moisture < idealMin) {
       return {
         label: "Thirsty",
-        color: "#E85D4A",
+        color: D.red,
         message: `Below its ideal range. Water me !.`,
       };
     }
     if (moisture > idealMax) {
       return {
         label: "Overwatered",
-        color: "#4A9FE8",
+        color: D.blue,
         message: `Above its ideal range. Let it dry out a bit.`,
       };
     }
     return {
       label: "Well watered",
-      color: "#4CAF50",
+      color: D.green,
       message: "Inside the ideal range. Nothing to do.",
     };
   }
@@ -142,8 +143,8 @@ export default function Index() {
                     backgroundColor: isFilled
                       ? status.color
                       : barThreshold >= idealMin && barThreshold < idealMax
-                        ? "#5A5A5A"
-                        : "#333",
+                        ? D.band
+                        : D.track,
                   },
                 ]}
               ></View>
@@ -203,7 +204,7 @@ const styles = StyleSheet.create({
   soilMoistureCard: {
     marginTop: 20,
     padding: 20,
-    backgroundColor: "#1E1E1E",
+    backgroundColor: D.card,
     borderRadius: 20,
     height: 340,
     flexDirection: "column",
@@ -211,7 +212,7 @@ const styles = StyleSheet.create({
 
   container: {
     flex: 1,
-    backgroundColor: "#15171A",
+    backgroundColor: D.bg,
     padding: 26,
   },
   text: {
@@ -237,7 +238,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
   },
   plantLocation: {
-    color: "#8B93A6",
+    color: D.sub,
     fontSize: 14,
     fontWeight: "500",
   },
@@ -247,7 +248,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   plantSpecies: {
-    color: "#8B93A6",
+    color: D.sub,
     fontSize: 15,
     fontStyle: "italic",
   },
@@ -264,7 +265,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: "#4CAF50",
+    backgroundColor: D.green,
     marginRight: 8,
   },
   statusText: {
@@ -295,7 +296,7 @@ const styles = StyleSheet.create({
   bar: {
     width: 6,
     height: 45,
-    backgroundColor: "#4CAF50",
+    backgroundColor: D.green,
     marginHorizontal: 2,
     borderRadius: 8,
   },
@@ -305,7 +306,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   rangeLabelSide: {
-    color: "#8B93A6",
+    color: D.sub,
     fontSize: 13,
   },
   rangeLabelIdeal: {
@@ -313,7 +314,7 @@ const styles = StyleSheet.create({
     bottom: -38,
     width: 150,
     marginLeft: -75,
-    color: "#D9A94A",
+    color: D.primary,
     fontSize: 11,
     fontWeight: "500",
     textAlign: "center",
@@ -333,10 +334,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2,
     borderLeftWidth: 2,
     borderRightWidth: 2,
-    borderColor: "#D9A94A",
+    borderColor: D.primary,
   },
   idealRangeText: {
-    color: "#8B93A6",
+    color: D.sub,
     fontSize: 15,
     fontWeight: "400",
     alignSelf: "flex-start",
@@ -345,7 +346,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 0.17,
-    backgroundColor: "#8B93A6",
+    backgroundColor: D.sub,
     marginVertical: 16,
     marginTop: 26,
     width: "100%",
