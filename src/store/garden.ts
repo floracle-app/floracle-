@@ -281,6 +281,10 @@ export async function moveVessel(vesselId: string, targetZoneId: string) {
   persist();
 }
 
+// The user whose garden is loaded. Calls that act on one of their pots send it as
+// ?userId=, so the backend can check the pot is theirs.
+export const getGardenOwner = () => owner;
+
 export const getPendingZone = () => pendingZone;
 export const setPendingZone = (name: string | null) => { pendingZone = name; };
 export const clearPendingZone = () => { pendingZone = null; };

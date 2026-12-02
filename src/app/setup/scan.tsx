@@ -1,11 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
-import * as ImageManipulator from "expo-image-manipulator";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { LinearGradient } from "expo-linear-gradient";
 import { router, Stack } from "expo-router";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Dimensions,
@@ -17,19 +15,20 @@ import {
   Text,
   View,
 } from "react-native";
-import Animated, {
-  cancelAnimation,
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { alpha, D, F, R, SHADOW } from "../../Components/dashTheme";
 import { IdentifyError, identifyPlant, type IdentifyResult } from "../../Components/identify";
 import { fetchPlants, importFromLookup, searchWiderCatalog } from "../../Components/searchPlants";
 import { useWizard } from "../../Components/WizardContext";
+import {
+  cropToFrame,
+  FrameCaption,
+  FrameMask,
+  frameFor,
+  ScanLine,
+  type Size,
+  WHITE,
+} from "../../Components/CropFrame";
 import { SproutArt } from "../../Components/SproutArt";
 import plantsData from "../../data/plants.json";
 
@@ -38,12 +37,8 @@ import plantsData from "../../data/plants.json";
 const LOW_CONFIDENCE = 0.15;
 const GOOD_MATCH = 0.5;
 const SLOW_AFTER_MS = 8000;
-const SEND_SIZE = 1024; // the cropped square is sent at most this many pixels wide
 const DISC = 168; // diameter of the photo on the confident result
 const DISC_SMALL = 120; // and on the list of matches
-
-const VEIL = alpha(D.shadow, 0.55); // darkens everything outside the frame
-const WHITE = D.ink; // the frame, icons and text drawn over the camera
 
 const TIPS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
   { icon: "scan-outline", text: "Fill the square with one plant. Only the square is sent." },
@@ -76,48 +71,6 @@ type ScanState =
   | { kind: "results"; uri: string; results: IdentifyResult[] } // uri: the cropped square
   | { kind: "resolving"; uri: string; chosen: IdentifyResult }
   | { kind: "error"; type: ErrorType; hintName?: string };
-
-// ── The frame ─────────────────────────────────────────────────────────────────
-
-type Size = { w: number; h: number };
-type Frame = { x: number; y: number; size: number };
-
-// The square that is photographed and sent for identification. The camera, preview and
-// scanning steps all draw it from this one function, so it never moves between them.
-function frameFor({ w, h }: Size): Frame {
-  const size = Math.round(Math.min(w * 0.8, h * 0.5));
-  return { x: Math.round((w - size) / 2), y: Math.round(h * 0.42 - size / 2), size };
-}
-
-// ── Image helpers ─────────────────────────────────────────────────────────────
-
-// Cuts the frame's square out of a photo shown full screen with "cover" (as the camera
-// preview and the preview Image both are), so only what the user framed is sent.
-async function cropToFrame(uri: string, view: Size, frame: Frame): Promise<string> {
-  // A first pass applies the photo's rotation, so width and height match the screen.
-  const base = await ImageManipulator.manipulateAsync(uri, [], {
-    compress: 1,
-    format: ImageManipulator.SaveFormat.JPEG,
-  });
-  const scale = Math.max(view.w / base.width, view.h / base.height);
-  const offX = (view.w - base.width * scale) / 2;
-  const offY = (view.h - base.height * scale) / 2;
-  const side = Math.floor(Math.min(frame.size / scale, base.width, base.height));
-  const clampTo = (v: number, max: number) => Math.round(Math.min(Math.max(0, v), max));
-  const crop = {
-    originX: clampTo((frame.x - offX) / scale, base.width - side),
-    originY: clampTo((frame.y - offY) / scale, base.height - side),
-    width: side,
-    height: side,
-  };
-  const actions: ImageManipulator.Action[] = [{ crop }];
-  if (side > SEND_SIZE) actions.push({ resize: { width: SEND_SIZE, height: SEND_SIZE } });
-  const out = await ImageManipulator.manipulateAsync(base.uri, actions, {
-    compress: 0.8,
-    format: ImageManipulator.SaveFormat.JPEG,
-  });
-  return out.uri;
-}
 
 // ── Resolve: turn a scientific name into a Plant with a real backend id ───────
 
@@ -166,63 +119,6 @@ async function resolveSpecies(
 
   // Step c: fall back to manual search with the name prefilled
   return { fallbackQuery: normalized };
-}
-
-// ── FrameMask: darkens everything outside the square ─────────────────────────
-
-function FrameMask({
-  frame,
-  veil = VEIL,
-  glow = false,
-  children,
-}: {
-  frame: Frame;
-  veil?: string;
-  glow?: boolean; // a soft amber light around the square while it is being read
-  children?: ReactNode;
-}) {
-  const { x, y, size } = frame;
-  const v = { backgroundColor: veil };
-  return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <View style={[sc.veil, v, { top: 0, left: 0, right: 0, height: y }]} />
-      <View style={[sc.veil, v, { top: y + size, left: 0, right: 0, bottom: 0 }]} />
-      <View style={[sc.veil, v, { top: y, left: 0, width: x, height: size }]} />
-      <View style={[sc.veil, v, { top: y, left: x + size, right: 0, height: size }]} />
-      {glow && (
-        <View
-          style={{
-            position: "absolute",
-            left: x,
-            top: y,
-            width: size,
-            height: size,
-            borderRadius: 4,
-            boxShadow: `0 0 36px 6px ${alpha(D.primary, 0.32)}`,
-          }}
-        />
-      )}
-      {/* Inside the square: anything drawn here (the scan line) is clipped to it */}
-      <View style={{ position: "absolute", left: x, top: y, width: size, height: size, overflow: "hidden" }}>
-        {children}
-      </View>
-      <View style={{ position: "absolute", left: x, top: y, width: size, height: size }}>
-        <View style={[sc.corner, { top: 0, left: 0, borderTopWidth: 3, borderLeftWidth: 3 }]} />
-        <View style={[sc.corner, { top: 0, right: 0, borderTopWidth: 3, borderRightWidth: 3 }]} />
-        <View style={[sc.corner, { bottom: 0, left: 0, borderBottomWidth: 3, borderLeftWidth: 3 }]} />
-        <View style={[sc.corner, { bottom: 0, right: 0, borderBottomWidth: 3, borderRightWidth: 3 }]} />
-      </View>
-    </View>
-  );
-}
-
-// Text just under the square.
-function FrameCaption({ frame, children }: { frame: Frame; children: ReactNode }) {
-  return (
-    <View style={[sc.caption, { top: frame.y + frame.size + 16 }]} pointerEvents="none">
-      {children}
-    </View>
-  );
 }
 
 // ── TopBar ────────────────────────────────────────────────────────────────────
@@ -341,34 +237,6 @@ function TipsSheet({ onClose }: { onClose: () => void }) {
         </Pressable>
       </View>
     </View>
-  );
-}
-
-// ── ScanLine: one quiet sweep, inside the square only ─────────────────────────
-
-const TRAIL = 72;
-
-function ScanLine({ size }: { size: number }) {
-  const t = useSharedValue(0);
-  useEffect(() => {
-    t.value = withRepeat(
-      withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.quad) }),
-      -1,
-      false,
-    );
-    return () => cancelAnimation(t);
-  }, [t]);
-  const style = useAnimatedStyle(() => ({
-    transform: [{ translateY: -TRAIL + t.value * (size + TRAIL) }],
-  }));
-  return (
-    <Animated.View style={[{ position: "absolute", left: 0, right: 0, height: TRAIL }, style]}>
-      <LinearGradient
-        colors={[alpha(D.primary, 0), alpha(D.primary, 0.2)]}
-        style={StyleSheet.absoluteFill}
-      />
-      <View style={sc.scanLine} />
-    </Animated.View>
   );
 }
 
@@ -919,22 +787,6 @@ const sc = StyleSheet.create({
     justifyContent: "center",
   },
 
-  // Frame
-  veil: { position: "absolute", backgroundColor: VEIL },
-  corner: {
-    position: "absolute",
-    width: 28,
-    height: 28,
-    borderColor: D.primary,
-    borderRadius: 4,
-  },
-  caption: {
-    position: "absolute",
-    left: 24,
-    right: 24,
-    alignItems: "center",
-    gap: 4,
-  },
   captionText: {
     fontFamily: F.r,
     fontSize: 14,
@@ -951,14 +803,6 @@ const sc = StyleSheet.create({
     gap: 12,
   },
   statusTitle: { fontFamily: F.x, fontSize: 30, lineHeight: 36, color: WHITE },
-  scanLine: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: 2,
-    backgroundColor: D.primary,
-  },
 
   // Bottom bar
   bottomBar: {
