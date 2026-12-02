@@ -19,13 +19,15 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export function useHealthCheck(vesselId: string | undefined) {
   const [state, setState] = useState<CheckState>({ phase: "idle" });
   const busy = useRef(false); // set at once on tap, before any re-render, so a double tap sends one
+  // False once the screen is gone, so a late answer doesn't update it. Set back to true on
+  // every mount: React runs effects twice in development, and Fast Refresh re-runs them.
   const alive = useRef(true);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    alive.current = true;
+    return () => {
       alive.current = false;
-    },
-    [],
-  );
+    };
+  }, []);
 
   const run = useCallback(
     async (photoUri: string, photoKey: string) => {
