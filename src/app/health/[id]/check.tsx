@@ -6,7 +6,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import * as ImagePicker from "expo-image-picker";
 import { type Href, router, Stack, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -34,7 +34,7 @@ import {
 import { alpha, D, F, R } from "../../../Components/dashTheme";
 import { usePlant } from "../../../Components/usePlant";
 import { useReadings } from "../../../Components/useReadings";
-import type { HealthErrorKind } from "../../../health/healthApi";
+import { getDebugSent, type HealthErrorKind, subscribeDebugSent } from "../../../health/healthApi";
 import {
   entryFromScreen,
   healthResultToScreen,
@@ -67,6 +67,22 @@ import {
 import { useHealthCheck } from "../../../health/useHealthCheck";
 
 type Photo = { uri: string; key: string }; // key names the original photo, for the cache
+
+// TODO: remove after debugging "No plant found". Development builds only: the exact file that
+// was uploaded, with its size, in the top-right corner.
+function DebugSentPhoto() {
+  const sent = useSyncExternalStore(subscribeDebugSent, getDebugSent, getDebugSent);
+  const { top } = useSafeAreaInsets();
+  if (!__DEV__ || !sent) return null;
+  return (
+    <View style={[st.debug, { top: top + 8 }]} pointerEvents="none">
+      <Image source={{ uri: sent.uri }} style={st.debugImg} />
+      <Text style={st.debugText}>
+        {`sent ${sent.width}x${sent.height}\n${sent.kb ?? "?"} KB`}
+      </Text>
+    </View>
+  );
+}
 
 const ANALYZING_STEPS = ["Looking at the leaves", "Checking your sensors", "Comparing known issues"];
 
@@ -112,6 +128,7 @@ function Analyzing({ uri, name }: { uri: string; name: string }) {
       <View style={st.analyzeSprout} pointerEvents="none">
         <SproutArt pose={SPROUT_HEALTH_POSES.analyzing} height={168} />
       </View>
+      <DebugSentPhoto />
     </View>
   );
 }
@@ -496,13 +513,16 @@ export default function HealthCheck() {
 
     // No plant in the photo
     return (
-      <StateView
-        pose={SPROUT_HEALTH_POSES.camera}
-        title="No plant found"
-        body="We couldn't see a plant in that photo. Fill the square with the leaf you're worried about."
-        button="Retake photo"
-        onPress={retake}
-      />
+      <View style={{ flex: 1 }}>
+        <StateView
+          pose={SPROUT_HEALTH_POSES.camera}
+          title="No plant found"
+          body="We couldn't see a plant in that photo. Fill the square with the leaf you're worried about."
+          button="Retake photo"
+          onPress={retake}
+        />
+        <DebugSentPhoto />
+      </View>
     );
   }
 
@@ -649,6 +669,19 @@ const FAILURE: Record<HealthErrorKind, { title: string; body: string; button: "r
 
 const st = StyleSheet.create({
   center: { textAlign: "center" },
+  // TODO: remove after debugging
+  debug: {
+    position: "absolute",
+    right: 12,
+    alignItems: "center",
+    padding: 6,
+    borderRadius: 12,
+    backgroundColor: alpha(D.shadow, 0.7),
+    borderWidth: 1,
+    borderColor: D.primary,
+  },
+  debugImg: { width: 112, height: 112, borderRadius: 8, backgroundColor: D.card },
+  debugText: { fontFamily: F.m, fontSize: 11, lineHeight: 14, color: D.ink, textAlign: "center", marginTop: 4 },
   kicker: { fontFamily: F.s, fontSize: 14, color: D.primary, marginBottom: 2 },
 
   // Camera and preview, like the identify camera

@@ -58,6 +58,14 @@ export async function cropToFrame(
     compress: quality,
     format: ImageManipulator.SaveFormat.JPEG,
   });
+  // TODO: remove after debugging "No plant found". Numbers only, never the photo.
+  if (__DEV__) {
+    console.log(
+      `[crop debug] photo ${base.width}x${base.height} (upright), screen ${Math.round(view.w)}x${Math.round(view.h)}, ` +
+        `square on screen x${frame.x} y${frame.y} size ${frame.size}, scale ${scale.toFixed(4)}, ` +
+        `cut x${crop.originX} y${crop.originY} side ${side}, out ${out.width}x${out.height}`,
+    );
+  }
   return out.uri;
 }
 

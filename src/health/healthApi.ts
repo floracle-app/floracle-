@@ -145,8 +145,43 @@ export async function shrinkPhoto(uri: string): Promise<string> {
   const out = await ImageManipulator.manipulateAsync(uri, actions, {
     compress: PHOTO_QUALITY,
     format: ImageManipulator.SaveFormat.JPEG,
+    base64: __DEV__, // TODO: remove after debugging. Only used to measure the file size below.
   });
+  if (__DEV__) {
+    const kb = out.base64 ? Math.round((out.base64.length * 3) / 4 / 1024) : null;
+    setDebugSent({ uri: out.uri, width: out.width, height: out.height, kb });
+    console.log(`[health debug] photo sent: ${out.width}x${out.height}, ${kb ?? "?"} KB, file ${out.uri}`);
+  }
   return out.uri;
+}
+
+// ── TEMPORARY debugging (development builds only) ─────────────────────────────
+// TODO: remove after debugging "No plant found".
+
+export type DebugSent = { uri: string; width: number; height: number; kb: number | null };
+let debugSent: DebugSent | null = null;
+const debugListeners = new Set<() => void>();
+function setDebugSent(d: DebugSent) {
+  debugSent = d;
+  debugListeners.forEach((l) => l());
+}
+export const getDebugSent = () => debugSent;
+export const subscribeDebugSent = (l: () => void) => {
+  debugListeners.add(l);
+  return () => {
+    debugListeners.delete(l);
+  };
+};
+
+// What Kindwise decided, without the photo, keys or tokens.
+function logVerdict(response: HealthResponse, cached: boolean) {
+  const r = response.result ?? {};
+  const top = r.disease?.suggestions?.[0];
+  console.log(
+    `[health debug] answer${cached ? " (reused, nothing sent)" : ""}: ` +
+      `is_plant ${JSON.stringify(r.is_plant ?? null)}, is_healthy ${JSON.stringify(r.is_healthy ?? null)}, ` +
+      `top ${top ? `${top.name} / ${top.details?.local_name ?? "-"} ${top.probability}` : "none"}`,
+  );
 }
 
 // ── Guard: a few checks per day on this phone ─────────────────────────────────
@@ -245,6 +280,7 @@ export async function checkHealth(a: {
     if (hit) {
       a.onStart?.();
       if (__DEV__) console.log("health check reused a saved answer (no request)");
+      if (__DEV__) logVerdict(hit, true); // TODO: remove after debugging
       return { response: hit, cached: true };
     }
 
@@ -258,6 +294,7 @@ export async function checkHealth(a: {
     const n = await countCheck();
     if (__DEV__) console.log(`health check sent (${n} today)`);
     const response = await sendHealthCheck(a.vesselId, userId, small);
+    if (__DEV__) logVerdict(response, false); // TODO: remove after debugging
     await remember(a.vesselId, a.photoKey, response);
     return { response, cached: false };
   } finally {
