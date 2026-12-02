@@ -17,6 +17,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { alpha, D, F, R, SHADOW } from "../../Components/dashTheme";
 import MoistureHistory from "../../Components/MoistureHistory";
+import CornerBrackets from "../../Components/CornerBrackets";
 import { ART, RATIO } from "../../Components/plantPageArt";
 import SensorLink from "../../Components/SensorLink";
 import { SproutArt } from "../../Components/SproutArt";
@@ -107,18 +108,6 @@ function Shell({ children, onSettings }: { children: ReactNode; onSettings?: () 
         </View>
         {children}
       </ScrollView>
-    </View>
-  );
-}
-
-// Amber corner brackets, like the scan frame: the plant's photo is "in view".
-function Brackets() {
-  return (
-    <View style={s.brackets} pointerEvents="none">
-      <View style={[s.corner, { top: 0, left: 0, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 14 }]} />
-      <View style={[s.corner, { top: 0, right: 0, borderTopWidth: 3, borderRightWidth: 3, borderTopRightRadius: 14 }]} />
-      <View style={[s.corner, { bottom: 0, left: 0, borderBottomWidth: 3, borderLeftWidth: 3, borderBottomLeftRadius: 14 }]} />
-      <View style={[s.corner, { bottom: 0, right: 0, borderBottomWidth: 3, borderRightWidth: 3, borderBottomRightRadius: 14 }]} />
     </View>
   );
 }
@@ -437,7 +426,7 @@ export default function VesselScreen() {
           locations={[0, 0.3, 0.65, 1]}
           style={StyleSheet.absoluteFill}
         />
-        <Brackets />
+        <CornerBrackets />
         <Pressable
           style={s.chip}
           onPress={() => setPicking((p) => !p)}
@@ -621,8 +610,6 @@ const s = StyleSheet.create({
     backgroundColor: D.raised,
   },
   heroEmpty: { alignItems: "center", justifyContent: "center" },
-  brackets: { position: "absolute", top: 10, left: 10, right: 10, bottom: 10 },
-  corner: { position: "absolute", width: 34, height: 34, borderColor: D.primary },
   chip: {
     position: "absolute",
     top: 22,
