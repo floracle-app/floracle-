@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { alpha, D, F, R, SHADOW } from "../../Components/dashTheme";
+import MoistureHistory from "../../Components/MoistureHistory";
 import { ART, RATIO } from "../../Components/plantPageArt";
 import SensorLink from "../../Components/SensorLink";
 import { SproutArt } from "../../Components/SproutArt";
@@ -585,6 +586,15 @@ export default function VesselScreen() {
           </View>
         </View>
       </View>
+
+      {/* Darianne's moisture history graph, with "Mark as watered" */}
+      {vessel.serverId ? (
+        <MoistureHistory
+          vesselId={vessel.serverId}
+          idealMin={soilMin ?? undefined}
+          idealMax={soilMax ?? undefined}
+        />
+      ) : null}
 
       {vessel.serverId ? <WateringCard vesselId={vessel.serverId} /> : null}
 
