@@ -559,9 +559,6 @@ export default function HealthCheck() {
           <Text style={frameText.caption}>Only the square is checked</Text>
         </FrameCaption>
         <View style={[st.previewActions, { paddingBottom: bottom + 24 }]}>
-          <View style={st.previewSprout} pointerEvents="none">
-            <SproutArt pose={SPROUT_HEALTH_POSES.camera} height={136} />
-          </View>
           <SecondaryButton label="Retake" onPress={() => setPhoto(null)} style={[st.camBtn, { flex: 1 }]} />
           <PrimaryButton
             label={preparing ? "Checking…" : "Use this photo"}
@@ -760,8 +757,6 @@ const st = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 24,
   },
-  // Pot stands just above the buttons, never overlapping them
-  previewSprout: { position: "absolute", right: 8, bottom: "100%", marginBottom: 4 },
   camBtn: { backgroundColor: alpha(D.shadow, 0.25) },
 
   // Analyzing

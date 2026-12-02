@@ -513,9 +513,6 @@ export default function ScanScreen() {
           <Text style={sc.captionText}>Only the square is sent to identify it</Text>
         </FrameCaption>
         <View style={[sc.previewActions, { paddingBottom: bottom + 24 }]}>
-          <View style={sc.previewSprout} pointerEvents="none">
-            <SproutArt pose="camera" height={136} />
-          </View>
           <Pressable
             onPress={() => setState({ kind: "camera" })}
             style={({ pressed }) => [sc.secondaryBtn, { flex: 1 }, pressed && { opacity: 0.85 }]}
@@ -926,8 +923,6 @@ const sc = StyleSheet.create({
     borderColor: D.hair,
   },
   previewTitle: { fontFamily: F.x, fontSize: 20, color: WHITE },
-  // Pot stands just above the buttons, never overlapping them
-  previewSprout: { position: "absolute", right: 8, bottom: "100%", marginBottom: 4 },
   previewActions: {
     position: "absolute",
     bottom: 0,
