@@ -58,8 +58,8 @@ export function HealthPage({
   icon?: "close" | "chevron-back";
   onClose?: () => void;
   footer?: ReactNode;
-  // Sits the content in the middle of the screen, with the same space above and below.
-  // The button then floats in the corner instead of taking a row of its own.
+  // Sits the button and the content together in the middle of the screen, with the same
+  // space above and below, so the button moves with the content.
   center?: boolean;
 }) {
   const { top, bottom } = useSafeAreaInsets();
@@ -74,8 +74,8 @@ export function HealthPage({
       <Ionicons name={icon} size={22} color={D.ink} />
     </Pressable>
   );
-  // Equal padding top and bottom, clear of the floating button (8 + 44 + 16).
-  const even = Math.max(top, bottom) + 68;
+  // Equal padding top and bottom, clear of the status bar and the navigation bar.
+  const even = Math.max(top, bottom) + 24;
   return (
     <View style={h.root}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -88,7 +88,7 @@ export function HealthPage({
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {center ? null : button}
+        {button}
         {children}
         {footer ? (
           <>
@@ -97,7 +97,6 @@ export function HealthPage({
           </>
         ) : null}
       </ScrollView>
-      {center ? <View style={[h.floatBtn, { top: top + 8 }]}>{button}</View> : null}
     </View>
   );
 }
@@ -349,7 +348,6 @@ export function StateView({
 export const h = StyleSheet.create({
   root: { flex: 1, backgroundColor: D.bg },
   page: { flexGrow: 1, paddingHorizontal: 20 },
-  floatBtn: { position: "absolute", left: 20, zIndex: 10 },
   iconBtn: {
     width: 44,
     height: 44,
