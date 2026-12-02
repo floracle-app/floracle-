@@ -21,12 +21,16 @@ import { IdentifyError, identifyPlant, type IdentifyResult } from "../../Compone
 import { fetchPlants, importFromLookup, searchWiderCatalog } from "../../Components/searchPlants";
 import { useWizard } from "../../Components/WizardContext";
 import {
-  cropToFrame,
+  AdjustablePhoto,
+  cropPhoto,
   FrameCaption,
   FrameMask,
   frameFor,
+  type Photo,
+  type PhotoLayout,
   ScanLine,
   type Size,
+  uprightPhoto,
   WHITE,
 } from "../../Components/CropFrame";
 import { SproutArt } from "../../Components/SproutArt";
@@ -66,8 +70,9 @@ type ErrorType = "low_confidence" | "not_found" | "rate_limit" | "network";
 
 type ScanState =
   | { kind: "camera" }
-  | { kind: "preview"; uri: string }
-  | { kind: "scanning"; uri: string }
+  // fit: camera photos start as the camera showed them, gallery photos start filling the square
+  | { kind: "preview"; photo: Photo; fit: "screen" | "frame" }
+  | { kind: "scanning"; uri: string } // uri: the cut square
   | { kind: "results"; uri: string; results: IdentifyResult[] } // uri: the cropped square
   | { kind: "resolving"; uri: string; chosen: IdentifyResult }
   | { kind: "error"; type: ErrorType; hintName?: string };
@@ -343,7 +348,8 @@ export default function ScanScreen() {
     if (!cameraRef.current) return;
     const photo = await cameraRef.current.takePictureAsync({ quality: 0.9 });
     if (!photo) return;
-    setState({ kind: "preview", uri: photo.uri });
+    // Camera photos are saved upright, and width/height are the upright size.
+    setState({ kind: "preview", photo: { uri: photo.uri, w: photo.width, h: photo.height }, fit: "screen" });
   }, []);
 
   const handleGallery = useCallback(async () => {
@@ -354,16 +360,27 @@ export default function ScanScreen() {
     if (result.canceled) return;
     const asset = result.assets[0];
     setLastGalleryUri(asset.uri);
-    setState({ kind: "preview", uri: asset.uri });
+    try {
+      setState({ kind: "preview", photo: await uprightPhoto(asset.uri), fit: "frame" });
+    } catch {
+      setState({ kind: "error", type: "network" });
+    }
   }, []);
+
+  // Where the photo sits under the square right now (after any pinch or drag).
+  const photoLayout = useRef<(() => PhotoLayout) | null>(null);
+  const submitting = useRef(false); // set on the first tap, so a double tap sends one photo
 
   // ── Identify ─────────────────────────────────────────────────────────────────
 
   const handleUsePhoto = useCallback(
-    async (uri: string) => {
-      setState({ kind: "scanning", uri });
+    async (photo: Photo) => {
+      const layout = photoLayout.current?.();
+      if (!layout || submitting.current) return;
+      submitting.current = true;
       try {
-        const square = await cropToFrame(uri, view, frameFor(view));
+        const square = await cropPhoto(photo, layout, frameFor(view));
+        setState({ kind: "scanning", uri: square });
         const results = await identifyPlant(square);
         await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         if (!results.length || results[0].score < LOW_CONFIDENCE) {
@@ -380,6 +397,8 @@ export default function ScanScreen() {
               : code === "rate_limit" ? "rate_limit"
               : "network",
         });
+      } finally {
+        submitting.current = false;
       }
     },
     [view],
@@ -482,15 +501,16 @@ export default function ScanScreen() {
     return (
       <View style={sc.root} onLayout={onRootLayout}>
         <Stack.Screen options={{ headerShown: false }} />
-        <Image source={{ uri: state.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <AdjustablePhoto photo={state.photo} view={view} frame={frame} fit={state.fit} readLayout={photoLayout} />
         <FrameMask frame={frame} />
-        <View style={[sc.previewBar, { paddingTop: top + 12 }]}>
+        <View style={[sc.previewBar, { paddingTop: top + 12 }]} pointerEvents="none">
           <View style={sc.titleBar}>
             <Text style={sc.previewTitle}>Use this photo?</Text>
           </View>
         </View>
         <FrameCaption frame={frame}>
-          <Text style={sc.captionText}>Only the square is sent to identify your plant</Text>
+          <Text style={sc.captionText}>Pinch and drag to fit your plant in the square</Text>
+          <Text style={sc.captionText}>Only the square is sent to identify it</Text>
         </FrameCaption>
         <View style={[sc.previewActions, { paddingBottom: bottom + 24 }]}>
           <View style={sc.previewSprout} pointerEvents="none">
@@ -504,7 +524,7 @@ export default function ScanScreen() {
             <Text style={sc.secondaryBtnText}>Retake</Text>
           </Pressable>
           <Pressable
-            onPress={() => handleUsePhoto(state.uri)}
+            onPress={() => handleUsePhoto(state.photo)}
             style={({ pressed }) => [sc.primaryBtn, { flex: 1 }, pressed && { opacity: 0.85 }]}
             accessibilityLabel="Use this photo"
           >
@@ -521,7 +541,10 @@ export default function ScanScreen() {
     return (
       <View style={sc.root} onLayout={onRootLayout}>
         <Stack.Screen options={{ headerShown: false }} />
-        <Image source={{ uri: state.uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <Image
+          source={{ uri: state.uri }}
+          style={{ position: "absolute", left: frame.x, top: frame.y, width: frame.size, height: frame.size }}
+        />
         <FrameMask frame={frame} veil={alpha(D.bg, 0.94)} glow>
           <ScanLine size={frame.size} />
         </FrameMask>

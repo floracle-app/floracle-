@@ -3,8 +3,9 @@
 // crop that sends only what is inside it.
 import { LinearGradient } from "expo-linear-gradient";
 import * as ImageManipulator from "expo-image-manipulator";
-import { type ReactNode, useEffect } from "react";
+import { type MutableRefObject, type ReactNode, useEffect } from "react";
 import { StyleSheet, View } from "react-native";
+import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, {
   cancelAnimation,
   Easing,
@@ -28,45 +29,158 @@ export function frameFor({ w, h }: Size): Frame {
   return { x: Math.round((w - size) / 2), y: Math.round(h * 0.42 - size / 2), size };
 }
 
-// Cuts the frame's square out of a photo shown full screen with "cover" (as the camera
-// preview and the preview Image both are), so only what the user framed is sent.
-export async function cropToFrame(
-  uri: string,
-  view: Size,
-  frame: Frame,
-  { maxSize = 1024, quality = 0.8 }: { maxSize?: number; quality?: number } = {},
-): Promise<string> {
-  // A first pass applies the photo's rotation, so width and height match the screen.
-  const base = await ImageManipulator.manipulateAsync(uri, [], {
+// ── The photo under the frame ─────────────────────────────────────────────────
+
+// A photo that is already upright (camera photos are; gallery photos go through
+// uprightPhoto first), with its real size in pixels.
+export type Photo = { uri: string; w: number; h: number };
+
+// Where the photo sits on screen: its scale (screen points per photo pixel) and its centre.
+export type PhotoLayout = { scale: number; cx: number; cy: number };
+
+// Gallery photos can carry a rotation tag; this writes an upright copy and reads its size,
+// so what is shown and what is cut are the same pixels.
+export async function uprightPhoto(uri: string): Promise<Photo> {
+  const out = await ImageManipulator.manipulateAsync(uri, [], {
     compress: 1,
     format: ImageManipulator.SaveFormat.JPEG,
   });
-  const scale = Math.max(view.w / base.width, view.h / base.height);
-  const offX = (view.w - base.width * scale) / 2;
-  const offY = (view.h - base.height * scale) / 2;
-  const side = Math.floor(Math.min(frame.size / scale, base.width, base.height));
+  return { uri: out.uri, w: out.width, h: out.height };
+}
+
+// Cuts exactly what is inside the frame, given where the photo sits on screen.
+export async function cropPhoto(
+  photo: Photo,
+  layout: PhotoLayout,
+  frame: Frame,
+  { maxSize = 1024, quality = 0.8 }: { maxSize?: number; quality?: number } = {},
+): Promise<string> {
+  const left = layout.cx - (photo.w * layout.scale) / 2; // photo's left edge on screen
+  const top = layout.cy - (photo.h * layout.scale) / 2;
+  const side = Math.floor(Math.min(frame.size / layout.scale, photo.w, photo.h));
   const clampTo = (v: number, max: number) => Math.round(Math.min(Math.max(0, v), max));
   const crop = {
-    originX: clampTo((frame.x - offX) / scale, base.width - side),
-    originY: clampTo((frame.y - offY) / scale, base.height - side),
+    originX: clampTo((frame.x - left) / layout.scale, photo.w - side),
+    originY: clampTo((frame.y - top) / layout.scale, photo.h - side),
     width: side,
     height: side,
   };
   const actions: ImageManipulator.Action[] = [{ crop }];
   if (side > maxSize) actions.push({ resize: { width: maxSize, height: maxSize } });
-  const out = await ImageManipulator.manipulateAsync(base.uri, actions, {
+  const out = await ImageManipulator.manipulateAsync(photo.uri, actions, {
     compress: quality,
     format: ImageManipulator.SaveFormat.JPEG,
   });
   // TODO: remove after debugging "No plant found". Numbers only, never the photo.
   if (__DEV__) {
     console.log(
-      `[crop debug] photo ${base.width}x${base.height} (upright), screen ${Math.round(view.w)}x${Math.round(view.h)}, ` +
-        `square on screen x${frame.x} y${frame.y} size ${frame.size}, scale ${scale.toFixed(4)}, ` +
+      `[crop debug] photo ${photo.w}x${photo.h}, scale ${layout.scale.toFixed(4)}, ` +
+        `square on screen x${frame.x} y${frame.y} size ${frame.size}, ` +
         `cut x${crop.originX} y${crop.originY} side ${side}, out ${out.width}x${out.height}`,
     );
   }
   return out.uri;
+}
+
+// The photo behind the frame, which the user can pinch to zoom and drag to move.
+//   fit "screen": starts filling the screen, exactly as the camera showed it
+//   fit "frame":  starts filling the square (gallery photos)
+// It can never be zoomed out or moved so far that the square shows empty space.
+// readLayout is filled with a function that returns where the photo sits right now.
+export function AdjustablePhoto({
+  photo,
+  view,
+  frame,
+  fit,
+  readLayout,
+}: {
+  photo: Photo;
+  view: Size;
+  frame: Frame;
+  fit: "screen" | "frame";
+  readLayout: MutableRefObject<(() => PhotoLayout) | null>;
+}) {
+  const { w, h } = photo;
+  const fx = frame.x;
+  const fy = frame.y;
+  const fs = frame.size;
+  const coverFrame = fs / Math.min(w, h); // the smallest scale that still fills the square
+  const base = fit === "screen" ? Math.max(view.w / w, view.h / h, coverFrame) : coverFrame;
+  const c0x = fit === "screen" ? view.w / 2 : fx + fs / 2;
+  const c0y = fit === "screen" ? view.h / 2 : fy + fs / 2;
+  const minZoom = coverFrame / base;
+  const maxZoom = Math.max(1, (coverFrame * 5) / base); // up to 5x closer than "just fills the square"
+
+  const zoom = useSharedValue(1);
+  const tx = useSharedValue(0);
+  const ty = useSharedValue(0);
+  const startZoom = useSharedValue(1);
+  const startX = useSharedValue(0);
+  const startY = useSharedValue(0);
+
+  // A new photo (or a new screen size) starts from its fitted position again.
+  useEffect(() => {
+    zoom.value = 1;
+    tx.value = 0;
+    ty.value = 0;
+  }, [photo.uri, base, c0x, c0y, zoom, tx, ty]);
+
+  readLayout.current = () => ({ scale: base * zoom.value, cx: c0x + tx.value, cy: c0y + ty.value });
+
+  // Keeps the photo covering the square along one axis.
+  const keepCovering = (t: number, z: number, size: number, c0: number, f0: number) => {
+    "worklet";
+    const half = (size * base * z) / 2;
+    return Math.min(f0 + half - c0, Math.max(f0 + fs - half - c0, t));
+  };
+
+  const pinch = Gesture.Pinch()
+    .onStart(() => {
+      startZoom.value = zoom.value;
+    })
+    .onUpdate((e) => {
+      const z = Math.min(maxZoom, Math.max(minZoom, startZoom.value * e.scale));
+      zoom.value = z;
+      tx.value = keepCovering(tx.value, z, w, c0x, fx);
+      ty.value = keepCovering(ty.value, z, h, c0y, fy);
+    });
+  const pan = Gesture.Pan()
+    .averageTouches(true)
+    .onStart(() => {
+      startX.value = tx.value;
+      startY.value = ty.value;
+    })
+    .onUpdate((e) => {
+      tx.value = keepCovering(startX.value + e.translationX, zoom.value, w, c0x, fx);
+      ty.value = keepCovering(startY.value + e.translationY, zoom.value, h, c0y, fy);
+    });
+
+  const moved = useAnimatedStyle(() => ({
+    transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: zoom.value }],
+  }));
+
+  return (
+    <GestureHandlerRootView style={StyleSheet.absoluteFill}>
+      <GestureDetector gesture={Gesture.Simultaneous(pinch, pan)}>
+        <View style={StyleSheet.absoluteFill} collapsable={false}>
+          <Animated.Image
+            source={{ uri: photo.uri }}
+            accessibilityLabel="Your photo. Pinch to zoom, drag to move."
+            style={[
+              {
+                position: "absolute",
+                width: w * base,
+                height: h * base,
+                left: c0x - (w * base) / 2,
+                top: c0y - (h * base) / 2,
+              },
+              moved,
+            ]}
+          />
+        </View>
+      </GestureDetector>
+    </GestureHandlerRootView>
+  );
 }
 
 // Darkens everything outside the square. Children are drawn inside it, clipped to it.
