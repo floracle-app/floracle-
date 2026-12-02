@@ -1,27 +1,27 @@
-// Floracle dark theme: premium near-black with brass gold.
+// Floracle dark theme: premium near-black with marigold.
 // Rounder type (Fredoka headlines, Nunito body), bigger corners, and a colour per kind of reading.
 // Every screen reads colours from here, so a tweak in this file restyles the whole app.
 
-// Premium dark: almost-black surfaces with only small steps between them, a thin gilded
-// edge on every card, parchment-ivory text, a muted brass-gold accent, and reading colours
-// kept quiet so the gold and the plant photos carry the colour.
+// Premium dark: almost-black surfaces with only small steps between them, a thin marigold
+// edge on every card, parchment-ivory text, a marigold accent, and reading colours
+// kept quiet so the marigold and the plant photos carry the colour.
 export const D = {
   bg: "#050506",
   card: "#0E0F11",
   raised: "#17181B",
-  hair: "rgba(201,164,92,0.16)", // gold hairline: the outline of every card
+  hair: "rgba(245,166,35,0.16)", // marigold hairline: the outline of every card
   line: "rgba(239,232,218,0.06)", // dividers inside cards stay neutral
   ink: "#EFE8DA",
   sub: "#8F8A80",
   faint: "#57534C",
 
-  primary: "#C9A45C", // brass gold: buttons, active icons, ideal-range marks
-  onPrimary: "#120C02",
-  gold: "#C9A45C", // old name, same colour
-  onGold: "#120C02",
-  mustard: "#C9A45C",
-  mustardSoft: "rgba(201,164,92,0.12)",
-  onMustard: "#120C02",
+  primary: "#F5A623", // marigold: buttons, active icons, ideal-range marks
+  onPrimary: "#1A1204",
+  gold: "#F5A623", // old name, same colour
+  onGold: "#1A1204",
+  mustard: "#F5A623",
+  mustardSoft: "rgba(245,166,35,0.13)",
+  onMustard: "#1A1204",
   sage: "#5F8A52",
   sageSoft: "rgba(110,156,94,0.12)",
 
@@ -36,7 +36,7 @@ export const D = {
 
   // One colour per kind of reading, so the data is the personality.
   water: "#7096BF",
-  sun: "#C9A45C",
+  sun: "#F5A623",
   heat: "#D98376",
   air: "#8EB57E",
 
