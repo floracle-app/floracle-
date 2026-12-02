@@ -546,6 +546,17 @@ export default function VesselScreen() {
 
       <LiveRow at={cur?.at ?? null} noSensor={!vessel.sensorId && !zone.sensorId} />
 
+      {/* Opens Health home for this pot. Nothing is checked until the user takes a photo there. */}
+      <Pressable
+        onPress={() => router.push(`/health/${vessel.id}` as Href)}
+        accessibilityRole="button"
+        accessibilityLabel={`Check ${vessel.nickname}'s health`}
+        style={({ pressed }) => [s.healthBtn, pressed && { opacity: 0.85 }]}
+      >
+        <Ionicons name="medkit-outline" size={20} color={D.onPrimary} />
+        <Text style={s.healthBtnText}>Check health</Text>
+      </Pressable>
+
       {/* Open alerts for this plant */}
       {alerts.length > 0 ? (
           <Pressable
@@ -704,6 +715,18 @@ export default function VesselScreen() {
 }
 
 const s = StyleSheet.create({
+  healthBtn: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    height: 52,
+    borderRadius: R.pill,
+    backgroundColor: D.primary,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  healthBtnText: { fontFamily: F.d, fontSize: 16, color: D.onPrimary },
   backWrap: { position: "absolute", left: 12, zIndex: 10 },
   back: {
     width: 40,
