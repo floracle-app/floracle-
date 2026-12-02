@@ -20,6 +20,7 @@ import {
 } from "../../Components/searchPlants";
 import { StepArt, StepNav } from "../../Components/StepTop";
 import { Plant, useWizard, useWizardFooter } from "../../Components/WizardContext";
+import { SproutArt } from "../../Components/SproutArt";
 import plantsData from "../../data/plants.json";
 
 export type { Plant } from "../../Components/WizardContext";
@@ -225,7 +226,7 @@ export default function SearchStep() {
                 style={({ pressed }) => [
                   s.row,
                   i > 0 && s.divider,
-                  !busy && pressed && { backgroundColor: D.sageSoft },
+                  !busy && pressed && { backgroundColor: D.raised },
                   busy && !saving && { opacity: 0.45 },
                 ]}
               >
@@ -281,7 +282,8 @@ export default function SearchStep() {
                 style={({ pressed }) => [
                   s.row,
                   i > 0 && s.divider,
-                  (on || pressed) && { backgroundColor: D.sageSoft },
+                  pressed && { backgroundColor: D.raised },
+                  on && { backgroundColor: D.mustardSoft },
                 ]}
               >
                 {p.photo_url ? (
@@ -315,21 +317,22 @@ export default function SearchStep() {
       case "idle":
         return (
           <View style={{ marginTop: 20 }}>
-            <Pressable
-              onPress={() => router.push("/setup/scan")}
-              accessibilityRole="button"
-              accessibilityLabel="Scan your plant"
-              style={({ pressed }) => [s.scanCard, pressed && { opacity: 0.85 }]}
-            >
-              <View style={s.scanIconWrap}>
-                <Ionicons name="scan-outline" size={34} color={D.primary} />
-              </View>
-              <View style={{ flex: 1 }}>
+            {/* Sprout stands beside the card, leaning in over its right edge */}
+            <View>
+              <Pressable
+                onPress={() => router.push("/setup/scan")}
+                accessibilityRole="button"
+                accessibilityLabel="Scan your plant"
+                style={({ pressed }) => [s.scanCard, pressed && { backgroundColor: D.raised }]}
+              >
+                <Ionicons name="scan" size={40} color={D.primary} />
                 <Text style={s.scanTitle}>Scan your plant</Text>
-                <Text style={s.scanSub}>Point your camera — we'll identify it</Text>
+                <Text style={s.scanSub}>Point your camera and we'll identify it</Text>
+              </Pressable>
+              <View style={s.sprout} pointerEvents="none">
+                <SproutArt pose="stand" height={136} />
               </View>
-              <Ionicons name="chevron-forward" size={20} color={D.faint} />
-            </Pressable>
+            </View>
             <Pressable
               onPress={() => inputRef.current?.focus()}
               accessibilityRole="button"
@@ -450,9 +453,9 @@ export default function SearchStep() {
 
 const s = StyleSheet.create({
   body: { paddingTop: 20, paddingBottom: 24 },
-  kicker: { fontFamily: F.s, fontSize: 14, color: D.primary },
-  title: { fontFamily: F.x, fontSize: 32, lineHeight: 37, letterSpacing: -0.6, color: D.ink, marginTop: 6 },
-  subtitle: { fontFamily: F.r, fontSize: 17, lineHeight: 25, color: D.sub, marginTop: 10 },
+  kicker: { fontFamily: F.s, fontSize: 14, color: D.primary, textAlign: "center" },
+  title: { fontFamily: F.x, fontSize: 32, lineHeight: 37, letterSpacing: -0.6, color: D.ink, marginTop: 6, textAlign: "center" },
+  subtitle: { fontFamily: F.r, fontSize: 16, lineHeight: 23, color: D.sub, marginTop: 8, textAlign: "center", paddingHorizontal: 8 },
   field: { marginTop: 24, minHeight: 56, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, ...SHADOW, borderRadius: R.pill, borderWidth: 2, borderColor: D.hair, backgroundColor: D.card },
   fieldOn: { borderColor: D.primary },
   input: { flex: 1, fontFamily: F.m, fontSize: 17, color: D.ink, paddingVertical: 12 },
@@ -461,7 +464,7 @@ const s = StyleSheet.create({
   list: { marginTop: 8, borderRadius: R.card, backgroundColor: D.card, overflow: "hidden", ...SHADOW },
   row: { minHeight: 70, flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 10 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: D.line },
-  thumb: { width: 50, height: 50, borderRadius: 16, marginRight: 12, backgroundColor: D.sageSoft },
+  thumb: { width: 50, height: 50, borderRadius: 16, marginRight: 12, backgroundColor: D.raised },
   thumbEmpty: { alignItems: "center", justifyContent: "center" },
   common: { fontFamily: F.s, fontSize: 17, color: D.ink },
   latin: { fontFamily: F.r, fontStyle: "italic", fontSize: 14, color: D.sub, marginTop: 2 },
@@ -472,9 +475,14 @@ const s = StyleSheet.create({
   offlineText: { fontFamily: F.s, fontSize: 13, color: D.sub },
   widerBtn: { marginTop: 20, paddingVertical: 12, paddingHorizontal: 24, borderRadius: R.pill, borderWidth: 1.5, borderColor: D.primary },
   widerBtnText: { fontFamily: F.s, fontSize: 15, color: D.primary },
-  scanCard: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingVertical: 18, borderRadius: R.card, backgroundColor: D.card, ...SHADOW },
-  scanIconWrap: { width: 52, height: 52, borderRadius: 16, backgroundColor: D.mustardSoft, alignItems: "center", justifyContent: "center" },
-  scanTitle: { fontFamily: F.s, fontSize: 17, color: D.ink },
-  scanSub: { fontFamily: F.r, fontSize: 13, color: D.sub, marginTop: 2 },
-  searchLink: { fontFamily: F.s, fontSize: 14, color: D.primary },
+  // Full width like the search field. Equal side padding keeps the text centered
+  // and clear of Sprout, who stands on the bottom-right corner.
+  scanCard: { alignItems: "center", paddingHorizontal: 72, paddingVertical: 24, borderRadius: R.card, backgroundColor: D.card, ...SHADOW },
+  scanTitle: { fontFamily: F.x, fontSize: 22, color: D.ink, marginTop: 12, textAlign: "center" },
+  scanSub: { fontFamily: F.r, fontSize: 14, lineHeight: 20, color: D.sub, marginTop: 4, textAlign: "center" },
+  // Above the card: on Android a card's elevation would otherwise draw it on top.
+  // No background, so the elevation casts no shadow.
+  // Pot straddles the bottom-right corner; leaves reach the screen margin.
+  sprout: { position: "absolute", right: -24, bottom: -14, zIndex: 1, elevation: 6 },
+  searchLink: { fontFamily: F.s, fontSize: 15, color: D.primary },
 });

@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -13,12 +13,17 @@ import FormField from "../Components/FormField";
 import KeyboardScreen from "../Components/KeyboardScreen";
 import { WelcomeOverlay } from "../Components/WelcomeOverlay";
 import { D, F, R } from "../Components/dashTheme";
-import { setCurrentProfile, setCurrentUserId } from "../auth";
+import { getCurrentUserId, setCurrentProfile, setCurrentUserId } from "../auth";
+import { registerPushToken } from "../services/pushToken";
 import { getApiUrl } from "../config";
+import { saveSession } from "../session";
 import { loadGarden } from "../store/garden";
 import type { LoginRequest, User } from "../types/api";
 
 export default function Index() {
+  // Signed in from a saved session (restored in _layout before this renders): skip the
+  // form. Checked once on mount, so signing in here still plays the welcome animation.
+  const [restored] = useState(() => getCurrentUserId() !== null);
   const [welcome, setWelcome] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -47,7 +52,9 @@ export default function Index() {
       const user: User = await res.json();
       setCurrentUserId(String(user.id));
       setCurrentProfile(user);
+      saveSession(); // stay signed in after the app restarts
       loadGarden(String(user.id)); // runs during the welcome animation
+      registerPushToken(String(user.id));
       setWelcome(user.firstName ?? "");
     } catch (e) {
       setError(`Error: ${String(e)}`);
@@ -56,6 +63,8 @@ export default function Index() {
       setLoading(false);
     }
   };
+
+  if (restored) return <Redirect href="/dashboard" />;
 
   return (
     <AnimatedWallpaper>

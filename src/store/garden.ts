@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import { fetchPlantById } from "../Components/searchPlants";
 import type { Plant } from "../Components/WizardContext";
 import { getApiUrl } from "../config";
+import { isMockData, isMockSensorId, subscribeMockData, withMockSensors } from "../mock";
 
 export type PotSize = "small" | "medium" | "large";
 
@@ -279,6 +280,11 @@ export async function moveVessel(vesselId: string, targetZoneId: string) {
   emit();
   persist();
 }
+
+// The user whose garden is loaded. Calls that act on one of their pots send it as
+// ?userId=, so the backend can check the pot is theirs.
+export const getGardenOwner = () => owner;
+
 // Deletes a pot: on the backend first when it is saved there, then from this phone's copy.
 // A pot that was never saved to the backend (no serverId) is only removed from the phone.
 export async function deleteVessel(vesselId: string) {
@@ -307,7 +313,20 @@ const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => { listeners.delete(l); };
 };
-export const useZones = () => useSyncExternalStore(subscribe, () => zones);
+// With mock data on (see mock.ts), screens see a pretend sensor on every plant and zone
+// without one. Only what screens read changes; the saved garden and backend calls never see it.
+let mockView: { src: GardenZone[]; out: GardenZone[] } | null = null;
+const zonesForScreens = () => {
+  if (!isMockData()) return zones;
+  if (mockView?.src !== zones) mockView = { src: zones, out: withMockSensors(zones) };
+  return mockView.out;
+};
+const subscribeAll = (l: () => void) => {
+  const a = subscribe(l);
+  const b = subscribeMockData(l);
+  return () => { a(); b(); };
+};
+export const useZones = () => useSyncExternalStore(subscribeAll, zonesForScreens);
 
 // A paired sensor and what it measures, for the Sensor devices screens.
 export type GardenSensor = {
@@ -321,7 +340,10 @@ export type GardenSensor = {
 // (for example a pot saved on the backend and a leftover local copy of the same pot).
 export function listSensors(all: GardenZone[]): GardenSensor[] {
   const seen = new Set<string>();
-  return listSensorEntries(all).filter((x) => !seen.has(x.sensorId) && seen.add(x.sensorId));
+  // Pretend sensors from mock data are not devices, so they have no Sensor devices page.
+  return listSensorEntries(all).filter(
+    (x) => !isMockSensorId(x.sensorId) && !seen.has(x.sensorId) && seen.add(x.sensorId),
+  );
 }
 
 function listSensorEntries(all: GardenZone[]): GardenSensor[] {

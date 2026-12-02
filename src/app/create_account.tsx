@@ -8,8 +8,10 @@ import KeyboardScreen from "../Components/KeyboardScreen";
 import { WelcomeOverlay } from "../Components/WelcomeOverlay";
 import { D, F, R } from "../Components/dashTheme";
 import { setCurrentProfile, setCurrentUserId } from "../auth";
+import { registerPushToken } from "../services/pushToken";
 import { loadGarden } from "../store/garden";
 import { getApiUrl } from "../config";
+import { saveSession } from "../session";
 import type { SignupRequest, User } from "../types/api";
 
 export default function CreateAccount() {
@@ -63,7 +65,9 @@ export default function CreateAccount() {
         zipcode: user.zipcode ?? zipCode,
         tempUnit: user.tempUnit,
       });
+      saveSession(); // stay signed in after the app restarts
       loadGarden(String(user.id)); // a new account: starts empty
+      registerPushToken(String(user.id));
       setNewUserId(String(user.id));
       setCreated(true);
     } catch {

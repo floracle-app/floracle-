@@ -45,6 +45,8 @@
       "expo-font",
       "expo-secure-store",
       "expo-video",
+      "./plugins/withoutIosPush",
+      "expo-notifications",
       [
         "react-native-ble-plx",
         {
@@ -55,6 +57,13 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "b61f05ff-e77f-41bb-b147-d72560805923"
+      }
+    },
+    "owner": "bewimsical"
   }
 }

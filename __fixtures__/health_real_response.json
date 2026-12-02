@@ -1,0 +1,63 @@
+{
+  "access_token": "TEST_TOKEN",
+  "model_version": "plant_id:5.1.1",
+  "custom_id": null,
+  "result": {
+    "disease": {
+      "suggestions": [
+        {
+          "id": "5ce70d29fa1d9561",
+          "name": "Pucciniales",
+          "probability": 0.7195,
+          "details": {
+            "local_name": "Rust",
+            "description": "Rust is a group of fungal diseases caused mostly by Pucciniales fungi. They spread through tiny spores moved by wind or splashing water and thrive on leaves that stay wet, especially on crowded or shaded plants. You can recognize rust by small powdery or blister-like spots that are yellow, orange, brown, or rust-colored, often most visible on the underside of leaves; matching yellow spots may show on the top side. Infected leaves can yellow, curl, and drop early. Commonly affected plants include roses, hollyhocks, snapdragons, many lawn grasses, fruit trees such as pear (especially where junipers grow nearby), and ornamentals like geraniums and fuchsias.",
+            "url": "https://en.wikipedia.org/wiki/Rust_(fungus)",
+            "treatment": {
+              "chemical": [
+                "use products labeled for rust on your specific plant when cultural steps are insufficient.",
+                "apply sulfur, copper-based fungicides used carefully to avoid buildup, or potassium bicarbonate as home-garden options.",
+                "use other labeled options for ornamentals and edibles where available."
+              ],
+              "biological": [
+                "improve airflow and light by pruning to open the canopy, staking tall plants, and thinning crowded beds.",
+                "water wisely by watering at the soil level in the morning and avoiding wetting leaves.",
+                "practice hygiene by promptly removing and binning infected leaves, not composting while rust is active, and cleaning tools between plants.",
+                "use barriers and spacing by giving plants room so leaves dry quickly and applying mulch to reduce soil splash.",
+                "manage hosts by reducing exposure of pears to nearby junipers that can host the fungus over winter.",
+                "apply biofungicides containing bacillus subtilis or trichoderma when labeled for rust."
+              ],
+              "prevention": [
+                "choose resistant or less-susceptible varieties when available.",
+                "plant with good spacing and in spots with morning sun so leaves dry quickly.",
+                "water at the base using drip or a soaker hose and avoid overhead irrigation.",
+                "keep beds tidy by removing fallen leaves and pruning out weak or dense growth.",
+                "rotate annuals in vegetable and flower beds and avoid planting the same hosts in the same spot every year.",
+                "inspect new plants before bringing them home and quarantine if needed.",
+                "for hosts with alternate cycles such as pear and juniper, avoid planting them close together."
+              ]
+            },
+            "language": "en",
+            "entity_id": "5ce70d29fa1d9561"
+          }
+        }
+      ],
+      "question": null
+    },
+    "is_healthy": {
+      "binary": false,
+      "probability": 0.005699999834178016,
+      "threshold": 0.5
+    },
+    "is_plant": {
+      "probability": 0.9992531,
+      "threshold": 0.5,
+      "binary": true
+    }
+  },
+  "status": "COMPLETED",
+  "sla_compliant_client": true,
+  "sla_compliant_system": true,
+  "created": 1796170876.485541,
+  "completed": 1796170877.009645
+}

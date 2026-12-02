@@ -2,9 +2,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { Href, router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { D, F, R } from "./dashTheme";
+import { isMockSensorId } from "../mock";
 
 // Row that opens a sensor's own page (send interval, pause, calibration).
 export default function SensorLink({ label, sensorId }: { label: string; sensorId: string }) {
+  // A pretend sensor from mock data has no device to open.
+  if (isMockSensorId(sensorId)) return null;
   return (
     <Pressable
       onPress={() => router.push(`/sensors/${encodeURIComponent(sensorId)}` as Href)}
