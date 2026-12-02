@@ -285,6 +285,26 @@ export async function moveVessel(vesselId: string, targetZoneId: string) {
 // ?userId=, so the backend can check the pot is theirs.
 export const getGardenOwner = () => owner;
 
+// Deletes a pot: on the backend first when it is saved there, then from this phone's copy.
+// A pot that was never saved to the backend (no serverId) is only removed from the phone.
+export async function deleteVessel(vesselId: string) {
+  const vessel = zones.flatMap((z) => z.vessels).find((v) => v.id === vesselId);
+  if (!vessel) throw new Error("That plant no longer exists.");
+  if (vessel.serverId) {
+    if (!owner) throw new Error("You are not signed in.");
+    const res = await fetch(
+        `${getApiUrl()}/api/vessels/${vessel.serverId}?userId=${encodeURIComponent(owner)}`,
+        { method: "DELETE" },
+    );
+    // 404 means the backend no longer has it for this user, so still clear it from the phone.
+    if (!res.ok && res.status !== 404) {
+      throw new Error(`The plant was not deleted (${res.status}).`);
+    }
+  }
+  zones = zones.map((z) => ({ ...z, vessels: z.vessels.filter((v) => v.id !== vesselId) }));
+  emit();
+  persist();
+}
 export const getPendingZone = () => pendingZone;
 export const setPendingZone = (name: string | null) => { pendingZone = name; };
 export const clearPendingZone = () => { pendingZone = null; };
