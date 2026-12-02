@@ -1,8 +1,11 @@
 // The one call that checks a plant's health from a photo.
 // The app only ever talks to OUR backend; the backend talks to Kindwise and keeps the key.
 // Every real call costs a credit, so this file is careful about when it sends one.
-import { Platform } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as ImageManipulator from "expo-image-manipulator";
+import { Alert, Image, Platform } from "react-native";
 import { getApiUrl } from "../config";
+import { getGardenOwner } from "../store/garden";
 import type { HealthResponse } from "./healthTypes";
 
 // ── Settings ──────────────────────────────────────────────────────────────────
@@ -21,6 +24,13 @@ export const CONFIRM_BEFORE_CHECK = __DEV__;
 
 // A request that takes longer than this is treated as "couldn't check right now".
 export const REQUEST_TIMEOUT_MS = 30000;
+
+// The photo sent is at most this many pixels on its long side, at this JPEG quality.
+export const PHOTO_MAX_SIDE = 1024;
+export const PHOTO_QUALITY = 0.7;
+
+// How many answers are remembered, so the same photo is never paid for twice.
+const CACHE_SIZE = 10;
 
 // ── Errors ────────────────────────────────────────────────────────────────────
 
@@ -113,4 +123,144 @@ export async function sendHealthCheck(
     xhr.ontimeout = () => reject(new HealthError("unavailable"));
     xhr.send(form);
   });
+}
+
+// ── Guard: shrink the photo ───────────────────────────────────────────────────
+
+const imageSize = (uri: string) =>
+  new Promise<{ width: number; height: number }>((resolve, reject) =>
+    Image.getSize(uri, (width, height) => resolve({ width, height }), reject),
+  );
+
+// One JPEG, at most PHOTO_MAX_SIDE on its long side, at PHOTO_QUALITY.
+export async function shrinkPhoto(uri: string): Promise<string> {
+  const actions: ImageManipulator.Action[] = [];
+  try {
+    const { width, height } = await imageSize(uri);
+    if (width >= height && width > PHOTO_MAX_SIDE) actions.push({ resize: { width: PHOTO_MAX_SIDE } });
+    else if (height > width && height > PHOTO_MAX_SIDE) actions.push({ resize: { height: PHOTO_MAX_SIDE } });
+  } catch {
+    actions.push({ resize: { width: PHOTO_MAX_SIDE } }); // size unknown: shrink to be safe
+  }
+  const out = await ImageManipulator.manipulateAsync(uri, actions, {
+    compress: PHOTO_QUALITY,
+    format: ImageManipulator.SaveFormat.JPEG,
+  });
+  return out.uri;
+}
+
+// ── Guard: a few checks per day on this phone ─────────────────────────────────
+
+const COUNT_KEY = "floracle_health_daily_v1";
+
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+export async function getChecksToday(): Promise<number> {
+  try {
+    const raw = await AsyncStorage.getItem(COUNT_KEY);
+    const saved = raw ? (JSON.parse(raw) as { date: string; n: number }) : null;
+    return saved?.date === today() ? saved.n : 0; // a new day starts at 0
+  } catch {
+    return 0;
+  }
+}
+
+// Counted when a request is sent, whatever comes back, so a failed check still counts.
+async function countCheck(): Promise<number> {
+  const n = (await getChecksToday()) + 1;
+  try {
+    await AsyncStorage.setItem(COUNT_KEY, JSON.stringify({ date: today(), n }));
+  } catch {}
+  return n;
+}
+
+// ── Guard: the same photo is never sent twice ─────────────────────────────────
+
+const CACHE_KEY = "floracle_health_cache_v1";
+type CacheRow = { key: string; response: HealthResponse };
+let cacheRows: CacheRow[] | null = null; // loaded from the phone on first use
+
+async function cache(): Promise<CacheRow[]> {
+  if (cacheRows) return cacheRows;
+  try {
+    const raw = await AsyncStorage.getItem(CACHE_KEY);
+    cacheRows = raw ? (JSON.parse(raw) as CacheRow[]) : [];
+  } catch {
+    cacheRows = [];
+  }
+  return cacheRows;
+}
+
+const cacheKey = (vesselId: string, photoKey: string) => `${vesselId}|${photoKey}`;
+
+async function cached(vesselId: string, photoKey: string): Promise<HealthResponse | null> {
+  const key = cacheKey(vesselId, photoKey);
+  return (await cache()).find((r) => r.key === key)?.response ?? null;
+}
+
+async function remember(vesselId: string, photoKey: string, response: HealthResponse) {
+  const key = cacheKey(vesselId, photoKey);
+  cacheRows = [{ key, response }, ...(await cache()).filter((r) => r.key !== key)].slice(0, CACHE_SIZE);
+  try {
+    await AsyncStorage.setItem(CACHE_KEY, JSON.stringify(cacheRows));
+  } catch {}
+}
+
+// ── Guard: ask before spending a credit (development builds) ──────────────────
+
+function confirmCredit(): Promise<boolean> {
+  return new Promise((resolve) =>
+    Alert.alert("Health check", "This uses 1 credit. Continue?", [
+      { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
+      { text: "Continue", onPress: () => resolve(true) },
+    ], { cancelable: true, onDismiss: () => resolve(false) }),
+  );
+}
+
+// ── The guarded check ─────────────────────────────────────────────────────────
+
+let inFlight = false; // one request at a time, for the whole app
+
+export type CheckOutcome = { response: HealthResponse; cached: boolean };
+
+// Runs every guard, then sends at most one request.
+//   photoUri: the framed photo to send
+//   photoKey: names the original photo (camera file, or gallery asset id), for the cache
+//   onStart:  called once the check really goes ahead (cache hit or request), so the
+//             analyzing screen only shows for a check that is happening
+export async function checkHealth(a: {
+  vesselId: string | undefined;
+  photoUri: string;
+  photoKey: string;
+  onStart?: () => void;
+}): Promise<CheckOutcome> {
+  if (!a.vesselId) throw new HealthError("not_saved");
+  if (inFlight) throw new HealthError("cancelled"); // a check is already under way
+  inFlight = true;
+  try {
+    const hit = await cached(a.vesselId, a.photoKey);
+    if (hit) {
+      a.onStart?.();
+      if (__DEV__) console.log("health check reused a saved answer (no request)");
+      return { response: hit, cached: true };
+    }
+
+    const userId = getGardenOwner();
+    if (!userId) throw new HealthError("signed_out");
+    if ((await getChecksToday()) >= HEALTH_CHECKS_PER_DAY) throw new HealthError("limit");
+    if (CONFIRM_BEFORE_CHECK && !(await confirmCredit())) throw new HealthError("cancelled");
+
+    a.onStart?.();
+    const small = await shrinkPhoto(a.photoUri);
+    const n = await countCheck();
+    if (__DEV__) console.log(`health check sent (${n} today)`);
+    const response = await sendHealthCheck(a.vesselId, userId, small);
+    await remember(a.vesselId, a.photoKey, response);
+    return { response, cached: false };
+  } finally {
+    inFlight = false;
+  }
 }
