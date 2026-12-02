@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 import { fetchHistory } from "../services/history";
+import { fetchWaterings, markWatered } from "../services/waterings";
 import type { HistoryReading } from "../services/history";
 import { D, F, R, SHADOW } from "./dashTheme";
 
@@ -104,12 +105,24 @@ export default function MoistureHistory({ vesselId, idealMin, idealMax }: Props)
   const [tick, setTick] = useState(0); // bump to retry
   const [width, setWidth] = useState(0);
   const [sel, setSel] = useState<number | null>(null); // index of the touched point
+  const [real, setReal] = useState<number[]>([]); // times of waterings people logged
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError(null);
     setSel(null);
+    // A problem here must not break the graph, so it just shows no logged waterings.
+    fetchWaterings(vesselId, days)
+      .then((w) => {
+        if (!cancelled)
+          setReal(w.map((e) => parseTime(e.wateredAt)).filter((t) => !Number.isNaN(t)));
+      })
+      .catch(() => {
+        if (!cancelled) setReal([]);
+      });
     fetchHistory(vesselId, days)
       .then((r) => {
         if (!cancelled) setReadings(r);
@@ -138,14 +151,31 @@ export default function MoistureHistory({ vesselId, idealMin, idealMax }: Props)
     }
     return {
       pts,
-      waterings: findWaterings(pts),
+      waterings: findWaterings(pts).filter(
+        (w) => !real.some((r) => Math.abs(r - w.t) <= 12 * 60 * 60 * 1000),
+      ),
       lo,
       hi,
       now: raw[raw.length - 1].v,
-      first: raw[0].t,
-      last: raw[raw.length - 1].t,
+      first: Math.min(raw[0].t, ...real),
+      last: Math.max(raw[raw.length - 1].t, ...real),
+      lastReading: raw[raw.length - 1].t,
     };
-  }, [readings]);
+  }, [readings, real]);
+
+  const logWatering = async () => {
+    setSaving(true);
+    setMsg(null);
+    try {
+      await markWatered(vesselId);
+      setMsg("Watering logged.");
+      setTick((n) => n + 1); // reload the graph and the logged waterings
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Could not log the watering.");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const picked = sel != null && data ? data.pts[sel] : undefined;
 
@@ -250,6 +280,30 @@ export default function MoistureHistory({ vesselId, idealMin, idealMax }: Props)
           >
             {label(t)}
           </SvgText>
+        ))}
+
+        {real.map((r) => (
+          <Line
+            key={`r${r}`}
+            x1={x(r)}
+            x2={x(r)}
+            y1={PAD.t}
+            y2={base}
+            stroke={D.green}
+            strokeWidth={1.5}
+            opacity={0.9}
+          />
+        ))}
+        {real.map((r) => (
+          <Circle
+            key={`rc${r}`}
+            cx={x(r)}
+            cy={base}
+            r={4}
+            fill={D.green}
+            stroke={D.card}
+            strokeWidth={1.5}
+          />
         ))}
 
         {waterings.map((w) => (
@@ -390,7 +444,7 @@ export default function MoistureHistory({ vesselId, idealMin, idealMax }: Props)
             ) : (
               <Text style={s.range2} numberOfLines={1}>
                 {rangeText}
-                {data.last < Date.now() - days * 86400000 ? " · older readings, none in this range" : ""}
+                {data.lastReading < Date.now() - days * 86400000 ? " · older readings, none in this range" : ""}
               </Text>
             )}
           </View>
@@ -408,8 +462,12 @@ export default function MoistureHistory({ vesselId, idealMin, idealMax }: Props)
             <Stat label="Now" value={`${Math.round(data.now)}%`} />
             <Stat label="Lowest" value={`${Math.round(data.lo)}%`} />
             <Stat label="Highest" value={`${Math.round(data.hi)}%`} />
-            <Stat label="Watered" value={`${data.waterings.length}×`} />
+            <Stat label="Watered" value={`${data.waterings.length + real.length}×`} />
           </View>
+
+          {real.length > 0 ? (
+            <Text style={s.note}>Solid green lines are waterings you logged.</Text>
+          ) : null}
 
           {data.waterings.length > 0 || (idealMin != null && idealMax != null) ? (
             <Text style={s.note}>
@@ -424,6 +482,22 @@ export default function MoistureHistory({ vesselId, idealMin, idealMax }: Props)
           ) : null}
         </>
       )}
+
+      <Pressable
+        onPress={logWatering}
+        disabled={saving}
+        accessibilityRole="button"
+        accessibilityLabel="Mark this plant as watered"
+        style={({ pressed }) => [s.waterBtn, (pressed || saving) && { opacity: 0.7 }]}
+      >
+        {saving ? (
+          <ActivityIndicator size="small" color={D.onPrimary} />
+        ) : (
+          <Ionicons name="water" size={16} color={D.onPrimary} />
+        )}
+        <Text style={s.waterBtnText}>{saving ? "Saving…" : "Mark as watered"}</Text>
+      </Pressable>
+      {msg ? <Text style={[s.note, { textAlign: "center" }]}>{msg}</Text> : null}
     </View>
   );
 }
@@ -478,6 +552,17 @@ const s = StyleSheet.create({
   },
   readText: { fontFamily: F.s, fontSize: 13, color: D.ink },
   clear: { fontFamily: F.s, fontSize: 12.5, color: D.primary },
+  waterBtn: {
+    marginTop: 14,
+    minHeight: 44,
+    borderRadius: R.pill,
+    backgroundColor: D.primary,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  waterBtnText: { fontFamily: F.d, fontSize: 14, color: D.onPrimary },
   sub: { fontFamily: F.r, fontSize: 13, lineHeight: 19, color: D.sub },
   center: { alignItems: "center", paddingVertical: 24, gap: 12 },
   retry: {
