@@ -60,6 +60,7 @@ import {
   SensorLines,
   SPROUT_HEALTH_POSES,
   SproutArt,
+  StateView,
   TextLink,
   useHealthVessel,
 } from "../../../health/HealthUI";
@@ -237,6 +238,29 @@ export default function HealthCheck() {
   if (state.phase === "analyzing") return <Analyzing uri={state.photoUri} name={name} />;
 
   if (state.phase === "failed") {
+    // The two credit states get their own plain card. Neither ever retries on its own.
+    if (state.error === "limit") {
+      return (
+        <StateView
+          pose={SPROUT_HEALTH_POSES.notSure}
+          title="Limit reached for today"
+          body="You've used today's health checks on this phone. Come back tomorrow to check again."
+          button="Back to plant"
+          onPress={close}
+        />
+      );
+    }
+    if (state.error === "out_of_credits") {
+      return (
+        <StateView
+          pose={SPROUT_HEALTH_POSES.sick}
+          title="Out of credits"
+          body="Plant health checks are paused for now because the service has run out of credits. Try again later."
+          button="Back to plant"
+          onPress={close}
+        />
+      );
+    }
     const f = FAILURE[state.error];
     const action =
       f.button === "retake"
@@ -470,13 +494,15 @@ export default function HealthCheck() {
       );
     }
 
-    // No plant in the photo (its own state screen comes in the next step).
+    // No plant in the photo
     return (
-      <HealthPage footer={<PrimaryButton label="Retake photo" onPress={retake} />}>
-        <View style={h.stateCenter}>
-          <Text style={h.stateTitle}>No plant found</Text>
-        </View>
-      </HealthPage>
+      <StateView
+        pose={SPROUT_HEALTH_POSES.camera}
+        title="No plant found"
+        body="We couldn't see a plant in that photo. Fill the square with the leaf you're worried about."
+        button="Retake photo"
+        onPress={retake}
+      />
     );
   }
 
@@ -596,6 +622,7 @@ const FAILURE: Record<HealthErrorKind, { title: string; body: string; button: "r
     body: "We couldn't reach the plant health service. Check your connection, then try again.",
     button: "retry",
   },
+  // limit and out_of_credits have their own StateView above; these are only fallbacks.
   limit: {
     title: "Limit reached for today",
     body: "You've used today's health checks. Try again tomorrow.",
