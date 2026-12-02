@@ -79,7 +79,7 @@ export default function HealthHome() {
   const canCheck = !!vessel.serverId;
 
   return (
-    <HealthPage icon="chevron-back">
+    <HealthPage icon="chevron-back" center>
       {/* Header: photo, name, zone */}
       <View style={st.header}>
         {vessel.photoUrl ? (
@@ -153,7 +153,7 @@ export default function HealthHome() {
 }
 
 const st = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 20 },
+  header: { flexDirection: "row", alignItems: "center", gap: 16 },
   photo: { width: 72, height: 72, borderRadius: 36, backgroundColor: D.raised, borderWidth: 2, borderColor: D.primary },
   photoEmpty: { alignItems: "center", justifyContent: "center" },
   kicker: { fontFamily: F.s, fontSize: 14, color: D.primary },
