@@ -21,7 +21,6 @@ import { ART, RATIO } from "../../Components/plantPageArt";
 import SensorLink from "../../Components/SensorLink";
 import { SproutArt } from "../../Components/SproutArt";
 import WateringCard from "../../Components/WateringCard";
-import { useAlerts } from "../../Components/useAlerts";
 import { useReadings } from "../../Components/useReadings";
 import { usePlant } from "../../Components/usePlant";
 import { daysAgo, homeStatus } from "../../health/healthResult";
@@ -395,9 +394,6 @@ export default function VesselScreen() {
       setMoving(false);
     }
   };
-  // The route id is the app's local id ("v-<time>-<n>"); the backend only knows its own
-  // UUID (serverId). Until the vessel has one, it isn't on the backend, so don't ask.
-  const { alerts } = useAlerts({ vesselId: vessel?.serverId, skip: !vessel?.serverId, resolved: false });
 
   const soilMin = plant?.min_soil_moist ?? null;
   const soilMax = plant?.max_soil_moist ?? null;
@@ -494,47 +490,15 @@ export default function VesselScreen() {
 
       <LiveRow at={cur?.at ?? null} noSensor={!vessel.sensorId && !zone.sensorId} />
 
-      <ClinicCard localId={vessel.id} serverId={vessel.serverId} />
-
-      {/* Open alerts for this plant */}
-      {alerts.length > 0 ? (
-        <Pressable
-          onPress={() => router.push("/alerts" as Href)}
-          accessibilityRole="button"
-          accessibilityLabel="See alerts for this plant"
-          style={s.card}
-        >
-          <CardHead icon="notifications-outline" tint={D.gold} label="NEEDS ATTENTION" />
-          {alerts.slice(0, 3).map((a) => (
-            <View key={a.id} style={s.alertRow}>
-              <View
-                style={[s.dot, { backgroundColor: a.severity === "HIGH" ? D.red : a.severity === "MEDIUM" ? D.orange : D.blue }]}
-              />
-              <View style={{ flex: 1 }}>
-                <Text style={s.alertTitle} numberOfLines={1}>
-                  {a.message}
-                </Text>
-                {a.suggestionTitle ? (
-                  <Text style={s.body} numberOfLines={1}>
-                    {a.suggestionTitle}
-                  </Text>
-                ) : null}
-              </View>
-              <Art src={ART.chevron} ratio={RATIO.chevron} size={14} />
-            </View>
-          ))}
-        </Pressable>
-      ) : null}
-
       {/* Soil moisture, with Sprout reacting to it */}
       <View style={s.card}>
         <CardHead img={ART.soil} ratio={RATIO.soil} label="SOIL MOISTURE" verdict={soil ?? undefined} />
         <View style={s.soilBody}>
           <View style={s.soilSprout}>
             {soil && !soil.ok ? (
-              <SproutArt pose="wonder" height={132} />
+              <SproutArt pose="wonder" height={112} />
             ) : (
-              <Image source={ART.sproutCheerful} style={{ width: 108 * RATIO.sproutCheerful, height: 108 }} accessible={false} />
+              <Image source={ART.sproutCheerful} style={{ width: 92 * RATIO.sproutCheerful, height: 92 }} accessible={false} />
             )}
           </View>
           <View style={{ flex: 1 }}>
@@ -587,17 +551,6 @@ export default function VesselScreen() {
         </View>
       </View>
 
-      {/* Darianne's moisture history graph, with "Mark as watered" */}
-      {vessel.serverId ? (
-        <MoistureHistory
-          vesselId={vessel.serverId}
-          idealMin={soilMin ?? undefined}
-          idealMax={soilMax ?? undefined}
-        />
-      ) : null}
-
-      {vessel.serverId ? <WateringCard vesselId={vessel.serverId} /> : null}
-
       {/* Zone readings: temperature, humidity, light */}
       <View style={s.envHead}>
         <Image source={ART.leaves} style={s.decoLeaves} accessible={false} />
@@ -616,6 +569,19 @@ export default function VesselScreen() {
         <HumidityTile h={cur?.humidity ?? null} />
         <LightTile lux={cur?.lux ?? null} minL={lMin} maxL={lMax} />
       </View>
+
+      {/* Water: when to water next, and what the soil did lately */}
+      {vessel.serverId ? <WateringCard vesselId={vessel.serverId} /> : null}
+      {/* Darianne's moisture history graph, with "Mark as watered" */}
+      {vessel.serverId ? (
+        <MoistureHistory
+          vesselId={vessel.serverId}
+          idealMin={soilMin ?? undefined}
+          idealMax={soilMax ?? undefined}
+        />
+      ) : null}
+
+      <ClinicCard localId={vessel.id} serverId={vessel.serverId} />
 
       {vessel.sensorId && <SensorLink label="Plant sensor" sensorId={vessel.sensorId} />}
       {zone.sensorId && <SensorLink label="Room sensor" sensorId={zone.sensorId} />}
@@ -683,7 +649,7 @@ const s = StyleSheet.create({
   liveText: { fontFamily: F.m, fontSize: 14, color: D.sub, flexShrink: 1 },
 
   // Plant Clinic
-  clinicWrap: { marginHorizontal: 16, marginTop: 12 },
+  clinicWrap: { marginHorizontal: 16, marginTop: 20 },
   clinic: {
     padding: 20,
     paddingRight: 116, // room for Sprout
@@ -739,11 +705,11 @@ const s = StyleSheet.create({
   alertTitle: { fontFamily: F.s, fontSize: 14, color: D.ink },
 
   // Soil
-  soilBody: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 8 },
-  soilSprout: { width: 92, alignItems: "center", justifyContent: "flex-end" },
-  big: { fontFamily: F.x, fontSize: 40, lineHeight: 46, color: D.ink, fontVariant: ["tabular-nums"] },
-  bigUnit: { fontFamily: F.d, fontSize: 18, color: D.sub },
-  bars: { flexDirection: "row", gap: 2, height: 26, marginTop: 6 },
+  soilBody: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 4 },
+  soilSprout: { width: 78, alignItems: "center", justifyContent: "flex-end" },
+  big: { fontFamily: F.x, fontSize: 34, lineHeight: 40, color: D.ink, fontVariant: ["tabular-nums"] },
+  bigUnit: { fontFamily: F.d, fontSize: 16, color: D.sub },
+  bars: { flexDirection: "row", gap: 2, height: 22, marginTop: 4 },
   bar: { flex: 1, borderRadius: 2 },
   bracketWrap: { height: 8, marginTop: 4 },
   bracket: {
@@ -758,10 +724,10 @@ const s = StyleSheet.create({
     borderBottomRightRadius: 3,
   },
   ideal: { fontFamily: F.s, fontSize: 12, color: D.primary, marginTop: 4 },
-  message: { fontFamily: F.r, fontSize: 14, lineHeight: 20, color: D.ink, marginTop: 8 },
+  message: { fontFamily: F.r, fontSize: 14, lineHeight: 20, color: D.ink, marginTop: 6 },
 
   // Environment
-  envHead: { flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 20, marginTop: 28, marginBottom: 12 },
+  envHead: { flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 20, marginTop: 24, marginBottom: 12 },
   envTitle: { fontFamily: F.x, fontSize: 26, lineHeight: 30, color: D.ink },
   envSub: { fontFamily: F.r, fontSize: 14, color: D.sub },
   tiles: { flexDirection: "row", gap: 8, marginHorizontal: 16 },
