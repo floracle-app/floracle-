@@ -4,6 +4,8 @@ import { Href, router, Stack, useLocalSearchParams } from "expo-router";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
+  Platform,
   Animated,
   Easing,
   Image,
@@ -21,7 +23,7 @@ import WateringCard from "../../Components/WateringCard";
 import { useAlerts } from "../../Components/useAlerts";
 import { useReadings } from "../../Components/useReadings";
 import { usePlant } from "../../Components/usePlant";
-import { moveVessel, useZones } from "../../store/garden";
+import { deleteVessel, moveVessel, useZones } from "../../store/garden";
 const BARS = 30;
 const RAYS = 9;
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -425,6 +427,31 @@ export default function VesselScreen() {
       setMoving(false);
     }
   };
+  const [deleting, setDeleting] = useState(false);
+  const runDelete = async () => {
+    setDeleting(true);
+    try {
+      await deleteVessel(id);
+      router.replace("/dashboard");
+    } catch (e) {
+      setDeleting(false);
+      const msg = e instanceof Error ? e.message : "The plant was not deleted.";
+      if (Platform.OS === "web") (globalThis as any).alert?.(msg);
+      else Alert.alert("Could not delete", msg);
+    }
+  };
+  const confirmDelete = () => {
+    const name = vessel?.nickname ?? "this plant";
+    const text = `${name} and its alerts and readings will be removed. This can't be undone.`;
+    if (Platform.OS === "web") {
+      if ((globalThis as any).confirm?.(`Delete ${name}? ${text}`)) runDelete();
+      return;
+    }
+    Alert.alert("Delete this plant?", text, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: runDelete },
+    ]);
+  };
   // The route id is the app's local id ("v-<time>-<n>"); the backend only knows its own
   // UUID (serverId). Until the vessel has one, it isn't on the backend, so don't ask.
   const { alerts } = useAlerts({
@@ -718,6 +745,17 @@ export default function VesselScreen() {
       </View>
 
       {zone.sensorId && <SensorLink label="Room sensor" sensorId={zone.sensorId} />}
+
+      <Pressable
+        onPress={confirmDelete}
+        disabled={deleting}
+        accessibilityRole="button"
+        accessibilityLabel={`Delete ${vessel.nickname}`}
+        style={[s.deleteBtn, deleting && { opacity: 0.5 }]}
+      >
+        <Ionicons name="trash-outline" size={18} color={D.redText} />
+        <Text style={s.deleteText}>{deleting ? "Deleting…" : "Delete plant"}</Text>
+      </Pressable>
     </Shell>
   );
 }
@@ -1023,4 +1061,17 @@ alertTitle: { fontFamily: F.s, fontSize: 14, color: D.ink },
     marginTop: 8,
   },
   ray: { flex: 1, borderRadius: 6 },
+  deleteBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginHorizontal: 16,
+    marginTop: 24,
+    paddingVertical: 14,
+    borderRadius: R.card,
+    borderWidth: 1,
+    borderColor: D.red,
+  },
+  deleteText: { fontFamily: F.s, fontSize: 14, color: D.redText },
 });
