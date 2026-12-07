@@ -52,6 +52,14 @@
         {
           "bluetoothAlwaysPermission": "Floracle uses Bluetooth to connect to your plant sensors and set up their Wi-Fi."
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "enableSceneSupport": true
+          }
+        }
       ]
     ],
     "experiments": {
