@@ -8,6 +8,9 @@ export type BrowseFilters = {
   lightMin?: number;
   lightMax?: number;
   maxMoistureMin?: number;
+  tempMin?: number; // with tempMax: the temperature range (°C) the plant must tolerate
+  tempMax?: number;
+  forgiving?: boolean; // only plants that tolerate a wide range of light and moisture
 };
 
 /** Plants that suit the given conditions, as the Plant shape the rest of the app uses. */

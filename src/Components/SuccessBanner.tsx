@@ -9,6 +9,7 @@ import {
     View,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import { alpha, D } from "./dashTheme";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -17,13 +18,13 @@ const V = {
     badge: "#7BC47F",
     ink: "#10201A",
     ring: "#7BC47F",
-    spark: "#D9A94A",
+    spark: D.primary,
     paths: [{ d: "M8 16.5 L13.5 22 L24 11", len: 30 }],
   },
   welcome: {
-    badge: "#D9A94A",
+    badge: D.primary,
     ink: "#1A1407",
-    ring: "#D9A94A",
+    ring: D.primary,
     spark: "#9FD8A2",
     paths: [
       { d: "M16 25 L16 13", len: 12 }, // stem
@@ -240,7 +241,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 40,
   },
-  backdrop: { backgroundColor: "rgba(10,11,13,0.6)" },
+  backdrop: { backgroundColor: alpha(D.bg, 0.6) },
   card: {
     width: "100%",
     maxWidth: 300,
@@ -249,10 +250,10 @@ const s = StyleSheet.create({
     paddingBottom: 24,
     paddingHorizontal: 24,
     borderRadius: 24,
-    backgroundColor: "#1E2124",
+    backgroundColor: D.card,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
-    shadowColor: "#000",
+    borderColor: D.hair,
+    shadowColor: D.shadow,
     shadowOpacity: 0.45,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 12 },
@@ -285,14 +286,14 @@ const s = StyleSheet.create({
     fontSize: 20,
     lineHeight: 25,
     letterSpacing: -0.3,
-    color: "#EEEDE8",
+    color: D.ink,
     textAlign: "center",
   },
   sub: {
     fontFamily: "IBMPlexSans_400Regular",
     fontSize: 15,
     lineHeight: 21,
-    color: "#ADB2AE",
+    color: D.sub,
     textAlign: "center",
     marginTop: 6,
   },

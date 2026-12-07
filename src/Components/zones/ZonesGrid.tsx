@@ -1,6 +1,5 @@
 // Home's Zones section: a header row, then the user's zones as cards, two per row.
-// Each card is filled edge to edge with the zone's picture: the room photo from
-// assets/zones/ when the name matches one, otherwise a plain placeholder.
+// Each card is filled edge to edge with a room photo from assets/zones/.
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -8,7 +7,7 @@ import { Href, router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { GardenZone } from "../../store/garden";
-import { D, F, R, alpha } from "../dashTheme";
+import { D, F, R, SIZE, alpha } from "../dashTheme";
 
 const GAP = 12;
 
@@ -20,28 +19,30 @@ const ZONE_PHOTO = {
   office: require("../../../assets/zones/zone_office.jpg"),
 } as const;
 
-// "Living room", "kitchen 2", "Master Bedroom" → the photo it should use, if any.
-// Matches whichever way the zone was made (preset chip or typed by hand).
-function photoFor(name: string): number | null {
+const ROOMS = [ZONE_PHOTO.living, ZONE_PHOTO.office, ZONE_PHOTO.bedroom, ZONE_PHOTO.kitchen];
+
+// "Living room", "kitchen 2", "Master Bedroom" → the matching room photo. Any other name
+// (Balcony, Hallway...) still gets one of the room photos, always the same one for that name.
+function photoFor(name: string): number {
   const n = name.toLowerCase();
   if (n.includes("living")) return ZONE_PHOTO.living;
   if (n.includes("kitchen")) return ZONE_PHOTO.kitchen;
   if (n.includes("bedroom")) return ZONE_PHOTO.bedroom;
   if (n.includes("office")) return ZONE_PHOTO.office;
-  return null;
+  let h = 0;
+  for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return ROOMS[h % ROOMS.length];
 }
 
-// Up to two plant names, then "+N" for the rest.
-function plantLine(z: GardenZone) {
-  const names = z.vessels.map((v) => v.plantName || v.nickname);
-  if (names.length === 0) return "No plants yet";
-  const shown = names.slice(0, 2).join(", ");
-  return names.length > 2 ? `${shown} +${names.length - 2}` : shown;
+// "2 plants · Room sensor" / "1 plant · No sensor"
+function zoneLine(z: GardenZone) {
+  const n = z.vessels.length;
+  const plants = n === 0 ? "No plants yet" : `${n} ${n === 1 ? "plant" : "plants"}`;
+  return `${plants} · ${z.sensorId ? "Room sensor" : "No sensor"}`;
 }
 
 function ZoneCard({ zone, width }: { zone: GardenZone; width: number }) {
-  // Zones have no photo of their own yet (GardenZone has no photo field), so the room
-  // photo is the first choice.
+  // Zones have no photo of their own yet (GardenZone has no photo field), so a room photo.
   const photo = photoFor(zone.name);
   const count = zone.vessels.length;
   return (
@@ -56,21 +57,9 @@ function ZoneCard({ zone, width }: { zone: GardenZone; width: number }) {
         pressed && { opacity: 0.85 },
       ]}
       accessibilityRole="button"
-      accessibilityLabel={`${zone.name}, ${count} ${count === 1 ? "plant" : "plants"}: ${plantLine(zone)}, open details`}
+      accessibilityLabel={`${zone.name}, ${zoneLine(zone)}, open details`}
     >
-      {photo ? (
-        <Image
-          source={photo}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          transition={150}
-        />
-      ) : (
-        // Placeholder: the zone's first letter on the card colour.
-        <View style={st.placeholder}>
-          <Text style={st.initial}>{zone.name[0]?.toUpperCase()}</Text>
-        </View>
-      )}
+      <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
 
       {/* Darkens the bottom ~55% so the name stays readable over any picture. */}
       <LinearGradient
@@ -81,7 +70,7 @@ function ZoneCard({ zone, width }: { zone: GardenZone; width: number }) {
       />
 
       <View style={st.pin}>
-        <Ionicons name="location-outline" size={16} color={D.ink} />
+        <Ionicons name="location-outline" size={SIZE.iconSm + 1} color={D.ink} />
       </View>
 
       <View style={st.foot}>
@@ -89,17 +78,10 @@ function ZoneCard({ zone, width }: { zone: GardenZone; width: number }) {
           <Text style={st.name} numberOfLines={1}>
             {zone.name}
           </Text>
-          <Text style={st.plants} numberOfLines={2}>
-            {plantLine(zone)}
+          <Text style={st.plants} numberOfLines={1}>
+            {zoneLine(zone)}
           </Text>
         </View>
-        {count > 0 ? (
-          // Green: it counts plants.
-          <View style={st.count}>
-            <Text style={st.countText}>{count}</Text>
-            <Ionicons name="leaf-outline" size={14} color={D.greenText} />
-          </View>
-        ) : null}
       </View>
     </Pressable>
   );
@@ -113,7 +95,7 @@ export default function ZonesGrid({ zones }: { zones: GardenZone[] }) {
     <View style={{ marginTop: 32 }}>
       <View style={st.head}>
         <View style={st.headSide}>
-          <Ionicons name="grid-outline" size={18} color={D.sub} />
+          <Ionicons name="grid-outline" size={SIZE.icon} color={D.ink} />
           <Text style={st.title} accessibilityRole="header">
             Zones
           </Text>
@@ -121,7 +103,7 @@ export default function ZonesGrid({ zones }: { zones: GardenZone[] }) {
         {/* No zones list screen exists yet, so this is a label, not a button. */}
         <View style={st.headSide}>
           <Text style={st.headCount}>{zones.length}</Text>
-          <Ionicons name="chevron-forward" size={16} color={D.faint} />
+          <Ionicons name="chevron-forward" size={SIZE.iconSm + 2} color={D.sub} />
         </View>
       </View>
 
@@ -154,10 +136,10 @@ const st = StyleSheet.create({
     paddingHorizontal: 16,
   },
   headSide: { flexDirection: "row", alignItems: "center", gap: 8 },
-  title: { fontFamily: F.d, fontSize: 17, lineHeight: 24, color: D.ink },
+  title: { fontFamily: F.d, fontSize: SIZE.title, lineHeight: SIZE.title + 6, color: D.ink },
   headCount: {
-    fontFamily: F.dr,
-    fontSize: 14,
+    fontFamily: F.dm,
+    fontSize: SIZE.body + 1,
     color: D.sub,
     fontVariant: ["tabular-nums"],
   },
@@ -177,13 +159,6 @@ const st = StyleSheet.create({
     backgroundColor: D.card,
     overflow: "hidden",
   },
-  placeholder: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: D.raised,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  initial: { fontFamily: F.d, fontSize: 76, color: alpha(D.ink, 0.12) },
   pin: {
     position: "absolute",
     top: 12,
@@ -206,23 +181,6 @@ const st = StyleSheet.create({
     alignItems: "flex-end",
     gap: 8,
   },
-  name: { fontFamily: F.dm, fontSize: 17, lineHeight: 22, color: D.ink },
-  plants: { fontFamily: F.dr, fontSize: 12, lineHeight: 16, color: D.sub },
-  count: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    height: 30,
-    paddingHorizontal: 10,
-    borderRadius: R.pill,
-    backgroundColor: alpha(D.bg, 0.6),
-    borderWidth: 1,
-    borderColor: alpha(D.green, 0.35),
-  },
-  countText: {
-    fontFamily: F.dm,
-    fontSize: 14,
-    color: D.greenText,
-    fontVariant: ["tabular-nums"],
-  },
+  name: { fontFamily: F.d, fontSize: SIZE.heading + 2, lineHeight: SIZE.heading + 8, color: D.ink },
+  plants: { fontFamily: F.dr, fontSize: SIZE.caption, lineHeight: 16, color: alpha(D.ink, 0.75) },
 });

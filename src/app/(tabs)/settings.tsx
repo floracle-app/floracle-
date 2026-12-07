@@ -4,12 +4,14 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
 import { useTabBarSpace } from "../../Components/FloatingTabBar";
-import { D, F, R, SHADOW } from "../../Components/dashTheme";
-import { clearCurrentUserId } from "../../auth";
+import { alpha, D, F, R, SHADOW } from "../../Components/dashTheme";
+import { clearCurrentUserId, getCurrentUserId } from "../../auth";
+import { unregisterPushToken } from "../../services/pushToken";
 import { useApiUrl } from "../../config";
-import { clearUserId } from "../../session";
+import { clearSession } from "../../session";
 import { resetGarden } from "../../store/garden";
 import { useNotificationSetting } from "../../Components/useNotificationSetting";
+import { setMockData, useMockData } from "../../mock";
 
 type RowProps = {
   icon: keyof typeof Ionicons.glyphMap;
@@ -27,7 +29,7 @@ function Row({ icon, label, value, onPress, destructive }: RowProps) {
       style={({ pressed }) => [s.row, pressed && onPress && { opacity: 0.65 }]}
       accessibilityRole={onPress ? "button" : "none"}
     >
-      <View style={[s.rowIcon, destructive && { backgroundColor: "rgba(229,112,95,0.14)" }]}>
+      <View style={[s.rowIcon, destructive && { backgroundColor: alpha(D.red, 0.14) }]}>
         <Ionicons name={icon} size={20} color={destructive ? D.red : D.primary} />
       </View>
       <Text style={[s.rowLabel, destructive && { color: D.red }]}>{label}</Text>
@@ -42,10 +44,13 @@ export default function Settings() {
   const tabBarSpace = useTabBarSpace();
   const { enabled: notifOn, toggle: toggleNotif } = useNotificationSetting();
   const apiUrl = useApiUrl();
+  const mockOn = useMockData();
   const handleLogout = async () => {
+    const userId = getCurrentUserId();
+    if (userId) await unregisterPushToken(userId);
     clearCurrentUserId();
     resetGarden();
-    await clearUserId();
+    await clearSession();
     router.replace("/");
   };
 
@@ -98,6 +103,19 @@ export default function Settings() {
             onPress={() => router.push("/server")}
           />
           <View style={s.divider} />
+          {/* Development builds only: made-up readings on every plant and zone, shown on
+              this phone only and never sent to the backend. */}
+          {__DEV__ && (
+            <>
+              <Row
+                icon="flask-outline"
+                label="Mock sensor data"
+                value={mockOn ? "On" : "Off"}
+                onPress={() => setMockData(!mockOn)}
+              />
+              <View style={s.divider} />
+            </>
+          )}
           <Row
             icon="log-out-outline"
             label="Sign out"

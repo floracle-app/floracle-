@@ -3,7 +3,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { ReactNode, useCallback, useEffect } from 'react';
 import { AppState, AppStateStatus, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
-import { D } from './dashTheme';
+import { alpha, D } from "./dashTheme";
 
 const VIDEO = require('../../assets/videos/wallpaper_loop.mp4');
 
@@ -50,7 +50,7 @@ export default function VideoBackground({ children, dim = 0.45 }: { children?: R
       )}
 
       {/* Dark overlay — keeps text readable regardless of video content */}
-      <View style={[s.overlay, dim !== 0.45 && { backgroundColor: `rgba(21,23,26,${dim})` }]} pointerEvents="none" />
+      <View style={[s.overlay, dim !== 0.45 && { backgroundColor: alpha(D.bg, dim) }]} pointerEvents="none" />
 
       {children}
     </View>
@@ -59,5 +59,5 @@ export default function VideoBackground({ children, dim = 0.45 }: { children?: R
 
 const s = StyleSheet.create({
   root:    { flex: 1, backgroundColor: D.bg },
-  overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.45)' },
+  overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: alpha(D.shadow, 0.45) },
 });
