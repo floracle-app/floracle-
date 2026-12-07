@@ -8,6 +8,7 @@ import KeyboardScreen from "../Components/KeyboardScreen";
 import { WelcomeOverlay } from "../Components/WelcomeOverlay";
 import { D, F, mix, R } from "../Components/dashTheme";
 import { setCurrentProfile, setCurrentUserId } from "../auth";
+import { loadMockSetting } from "../mock";
 import { registerPushToken } from "../services/pushToken";
 import { loadGarden } from "../store/garden";
 import { getApiUrl } from "../config";
@@ -62,10 +63,13 @@ export default function CreateAccount() {
       // The reply should echo these; if not, use what was typed.
       setCurrentProfile({
         firstName: user.firstName ?? firstName,
+        lastName: user.lastName ?? lastName,
+        email: user.email ?? body.email,
         zipcode: user.zipcode ?? zipCode,
         tempUnit: user.tempUnit,
       });
       saveSession(); // stay signed in after the app restarts
+      loadMockSetting(String(user.id));
       loadGarden(String(user.id)); // a new account: starts empty
       registerPushToken(String(user.id));
       setNewUserId(String(user.id));

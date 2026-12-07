@@ -186,7 +186,7 @@ function logVerdict(response: HealthResponse, cached: boolean) {
 
 // ── Guard: a few checks per day on this phone ─────────────────────────────────
 
-const COUNT_KEY = "floracle_health_daily_v1";
+const countKey = () => `floracle_health_daily_v1:${getGardenOwner() ?? "anon"}`;
 
 const today = () => {
   const d = new Date();
@@ -195,7 +195,7 @@ const today = () => {
 
 export async function getChecksToday(): Promise<number> {
   try {
-    const raw = await AsyncStorage.getItem(COUNT_KEY);
+    const raw = await AsyncStorage.getItem(countKey());
     const saved = raw ? (JSON.parse(raw) as { date: string; n: number }) : null;
     return saved?.date === today() ? saved.n : 0; // a new day starts at 0
   } catch {
@@ -207,7 +207,7 @@ export async function getChecksToday(): Promise<number> {
 async function countCheck(): Promise<number> {
   const n = (await getChecksToday()) + 1;
   try {
-    await AsyncStorage.setItem(COUNT_KEY, JSON.stringify({ date: today(), n }));
+    await AsyncStorage.setItem(countKey(), JSON.stringify({ date: today(), n }));
   } catch {}
   return n;
 }

@@ -5,7 +5,9 @@
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import {
+  getCurrentEmail,
   getCurrentFirstName,
+  getCurrentLastName,
   getCurrentTempUnit,
   getCurrentUserId,
   getCurrentZipcode,
@@ -13,6 +15,7 @@ import {
   setCurrentUserId,
 } from "./auth";
 import { getApiUrl } from "./config";
+import { loadMockSetting } from "./mock";
 import { registerPushToken } from "./services/pushToken";
 import { loadGarden } from "./store/garden";
 import type { User } from "./types/api";
@@ -22,6 +25,8 @@ const KEY = "floracle_session_v1";
 type Saved = {
   userId: string;
   firstName: string | null;
+  lastName?: string | null;
+  email?: string | null;
   zipcode: string | null;
   tempUnit: "C" | "F";
 };
@@ -54,6 +59,8 @@ export async function saveSession(): Promise<void> {
   const saved: Saved = {
     userId,
     firstName: getCurrentFirstName(),
+    lastName: getCurrentLastName(),
+    email: getCurrentEmail(),
     zipcode: getCurrentZipcode(),
     tempUnit: getCurrentTempUnit(),
   };
@@ -101,6 +108,7 @@ export async function restoreSession(): Promise<boolean> {
     }
     setCurrentUserId(saved.userId);
     setCurrentProfile(fresh ?? saved); // offline: use what was saved
+    await loadMockSetting(saved.userId);
     loadGarden(saved.userId);
     registerPushToken(saved.userId); // the phone's token can change between launches
     return true;

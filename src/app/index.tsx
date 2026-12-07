@@ -14,6 +14,7 @@ import KeyboardScreen from "../Components/KeyboardScreen";
 import { WelcomeOverlay } from "../Components/WelcomeOverlay";
 import { alpha, D, F, R } from "../Components/dashTheme";
 import { getCurrentUserId, setCurrentProfile, setCurrentUserId } from "../auth";
+import { loadMockSetting } from "../mock";
 import { registerPushToken } from "../services/pushToken";
 import { getApiUrl } from "../config";
 import { saveSession } from "../session";
@@ -53,6 +54,7 @@ export default function Index() {
       setCurrentUserId(String(user.id));
       setCurrentProfile(user);
       saveSession(); // stay signed in after the app restarts
+      loadMockSetting(String(user.id));
       loadGarden(String(user.id)); // runs during the welcome animation
       registerPushToken(String(user.id));
       setWelcome(user.firstName ?? "");
