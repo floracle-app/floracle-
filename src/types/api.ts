@@ -55,7 +55,10 @@ export type AlertType =
     | "HIGH_TEMPERATURE"
     | "LOW_HUMIDITY"
     | "HIGH_HUMIDITY"
-    | "SENSOR_OFFLINE";
+    | "SENSOR_OFFLINE"
+    | "SENSOR_ERROR"
+    | "DRASTIC_TEMP_DROP"
+    | (string & {});
 
 export type AlertItem = {
   id: string; // UUID string

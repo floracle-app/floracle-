@@ -45,9 +45,15 @@ function formatDate(iso: string) {
 }
 
 // vesselId is the backend id (serverId).
-export default function WateringCard({ vesselId }: { vesselId: string }) {
+export default function WateringCard({
+  vesselId,
+  refreshKey = 0,
+}: {
+  vesselId: string;
+  refreshKey?: number;
+}) {
   const { prediction, loading, recalculating, error, recalculate } =
-    useWateringPrediction(vesselId);
+    useWateringPrediction(vesselId, refreshKey);
   const look = prediction ? lookFor(prediction.status) : null;
 
   return (

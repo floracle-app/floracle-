@@ -25,7 +25,13 @@ const URGENCY_LOOK: Record<string, { label: string; dot: string; text: string }>
   CRITICAL: { label: "Critical", dot: D.red, text: D.redText },
 };
 
-export default function PlantHealthCard({ vesselId }: { vesselId: string }) {
+export default function PlantHealthCard({
+  vesselId,
+  refreshKey = 0,
+}: {
+  vesselId: string;
+  refreshKey?: number;
+}) {
   const [selected, setSelected] = useState<string>("");
   const [diagnosis, setDiagnosis] = useState<PlantDiagnosis | null>(null);
   const [loading, setLoading] = useState(true);
@@ -46,7 +52,7 @@ export default function PlantHealthCard({ vesselId }: { vesselId: string }) {
 
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, refreshKey]);
 
   const runCheck = useCallback(async () => {
     setRunning(true);
@@ -93,9 +99,14 @@ export default function PlantHealthCard({ vesselId }: { vesselId: string }) {
             </Text>
           ) : null}
           {topCondition ? (
-            <Text style={[s.meta, { marginTop: 4, color: D.ink }]}>
-              Reaction pattern: {topCondition.expected_sensor_reaction}
-            </Text>
+            <>
+              <Text style={[s.meta, { marginTop: 4, color: D.primary }]}>
+                Likely risk: {topCondition.condition} ({Math.round(topCondition.probability * 100)}%)
+              </Text>
+              <Text style={[s.meta, { marginTop: 4, color: D.ink }]}>
+                Reaction pattern: {topCondition.expected_sensor_reaction}
+              </Text>
+            </>
           ) : null}
           {diagnosis.action_items && diagnosis.action_items.length > 0 ? (
             <Text style={[s.meta, { marginTop: 4 }]}>

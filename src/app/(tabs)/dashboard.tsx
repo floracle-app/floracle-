@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Href, router } from "expo-router";
-import { useState } from "react";
+import { Href, router, useFocusEffect } from "expo-router";
+import { useCallback, useRef, useState } from "react";
 import {
   Image,
   Modal,
@@ -127,10 +127,10 @@ function PotTile({
 
 // Only pots with a paired soil sensor read moisture: their caption is the latest reading,
 // red when it's below the plant's ideal range.
-function SensedPot({ v }: { v: GardenVessel }) {
+function SensedPot({ v, refreshKey }: { v: GardenVessel; refreshKey: number }) {
   const { plant } = usePlant(v.plantId, v.species);
   const { cur } = useReadings({ vesselSensorId: v.sensorId });
-  const { prediction } = useWateringPrediction(v.serverId);
+  const { prediction } = useWateringPrediction(v.serverId, refreshKey);
   const soil = cur?.soil ?? null;
   const thirsty =
     soil != null && plant?.min_soil_moist != null && soil < plant.min_soil_moist;
@@ -146,8 +146,8 @@ function SensedPot({ v }: { v: GardenVessel }) {
   );
 }
 
-function UnpairedPot({ v }: { v: GardenVessel }) {
-  const { prediction } = useWateringPrediction(v.serverId);
+function UnpairedPot({ v, refreshKey }: { v: GardenVessel; refreshKey: number }) {
+  const { prediction } = useWateringPrediction(v.serverId, refreshKey);
   const pill = prediction ? predictionPill(prediction) : null;
   return (
     <PotTile
@@ -159,7 +159,15 @@ function UnpairedPot({ v }: { v: GardenVessel }) {
   );
 }
 
-function PlantTiles({ zones, onAdd }: { zones: GardenZone[]; onAdd: () => void }) {
+function PlantTiles({
+  zones,
+  refreshKey,
+  onAdd,
+}: {
+  zones: GardenZone[];
+  refreshKey: number;
+  onAdd: () => void;
+}) {
   const vessels = zones.flatMap((z) => z.vessels);
   return (
     <ScrollView
@@ -170,9 +178,9 @@ function PlantTiles({ zones, onAdd }: { zones: GardenZone[]; onAdd: () => void }
     >
       {vessels.map((v) =>
         v.sensorId ? (
-          <SensedPot key={v.id} v={v} />
+          <SensedPot key={v.id} v={v} refreshKey={refreshKey} />
         ) : (
-          <UnpairedPot key={v.id} v={v} />
+          <UnpairedPot key={v.id} v={v} refreshKey={refreshKey} />
         ),
       )}
       <Pressable
@@ -321,8 +329,17 @@ export default function Dashboard() {
   const zones = useZones();
   const { alerts, reload } = useAlerts({ resolved: false });
   const [refreshing, setRefreshing] = useState(false);
+  const [tileRefresh, setTileRefresh] = useState(0);
+  const focusedOnce = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (focusedOnce.current) setTileRefresh((n) => n + 1);
+      else focusedOnce.current = true;
+    }, []),
+  );
   const onRefresh = async () => {
     setRefreshing(true);
+    setTileRefresh((n) => n + 1);
     await reload();
     setRefreshing(false);
   };
@@ -360,7 +377,7 @@ export default function Dashboard() {
 
         <WeatherCard weather={weather} noZip={!getCurrentZipcode()} />
 
-        <PlantTiles zones={zones} onAdd={() => setAdding(true)} />
+        <PlantTiles zones={zones} refreshKey={tileRefresh} onAdd={() => setAdding(true)} />
 
         <View style={{ marginTop: 32 }}>
           <SectionHead icon="warning-outline" tint={D.primary} title="Needs attention" />

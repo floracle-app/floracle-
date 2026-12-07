@@ -95,9 +95,10 @@ type Props = {
   vesselId: string; // the backend id (serverId)
   idealMin?: number; // optional ideal moisture range, drawn as a green band
   idealMax?: number;
+  onWatered?: () => void; // notifies sibling cards (e.g. NEXT WATERING) when a watering is logged
 };
 
-export default function MoistureHistory({ vesselId, idealMin, idealMax }: Props) {
+export default function MoistureHistory({ vesselId, idealMin, idealMax, onWatered }: Props) {
   const [days, setDays] = useState(7);
   const [readings, setReadings] = useState<HistoryReading[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -170,6 +171,7 @@ export default function MoistureHistory({ vesselId, idealMin, idealMax }: Props)
       await markWatered(vesselId);
       setMsg("Watering logged.");
       setTick((n) => n + 1); // reload the graph and the logged waterings
+      onWatered?.();
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Could not log the watering.");
     } finally {
