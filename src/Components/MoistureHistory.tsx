@@ -141,10 +141,10 @@ export default function MoistureHistory({ vesselId, idealMin, idealMax }: Props)
 
   const data = useMemo(() => {
     const raw = toPoints(readings ?? []);
-    if (raw.length === 0) return null;
+    if (raw.length === 0 && real.length === 0) return null;
     const pts = bucket(raw, MAX_POINTS);
-    let lo = raw[0].v;
-    let hi = raw[0].v;
+    let lo = raw.length ? raw[0].v : (idealMin ?? 0);
+    let hi = raw.length ? raw[0].v : (idealMax ?? 100);
     for (const p of raw) {
       if (p.v < lo) lo = p.v;
       if (p.v > hi) hi = p.v;
@@ -156,12 +156,12 @@ export default function MoistureHistory({ vesselId, idealMin, idealMax }: Props)
       ),
       lo,
       hi,
-      now: raw[raw.length - 1].v,
-      first: Math.min(raw[0].t, ...real),
-      last: Math.max(raw[raw.length - 1].t, ...real),
-      lastReading: raw[raw.length - 1].t,
+      now: raw.length ? raw[raw.length - 1].v : null,
+      first: raw.length ? Math.min(raw[0].t, ...real) : Math.min(Date.now() - days * 86400000, ...real),
+      last: raw.length ? Math.max(raw[raw.length - 1].t, ...real) : Math.max(Date.now(), ...real),
+      lastReading: raw.length ? raw[raw.length - 1].t : null,
     };
-  }, [readings, real]);
+  }, [readings, real, days, idealMin, idealMax]);
 
   const logWatering = async () => {
     setSaving(true);
@@ -181,7 +181,7 @@ export default function MoistureHistory({ vesselId, idealMin, idealMax }: Props)
 
   // Selects the reading nearest to where the finger is.
   const pick = (e: GestureResponderEvent) => {
-    if (!data || width <= 0) return;
+    if (!data || data.pts.length === 0 || width <= 0) return;
     const plotW = width - PAD.l - PAD.r;
     const span = data.last - data.first;
     if (span <= 0 || plotW <= 0) {
@@ -221,7 +221,7 @@ export default function MoistureHistory({ vesselId, idealMin, idealMax }: Props)
       .map((p, i) => `${i === 0 ? "M" : "L"}${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`)
       .join(" ");
     const base = PAD.t + plotH;
-    const area = `${line} L${x(pts[pts.length - 1].t).toFixed(1)} ${base} L${x(pts[0].t).toFixed(1)} ${base} Z`;
+    const area = pts.length === 0 ? "" : `${line} L${x(pts[pts.length - 1].t).toFixed(1)} ${base} L${x(pts[0].t).toFixed(1)} ${base} Z`;
 
     const yTicks = [lo, Math.round((lo + hi) / 2), hi];
     const xTicks =
@@ -444,7 +444,7 @@ export default function MoistureHistory({ vesselId, idealMin, idealMax }: Props)
             ) : (
               <Text style={s.range2} numberOfLines={1}>
                 {rangeText}
-                {data.lastReading < Date.now() - days * 86400000 ? " · older readings, none in this range" : ""}
+                {data.lastReading != null && data.lastReading < Date.now() - days * 86400000 ? " · older readings, none in this range" : ""}
               </Text>
             )}
           </View>
@@ -459,11 +459,15 @@ export default function MoistureHistory({ vesselId, idealMin, idealMax }: Props)
           </View>
 
           <View style={s.stats}>
-            <Stat label="Now" value={`${Math.round(data.now)}%`} />
-            <Stat label="Lowest" value={`${Math.round(data.lo)}%`} />
-            <Stat label="Highest" value={`${Math.round(data.hi)}%`} />
+            <Stat label="Now" value={data.now != null ? `${Math.round(data.now)}%` : "—"} />
+            <Stat label="Lowest" value={data.pts.length ? `${Math.round(data.lo)}%` : "—"} />
+            <Stat label="Highest" value={data.pts.length ? `${Math.round(data.hi)}%` : "—"} />
             <Stat label="Watered" value={`${data.waterings.length + real.length}×`} />
           </View>
+
+          {data.pts.length === 0 ? (
+            <Text style={s.note}>No sensor readings yet. The moisture line starts once this plant's sensor sends data.</Text>
+          ) : null}
 
           {real.length > 0 ? (
             <Text style={s.note}>Solid green lines are waterings you logged.</Text>
