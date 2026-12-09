@@ -9,6 +9,8 @@ import {
   normalizeSupabaseUrl,
 } from "./googleAuthHelpers";
 
+WebBrowser.maybeCompleteAuthSession();
+
 export type GoogleOAuthExchangeResult =
   | { status: "success"; user: User; isNewUser: boolean }
   | { status: "zip_required"; accessToken: string; email?: string; message: string }

@@ -89,14 +89,10 @@ function PotTile({
   v,
   caption,
   captionColor = D.sub,
-  subCaption,
-  subCaptionColor = D.faint,
 }: {
   v: GardenVessel;
   caption: string;
   captionColor?: string;
-  subCaption?: string;
-  subCaptionColor?: string;
 }) {
   return (
     <Pressable
@@ -105,7 +101,7 @@ function PotTile({
       }
       style={({ pressed }) => [s.tile, pressed && { backgroundColor: D.raised }]}
       accessibilityRole="button"
-      accessibilityLabel={`${v.nickname}, ${caption}${subCaption ? `, ${subCaption}` : ""}, open details`}
+      accessibilityLabel={`${v.nickname}, ${caption}, open details`}
     >
       <View style={s.tilePhoto}>
         {v.photoUrl ? (
@@ -120,30 +116,27 @@ function PotTile({
       <Text style={[s.tileCaption, { color: captionColor }]} numberOfLines={1}>
         {caption}
       </Text>
-      <Text style={[s.tileSubCaption, { color: subCaptionColor }]} numberOfLines={1}>
-        {subCaption ?? " "}
-      </Text>
     </Pressable>
   );
 }
 
-// Both soil moisture (when paired) and live ML watering prediction stay visible, and refresh
-// whenever Dashboard regains focus or is pulled to refresh.
+// A pot's caption is its watering prediction from the backend when there is one
+// ("Water now", "Water today", "Water in 3d"). Otherwise a pot with a paired soil sensor shows
+// its latest reading, red when it's below the plant's ideal range.
 function SensedPot({ v, refreshKey }: { v: GardenVessel; refreshKey: number }) {
   const { plant } = usePlant(v.plantId, v.species);
   const { cur } = useReadings({ vesselSensorId: v.sensorId });
   const { prediction } = useWateringPrediction(v.serverId, refreshKey);
+  const pill = prediction ? predictionPill(prediction) : null;
   const soil = cur?.soil ?? null;
   const thirsty =
     soil != null && plant?.min_soil_moist != null && soil < plant.min_soil_moist;
-  const pill = prediction ? predictionPill(prediction) : null;
+  if (pill) return <PotTile v={v} caption={pill.text} captionColor={pill.color} />;
   return (
     <PotTile
       v={v}
       caption={soil == null ? "Waiting" : `${Math.round(soil)}% soil`}
       captionColor={thirsty ? D.redText : soil == null ? D.sub : D.blueText}
-      subCaption={pill?.text}
-      subCaptionColor={pill?.color ?? D.faint}
     />
   );
 }
@@ -153,12 +146,7 @@ function UnpairedPot({ v, refreshKey }: { v: GardenVessel; refreshKey: number })
   const { prediction } = useWateringPrediction(v.serverId, refreshKey);
   const pill = prediction ? predictionPill(prediction) : null;
   return (
-    <PotTile
-      v={v}
-      caption="No sensor"
-      subCaption={pill?.text}
-      subCaptionColor={pill?.color ?? D.faint}
-    />
+    <PotTile v={v} caption={pill ? pill.text : "No sensor"} captionColor={pill ? pill.color : D.sub} />
   );
 }
 
@@ -197,7 +185,6 @@ function PlantTiles({
         </View>
         <Text style={s.tileName}>Add</Text>
         <Text style={s.tileCaption}> </Text>
-        <Text style={s.tileSubCaption}> </Text>
       </Pressable>
     </ScrollView>
   );
@@ -559,14 +546,6 @@ const s = StyleSheet.create({
     fontFamily: F.r,
     fontSize: SIZE.caption,
     color: D.sub,
-    marginTop: 1,
-    maxWidth: SIZE.tile - 12,
-    fontVariant: ["tabular-nums"],
-  },
-  tileSubCaption: {
-    fontFamily: F.m,
-    fontSize: 10.5,
-    color: D.faint,
     marginTop: 1,
     maxWidth: SIZE.tile - 12,
     fontVariant: ["tabular-nums"],
