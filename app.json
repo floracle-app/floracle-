@@ -58,6 +58,9 @@
         {
           "ios": {
             "enableSceneSupport": true
+          },
+          "android": {
+            "usesCleartextTraffic": true
           }
         }
       ]
