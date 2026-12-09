@@ -4,6 +4,8 @@ import { Href, router, Stack, useLocalSearchParams } from "expo-router";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
+  Platform,
   Animated,
   Easing,
   Image,
@@ -26,7 +28,7 @@ import { useReadings } from "../../Components/useReadings";
 import { usePlant } from "../../Components/usePlant";
 import { daysAgo, homeStatus } from "../../health/healthResult";
 import { useHealthHistory } from "../../health/healthStore";
-import { moveVessel, useZones } from "../../store/garden";
+import { deleteVessel, moveVessel, useZones } from "../../store/garden";
 
 const BARS = 30;
 const RAYS = 7;
@@ -383,6 +385,32 @@ export default function VesselScreen() {
       setMoving(false);
     }
   };
+  // Darianne's Delete plant: asks first, then removes the plant and goes back to Home.
+  const [deleting, setDeleting] = useState(false);
+  const runDelete = async () => {
+    setDeleting(true);
+    try {
+      await deleteVessel(id);
+      router.replace("/dashboard");
+    } catch (e) {
+      setDeleting(false);
+      const msg = e instanceof Error ? e.message : "The plant was not deleted.";
+      if (Platform.OS === "web") (globalThis as any).alert?.(msg);
+      else Alert.alert("Could not delete", msg);
+    }
+  };
+  const confirmDelete = () => {
+    const name = vessel?.nickname ?? "this plant";
+    const text = `${name} and its alerts and readings will be removed. This can't be undone.`;
+    if (Platform.OS === "web") {
+      if ((globalThis as any).confirm?.(`Delete ${name}? ${text}`)) runDelete();
+      return;
+    }
+    Alert.alert("Delete this plant?", text, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: runDelete },
+    ]);
+  };
 
   const soilMin = plant?.min_soil_moist ?? null;
   const soilMax = plant?.max_soil_moist ?? null;
@@ -574,6 +602,17 @@ export default function VesselScreen() {
 
       {vessel.sensorId && <SensorLink label="Plant sensor" sensorId={vessel.sensorId} />}
       {zone.sensorId && <SensorLink label="Room sensor" sensorId={zone.sensorId} />}
+
+      <Pressable
+        onPress={confirmDelete}
+        disabled={deleting}
+        accessibilityRole="button"
+        accessibilityLabel={`Delete ${vessel.nickname}`}
+        style={({ pressed }) => [s.deleteBtn, (deleting || pressed) && { opacity: 0.5 }]}
+      >
+        <Ionicons name="trash-outline" size={18} color={D.redText} />
+        <Text style={s.deleteText}>{deleting ? "Deleting…" : "Delete plant"}</Text>
+      </Pressable>
       <Image source={ART.leaves} style={s.decoBottom} accessible={false} />
     </Shell>
   );
@@ -748,4 +787,18 @@ const s = StyleSheet.create({
   tick: { position: "absolute", right: 0, width: 8, height: 1.5, backgroundColor: alpha(D.ink, 0.3) },
   rays: { flexDirection: "row", alignItems: "flex-end", gap: 3, height: 50, marginTop: 8 },
   ray: { flex: 1, borderRadius: 3 },
+  // Delete plant: a quiet red outline at the end of the page
+  deleteBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginHorizontal: 16,
+    marginTop: 24,
+    paddingVertical: 14,
+    borderRadius: R.card,
+    borderWidth: 1,
+    borderColor: alpha(D.red, 0.6),
+  },
+  deleteText: { fontFamily: F.s, fontSize: 14, color: D.redText },
 });
