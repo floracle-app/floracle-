@@ -16,7 +16,7 @@ import { useAlerts } from "../Components/useAlerts";
 import type { AlertItem, AlertSeverity, AlertType } from "../types/api";
 
 // Icon + colour for each kind of alert, using the same colours as the readings.
-const TYPE_ICON: Record<AlertType, { icon: any; tint: string }> = {
+const TYPE_ICON: Record<string, { icon: any; tint: string }> = {
     LOW_MOISTURE: { icon: "water-outline", tint: D.water },
     HIGH_MOISTURE: { icon: "water", tint: D.water },
     RAPID_MOISTURE_DROP: { icon: "trending-down-outline", tint: D.water },
@@ -27,6 +27,8 @@ const TYPE_ICON: Record<AlertType, { icon: any; tint: string }> = {
     LOW_HUMIDITY: { icon: "cloud-outline", tint: D.air },
     HIGH_HUMIDITY: { icon: "rainy-outline", tint: D.air },
     SENSOR_OFFLINE: { icon: "wifi-outline", tint: D.faint },
+    SENSOR_ERROR: { icon: "warning-outline", tint: D.orange },
+    DRASTIC_TEMP_DROP: { icon: "thermometer-outline", tint: D.red },
 };
 
 const SEVERITY: Record<AlertSeverity, { label: string; dot: string; text: string }> = {

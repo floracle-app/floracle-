@@ -1,7 +1,8 @@
 import { getCurrentUserId } from "../auth";
 import { getApiUrl } from "../config";
 
-// Turns alert notifications on or off for a user. Never throws, so onboarding can't get stuck.
+// Turns alert notifications on/off and optionally saves the preferred nudge window
+// ("morning" | "evening" | "only_problems" | "never"). Never throws so onboarding stays smooth.
 export async function setNotificationsEnabled(
   userId: string | undefined,
   enabled: boolean,
@@ -10,10 +11,12 @@ export async function setNotificationsEnabled(
   try {
     const id = userId ?? (await getCurrentUserId());
     if (!id) return false;
+    const payload: { enabled: boolean; nudgeTime?: string } = { enabled };
+    if (nudgeTime) payload.nudgeTime = nudgeTime;
     const res = await fetch(`${getApiUrl()}/api/users/${id}/notifications`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ enabled, nudgeTime: nudgeTime ?? null }),
+      body: JSON.stringify(payload),
     });
     return res.ok;
   } catch {
