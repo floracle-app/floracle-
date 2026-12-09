@@ -36,6 +36,10 @@ import {
   type OnboardingAnswers,
   saveOnboardingAnswers,
 } from "../../store/onboarding";
+import {
+  alertsFor,
+  setNotificationsEnabled,
+} from "../../services/notificationSetting";
 
 type Question = {
   key: keyof OnboardingAnswers;
@@ -279,6 +283,7 @@ export default function OnboardingQuestion() {
     }
     setSaving(true);
     await saveOnboardingAnswers(userId, all);
+    await setNotificationsEnabled(userId, alertsFor(all.nudgeTime), all.nudgeTime);
     router.replace({ pathname: "/onboarding/done", params: { userId } });
   };
 
