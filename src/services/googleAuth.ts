@@ -5,6 +5,7 @@ import type { User } from "../types/api";
 import {
   buildSupabaseGoogleAuthUrl,
   extractAccessTokenFromUrl,
+  normalizeSupabaseAnonKey,
   normalizeSupabaseUrl,
 } from "./googleAuthHelpers";
 
@@ -15,7 +16,7 @@ export type GoogleOAuthExchangeResult =
   | { status: "error"; message: string };
 
 export function isSupabaseGoogleConfigured(): boolean {
-  return (process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? "").trim().length > 0;
+  return normalizeSupabaseAnonKey(process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY).length > 0;
 }
 
 /**

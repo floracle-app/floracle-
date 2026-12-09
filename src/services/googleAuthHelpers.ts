@@ -1,10 +1,17 @@
 // Pure helpers for Supabase Google OAuth URL parsing & validation (tested via node --test).
 
 export const DEFAULT_SUPABASE_URL = "https://ikuubgqqgikpsmyvpalg.supabase.co";
+// Safe client publishable key for Floracle's Supabase project (overridable via EXPO_PUBLIC_SUPABASE_ANON_KEY).
+export const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_wPaGkXe8FgjJ9vR_TMlddg_F2Gr--k4";
 
 export function normalizeSupabaseUrl(url?: string): string {
   const cleaned = (url ?? "").trim().replace(/\/+$/, "");
   return cleaned || DEFAULT_SUPABASE_URL;
+}
+
+export function normalizeSupabaseAnonKey(key?: string): string {
+  const cleaned = (key ?? "").trim();
+  return cleaned || DEFAULT_SUPABASE_ANON_KEY;
 }
 
 export function buildSupabaseGoogleAuthUrl(supabaseUrl: string, redirectTo: string): string {

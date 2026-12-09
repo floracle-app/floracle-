@@ -2,15 +2,19 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildSupabaseGoogleAuthUrl,
+  DEFAULT_SUPABASE_ANON_KEY,
   DEFAULT_SUPABASE_URL,
   extractAccessTokenFromUrl,
   isValidZip,
+  normalizeSupabaseAnonKey,
   normalizeSupabaseUrl,
 } from "./googleAuthHelpers.ts";
 
-test("normalizeSupabaseUrl defaults to Floracle Supabase project", () => {
+test("normalizeSupabaseUrl and key default to Floracle Supabase project", () => {
   assert.equal(normalizeSupabaseUrl(undefined), DEFAULT_SUPABASE_URL);
   assert.equal(normalizeSupabaseUrl("https://abc.supabase.co/"), "https://abc.supabase.co");
+  assert.equal(normalizeSupabaseAnonKey(undefined), DEFAULT_SUPABASE_ANON_KEY);
+  assert.equal(normalizeSupabaseAnonKey("sb_custom"), "sb_custom");
 });
 
 test("buildSupabaseGoogleAuthUrl encodes redirect URL cleanly", () => {
