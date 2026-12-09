@@ -21,7 +21,7 @@ const LOOK: Record<string, Look> = {
 };
 const lookFor = (status: string): Look => LOOK[status] ?? LOOK.OPTIMAL;
 
-/** Small label for the dashboard plant circles (used once the dashboard is wired up). */
+/** Short label for Home's plant tiles: "Water now", "Water today" or "Water in 3d". */
 export function predictionPill(p: WateringPrediction): {
   text: string;
   color: string;

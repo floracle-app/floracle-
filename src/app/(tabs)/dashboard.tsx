@@ -18,6 +18,8 @@ import { ART, RATIO } from "../../Components/plantPageArt";
 import { useAlerts } from "../../Components/useAlerts";
 import { usePlant } from "../../Components/usePlant";
 import { useReadings } from "../../Components/useReadings";
+import { useWateringPrediction } from "../../Components/useWateringPrediction";
+import { predictionPill } from "../../Components/WateringCard";
 import { useWeather } from "../../Components/useWeather";
 import { WeatherCard } from "../../Components/weather/HomeWeather";
 import ZonesGrid from "../../Components/zones/ZonesGrid";
@@ -116,20 +118,33 @@ function PotTile({
   );
 }
 
-// Only pots with a paired soil sensor read moisture: their caption is the latest reading,
-// red when it's below the plant's ideal range.
+// A pot's caption is its watering prediction from the backend when there is one
+// ("Water now", "Water today", "Water in 3d"). Otherwise a pot with a paired soil sensor shows
+// its latest reading, red when it's below the plant's ideal range.
 function SensedPot({ v }: { v: GardenVessel }) {
   const { plant } = usePlant(v.plantId, v.species);
   const { cur } = useReadings({ vesselSensorId: v.sensorId });
+  const { prediction } = useWateringPrediction(v.serverId);
+  const pill = prediction ? predictionPill(prediction) : null;
   const soil = cur?.soil ?? null;
   const thirsty =
     soil != null && plant?.min_soil_moist != null && soil < plant.min_soil_moist;
+  if (pill) return <PotTile v={v} caption={pill.text} captionColor={pill.color} />;
   return (
     <PotTile
       v={v}
       caption={soil == null ? "Waiting" : `${Math.round(soil)}% soil`}
       captionColor={thirsty ? D.redText : soil == null ? D.sub : D.blueText}
     />
+  );
+}
+
+// A pot without a sensor can still have a prediction (from its watering history).
+function UnpairedPot({ v }: { v: GardenVessel }) {
+  const { prediction } = useWateringPrediction(v.serverId);
+  const pill = prediction ? predictionPill(prediction) : null;
+  return (
+    <PotTile v={v} caption={pill ? pill.text : "No sensor"} captionColor={pill ? pill.color : D.sub} />
   );
 }
 
@@ -146,7 +161,7 @@ function PlantTiles({ zones, onAdd }: { zones: GardenZone[]; onAdd: () => void }
         v.sensorId ? (
           <SensedPot key={v.id} v={v} />
         ) : (
-          <PotTile key={v.id} v={v} caption="No sensor" />
+          <UnpairedPot key={v.id} v={v} />
         ),
       )}
       <Pressable
