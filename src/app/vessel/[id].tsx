@@ -27,6 +27,7 @@ import { SproutArt } from "../../Components/SproutArt";
 import WateringCard from "../../Components/WateringCard";
 import { useReadings } from "../../Components/useReadings";
 import { usePlant } from "../../Components/usePlant";
+import { getCurrentTempUnit } from "../../auth";
 import { deleteVessel, moveVessel, useZones } from "../../store/garden";
 
 const BARS = 30;
@@ -213,16 +214,19 @@ function Tile({ img, ratio, label, children }: { img: ImageSourcePropType; ratio
 }
 
 function TempTile({ c, minC, maxC }: { c: number | null; minC: number | null; maxC: number | null }) {
+  const unit = getCurrentTempUnit();
   const f = c != null ? cToF(c) : null;
+  const shown = c == null ? null : unit === "C" ? c : f!;
   const pos = useSpring(f != null ? tPos(f) : 0);
   const verdict =
     c != null && minC != null && maxC != null ? rangeVerdict(c, minC, maxC, "Too cold", "Too warm", "Comfortable") : undefined;
   const lo = minC != null ? tPos(cToF(minC)) : null;
   const hi = maxC != null ? tPos(cToF(maxC)) : null;
+  const fmt = (val: number) => Math.round(unit === "C" ? val : cToF(val));
   return (
     <Tile img={ART.temperature} ratio={RATIO.temperature} label="TEMPERATURE">
       <Text style={s.tileValue} numberOfLines={1}>
-        {f != null ? `${Math.round(f)}°F` : "—"}
+        {shown != null ? `${Math.round(shown)}°${unit}` : "—"}
       </Text>
       <View style={s.thermo}>
         <LinearGradient
@@ -244,7 +248,7 @@ function TempTile({ c, minC, maxC }: { c: number | null; minC: number | null; ma
             <View style={[s.bracket, { left: `${lo}%`, width: `${hi - lo}%` }]} />
           </View>
           <Text style={s.tileIdeal} numberOfLines={1}>
-            Ideal {Math.round(cToF(minC!))}–{Math.round(cToF(maxC!))}°F
+            Ideal {fmt(minC!)}–{fmt(maxC!)}°{unit}
           </Text>
         </>
       ) : null}
