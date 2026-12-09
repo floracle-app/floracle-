@@ -9,7 +9,7 @@ export default function TabsLayout() {
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: D.bg } }}
     >
       <Tabs.Screen name="dashboard" options={{ title: "Home" }} />
-      <Tabs.Screen name="plants" options={{ title: "Plants" }} />
+      <Tabs.Screen name="plants" options={{ title: "Diagnostics" }} />
       <Tabs.Screen name="discover" options={{ title: "Discover" }} />
       <Tabs.Screen name="settings" options={{ title: "Settings" }} />
     </Tabs>

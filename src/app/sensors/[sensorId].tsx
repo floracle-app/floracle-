@@ -20,15 +20,18 @@ import BackButton from "../../Components/BackButton";
 import CalibrationFlow from "../../Components/CalibrationFlow";
 import IntervalPicker from "../../Components/IntervalPicker";
 import { D, F, R, SHADOW } from "../../Components/dashTheme";
+import { WifiFields, useWifiForm } from "../../Components/WifiForm";
 import { listSensors, useZones } from "../../store/garden";
 
 type Phase = "finding" | "ready" | "error";
+// Changing the sensor's Wi-Fi: closed, filling in the form, or sent and waiting for the board.
+type WifiStep = "closed" | "form" | "sent";
 
 const wifiText = (status: string) =>
   status.startsWith("connected") ? "Wi-Fi connected" : status === "idle" ? "Not connected to Wi-Fi" : status;
 
-// One sensor. The app finds it over Bluetooth by itself, so no Wi-Fi details are needed here;
-// the only setting is how often it sends readings.
+// One sensor. The app finds it over Bluetooth by itself. Shows its Wi-Fi status, lets the user
+// move it to another network, and sets how often it sends readings.
 export default function SensorDetail() {
   const { sensorId: rawId } = useLocalSearchParams<{ sensorId: string }>();
   // Colons in the ID are percent-encoded in the link; decode in case the router did not.
@@ -46,6 +49,13 @@ export default function SensorDetail() {
   const [error, setError] = useState("");
   const device = useRef<BleDevice | null>(null);
   const sub = useRef<Subscription | null>(null);
+  // The connected board, for rendering. `device` keeps it for cleanup and handlers.
+  const [board, setBoard] = useState<BleDevice | null>(null);
+  const [wifiStep, setWifiStep] = useState<WifiStep>("closed");
+  const [wifiError, setWifiError] = useState("");
+  const [sendingWifi, setSendingWifi] = useState(false);
+  const wifi = useWifiForm(phase === "ready" ? board : null, wifiStep === "form");
+  const { clear: clearWifi } = wifi;
 
   useEffect(() => {
     if (!sensorId || !kind) return;
@@ -53,6 +63,9 @@ export default function SensorDetail() {
     setPhase("finding");
     setError("");
     setStatus("");
+    setWifiStep("closed");
+    setWifiError("");
+    clearWifi();
     (async () => {
       try {
         if (!(await requestPermissions())) {
@@ -70,6 +83,7 @@ export default function SensorDetail() {
         if (cancel.current) return;
         setInterval(seconds);
         setEnabled(on);
+        setBoard(d);
         setPhase("ready");
       } catch (e) {
         if (cancel.current) return;
@@ -84,8 +98,39 @@ export default function SensorDetail() {
       sub.current = null;
       if (device.current) disconnect(device.current);
       device.current = null;
+      setBoard(null);
     };
-  }, [sensorId, kind, attempt]);
+  }, [sensorId, kind, attempt, clearWifi]);
+
+  const openWifi = () => {
+    setWifiError("");
+    setWifiStep("form");
+  };
+
+  const closeWifi = () => {
+    setWifiStep("closed");
+    setWifiError("");
+    clearWifi();
+  };
+
+  const sendWifi = async () => {
+    if (!device.current || sendingWifi) return;
+    setWifiError("");
+    setSendingWifi(true);
+    try {
+      await wifi.submit();
+      // The board reports "connecting" next. Until then, the old "connected" would look like success.
+      setStatus("connecting");
+      setWifiStep("sent");
+    } catch (e) {
+      setWifiError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSendingWifi(false);
+    }
+  };
+
+  const wifiJoined = wifiStep === "sent" && status.startsWith("connected");
+  const wifiFailed = wifiStep === "sent" && status.startsWith("failed");
 
   const change = async (seconds: number) => {
     if (!device.current || busy) return;
@@ -165,7 +210,89 @@ export default function SensorDetail() {
                   <Text style={s.cardTitle}>Connected</Text>
                   <Text style={s.cardSub}>ID {sensor.sensorId}</Text>
                   {!!status && <Text style={s.cardSub}>{wifiText(status)}</Text>}
+                  {wifiStep === "closed" && (
+                    <Pressable
+                      onPress={openWifi}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      style={s.linkBtn}
+                    >
+                      <Text style={s.link}>Change Wi-Fi</Text>
+                    </Pressable>
+                  )}
                 </View>
+
+                {wifiStep === "form" && (
+                  <View style={s.section}>
+                    <WifiFields form={wifi} />
+                    {!!wifiError && <Text style={s.error}>{wifiError}</Text>}
+                    <Pressable
+                      onPress={sendWifi}
+                      disabled={!wifi.ready || sendingWifi}
+                      accessibilityRole="button"
+                      style={({ pressed }) => [
+                        s.btn,
+                        (!wifi.ready || sendingWifi) && s.btnDisabled,
+                        pressed && { opacity: 0.85 },
+                      ]}
+                    >
+                      {sendingWifi ? (
+                        <ActivityIndicator color={D.onPrimary} />
+                      ) : (
+                        <Text style={s.btnText}>Send to sensor</Text>
+                      )}
+                    </Pressable>
+                    <Pressable
+                      onPress={closeWifi}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      style={s.linkBtn}
+                    >
+                      <Text style={s.cancel}>Cancel</Text>
+                    </Pressable>
+                  </View>
+                )}
+
+                {wifiStep === "sent" && (
+                  <View style={s.card}>
+                    {wifiJoined ? (
+                      <>
+                        <Text style={s.cardTitle}>Wi-Fi changed</Text>
+                        <Text style={s.cardSub}>The sensor is on the new network and saved it.</Text>
+                        <Pressable
+                          onPress={closeWifi}
+                          accessibilityRole="button"
+                          style={({ pressed }) => [s.btn, pressed && { opacity: 0.85 }]}
+                        >
+                          <Text style={s.btnText}>Done</Text>
+                        </Pressable>
+                      </>
+                    ) : wifiFailed ? (
+                      <>
+                        <Text style={s.cardTitle}>Could not join that network</Text>
+                        <Text style={s.cardSub}>
+                          {status.replace(/^failed:?\s*/, "") || "The sensor could not connect."} Its
+                          old Wi-Fi is still saved, and it goes back to it when restarted.
+                        </Text>
+                        <Pressable
+                          onPress={() => setWifiStep("form")}
+                          accessibilityRole="button"
+                          style={({ pressed }) => [s.btn, pressed && { opacity: 0.85 }]}
+                        >
+                          <Text style={s.btnText}>Try again</Text>
+                        </Pressable>
+                      </>
+                    ) : (
+                      <>
+                        <ActivityIndicator size="large" color={D.primary} />
+                        <Text style={s.cardTitle}>
+                          Joining {wifi.typing ? wifi.ssid.trim() : wifi.ssid}...
+                        </Text>
+                        <Text style={s.cardSub}>This can take up to 20 seconds.</Text>
+                      </>
+                    )}
+                  </View>
+                )}
 
                 <View style={s.section}>
                   <View style={s.switchRow}>
@@ -201,7 +328,7 @@ export default function SensorDetail() {
                   {!!error && <Text style={s.error}>{error}</Text>}
                 </View>
 
-                {kind === "vessel" && device.current && <CalibrationFlow device={device.current} />}
+                {kind === "vessel" && board && <CalibrationFlow device={board} />}
               </>
             )}
           </>
@@ -238,6 +365,10 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   btnText: { fontFamily: F.d, fontSize: 17, color: D.onPrimary },
+  btnDisabled: { backgroundColor: D.line },
+  linkBtn: { alignSelf: "center", paddingVertical: 4 },
+  link: { fontFamily: F.m, fontSize: 15, color: D.primary },
+  cancel: { fontFamily: F.m, fontSize: 15, color: D.sub },
   section: { marginHorizontal: 20, marginTop: 28, gap: 10 },
   label: { fontFamily: F.s, fontSize: 14, color: D.sub },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 12 },

@@ -1,23 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import {
   BleDevice,
   DeviceInfo,
   FoundDevice,
   SensorKind,
   Subscription,
-  WifiNetwork,
-  WifiSecurity,
   connect,
   disconnect,
   forgetDevice,
@@ -25,21 +15,17 @@ import {
   requestPermissions,
   sendApiUrl,
   sendDisconnectWifi,
-  scanWifiNetworks,
-  sendWifiCredentials,
-  signalBars,
   startScan,
   stopScan,
   watchStatus,
 } from "../../ble";
 import { D, F, R, SHADOW } from "../../Components/dashTheme";
 import { StepNav } from "../../Components/StepTop";
+import { WifiFields, useWifiForm } from "../../Components/WifiForm";
 import { useWizard } from "../../Components/WizardContext";
-import { getApiUrl, isLocalOnlyUrl, normalizeApiUrl } from "../../config";
+import { normalizeApiUrl } from "../../config";
 
 type Phase = "idle" | "scanning" | "connecting" | "setup";
-// Progress of the board's Wi-Fi scan. "unsupported" means older firmware that cannot scan.
-type WifiScan = "idle" | "scanning" | "done" | "failed" | "unsupported";
 
 const KIND_LABEL: Record<SensorKind, string> = {
   vessel: "plant sensor",
@@ -56,19 +42,6 @@ export default function SensorSetup() {
   const [devices, setDevices] = useState<FoundDevice[]>([]);
   const [device, setDevice] = useState<BleDevice | null>(null);
   const [info, setInfo] = useState<DeviceInfo | null>(null);
-  const [ssid, setSsid] = useState("");
-  // Security of the network picked from the list, or null when the name was typed.
-  const [security, setSecurity] = useState<WifiSecurity | null>(null);
-  const [networks, setNetworks] = useState<WifiNetwork[]>([]);
-  const [wifiScan, setWifiScan] = useState<WifiScan>("idle");
-  const [wifiScanError, setWifiScanError] = useState("");
-  // True when the user types the network name (hidden network, or the scan is unavailable).
-  const [manualSsid, setManualSsid] = useState(false);
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [username, setUsername] = useState("");
-  const [showEnterprise, setShowEnterprise] = useState(false);
-  const [apiUrl, setApiUrl] = useState(isLocalOnlyUrl(getApiUrl()) ? "" : getApiUrl());
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
@@ -83,7 +56,8 @@ export default function SensorSetup() {
   const offerReuse = joined && !submitted && wifiChoice === "ask";
   const failed = status.startsWith("failed");
   const showWifiForm = phase === "setup" && !paired && !offerReuse;
-  const typing = manualSsid || wifiScan === "unsupported";
+  const wifi = useWifiForm(device, showWifiForm);
+  const { clear: clearWifi, submit: submitWifi, apiUrl } = wifi;
   const visible = kind ? devices.filter((d) => d.kind === kind) : devices;
 
   // Give the sensor's ID to the setup wizard as soon as the board is on Wi-Fi, so it is kept
@@ -132,13 +106,8 @@ export default function SensorSetup() {
     setStatus("");
     setSubmitted(false);
     setWifiChoice("ask");
-    setNetworks([]);
-    setWifiScan("idle");
-    setWifiScanError("");
-    setManualSsid(false);
-    setSsid("");
-    setSecurity(null);
-  }, []);
+    clearWifi();
+  }, [clearWifi]);
 
   const pick = useCallback(async (found: FoundDevice) => {
     stopScan();
@@ -162,73 +131,21 @@ export default function SensorSetup() {
     }
   }, [releaseDevice, kind]);
 
-  const scanWifi = useCallback(async () => {
-    if (!device) return;
-    setWifiScan("scanning");
-    setWifiScanError("");
-    try {
-      const found = await scanWifiNetworks(device);
-      if (deviceRef.current !== device) return; // left this sensor while scanning
-      if (found === null) {
-        setWifiScan("unsupported");
-        return;
-      }
-      setNetworks(found);
-      setWifiScan("done");
-    } catch (e) {
-      if (deviceRef.current !== device) return;
-      setWifiScanError(e instanceof Error ? e.message : String(e));
-      setWifiScan("failed");
-    }
-  }, [device]);
-
-  // Scan as soon as the Wi-Fi form appears.
-  useEffect(() => {
-    if (showWifiForm && wifiScan === "idle") scanWifi();
-  }, [showWifiForm, wifiScan, scanWifi]);
-
-  const chooseNetwork = useCallback((n: WifiNetwork) => {
-    setSsid(n.ssid);
-    setSecurity(n.security);
-    setPassword("");
-    setShowEnterprise(n.security === "enterprise");
-    setManualSsid(false);
-  }, []);
-
-  // Back to the list, e.g. to pick a different network.
-  const clearNetwork = useCallback(() => {
-    setSsid("");
-    setSecurity(null);
-    setPassword("");
-    setManualSsid(false);
-  }, []);
-
-  const typeNetwork = useCallback(() => {
-    setSsid("");
-    setSecurity(null);
-    setManualSsid(true);
-  }, []);
-
   const send = useCallback(async () => {
-    if (!device || !ssid.trim()) return;
+    if (!device) return;
     setError("");
     setSending(true);
     try {
-      await sendApiUrl(device, apiUrl);
-      const open = security === "open";
-      await sendWifiCredentials(
-        device,
-        typing ? ssid.trim() : ssid,
-        open ? "" : password,
-        open ? "" : username.trim(),
-      );
+      await submitWifi();
+      // The board reports "connecting" next. Until then, an earlier "connected" would look like success.
+      setStatus("connecting");
       setSubmitted(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setSending(false);
     }
-  }, [device, ssid, security, typing, password, username, apiUrl]);
+  }, [device, submitWifi]);
 
   // Keeps the sensor's Wi-Fi. Still points it at this app's backend, because a reused sensor may
   // have been paired against another one and would otherwise send readings where the app can't see them.
@@ -268,14 +185,7 @@ export default function SensorSetup() {
     router.canGoBack() ? router.back() : router.replace("/dashboard");
   }, []);
 
-  const networkChosen = typing ? !!ssid.trim() : !!ssid;
-  const needsPassword = security !== "open";
-  const needsUsername = security === "enterprise";
-  const canSend =
-    networkChosen &&
-    (!needsUsername || !!username.trim()) &&
-    !!normalizeApiUrl(apiUrl) &&
-    !sending;
+  const canSend = wifi.ready && !sending;
   const waiting = submitted && !joined && !failed;
 
   return (
@@ -392,172 +302,12 @@ export default function SensorSetup() {
 
             {showWifiForm && (
               <View style={s.fields}>
-                <View style={s.fieldRow}>
-                  <Text style={s.fieldLabel}>Wi-Fi network</Text>
-                  {!typing && !ssid && (
-                    <Pressable
-                      onPress={scanWifi}
-                      disabled={wifiScan === "scanning"}
-                      hitSlop={8}
-                      accessibilityLabel="Scan for Wi-Fi networks again"
-                    >
-                      <Text style={[s.toggle, wifiScan === "scanning" && { color: D.faint }]}>
-                        {wifiScan === "scanning" ? "Scanning..." : "Refresh"}
-                      </Text>
-                    </Pressable>
-                  )}
-                  {(typing && wifiScan !== "unsupported") || (!typing && !!ssid) ? (
-                    <Pressable onPress={clearNetwork} hitSlop={8}>
-                      <Text style={s.toggle}>{typing ? "Show networks" : "Change"}</Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-
-                {typing ? (
-                  <>
-                    <TextInput
-                      style={s.input}
-                      value={ssid}
-                      onChangeText={setSsid}
-                      placeholder="Network name"
-                      placeholderTextColor={D.faint}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      autoFocus={manualSsid}
-                    />
-                    <Text style={s.hint}>Sensors only work on 2.4 GHz Wi-Fi.</Text>
-                  </>
-                ) : ssid ? (
-                  <View style={[s.networkRow, s.networkSelected]}>
-                    <SignalIcon rssi={networks.find((n) => n.ssid === ssid)?.rssi ?? -50} />
-                    <Text style={s.networkName} numberOfLines={1}>
-                      {ssid}
-                    </Text>
-                    {security !== "open" && (
-                      <Ionicons name="lock-closed" size={14} color={D.faint} />
-                    )}
-                  </View>
-                ) : (
-                  <View style={s.networkList}>
-                    {wifiScan === "scanning" && networks.length === 0 ? (
-                      <View style={s.networkRow}>
-                        <ActivityIndicator color={D.primary} />
-                        <Text style={s.networkHint}>Looking for networks...</Text>
-                      </View>
-                    ) : wifiScan === "failed" ? (
-                      <View style={s.networkRow}>
-                        <Text style={[s.networkHint, { color: D.redText }]}>{wifiScanError}</Text>
-                      </View>
-                    ) : networks.length === 0 && wifiScan === "done" ? (
-                      <View style={s.networkRow}>
-                        <Text style={s.networkHint}>
-                          No networks found. Move the sensor closer to your router and refresh.
-                        </Text>
-                      </View>
-                    ) : (
-                      networks.map((n) => (
-                        <Pressable
-                          key={n.ssid}
-                          onPress={() => chooseNetwork(n)}
-                          style={({ pressed }) => [s.networkRow, pressed && { opacity: 0.7 }]}
-                          accessibilityRole="button"
-                          accessibilityLabel={`${n.ssid}, ${n.security === "open" ? "open" : "secured"} network`}
-                        >
-                          <SignalIcon rssi={n.rssi} />
-                          <Text style={s.networkName} numberOfLines={1}>
-                            {n.ssid}
-                          </Text>
-                          {n.security !== "open" && (
-                            <Ionicons name="lock-closed" size={14} color={D.faint} />
-                          )}
-                        </Pressable>
-                      ))
-                    )}
-                    <Pressable
-                      onPress={typeNetwork}
-                      style={({ pressed }) => [s.networkRow, s.networkLast, pressed && { opacity: 0.7 }]}
-                      accessibilityRole="button"
-                    >
-                      <Ionicons name="add" size={18} color={D.sub} />
-                      <Text style={[s.networkName, { color: D.sub }]}>Other network...</Text>
-                    </Pressable>
-                  </View>
-                )}
-                {!typing && !ssid && (
-                  <Text style={s.hint}>Only 2.4 GHz networks the sensor can reach are listed.</Text>
-                )}
-
-                {(typing || (!!ssid && needsPassword)) && (
-                  <>
-                    <View style={s.fieldRow}>
-                      <Text style={s.fieldLabel}>Password</Text>
-                      <Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={8}>
-                        <Text style={s.toggle}>{showPassword ? "Hide" : "Show"}</Text>
-                      </Pressable>
-                    </View>
-                    <TextInput
-                      style={s.input}
-                      value={password}
-                      onChangeText={setPassword}
-                      placeholder="Password"
-                      placeholderTextColor={D.faint}
-                      secureTextEntry={!showPassword}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      autoFocus={!typing && !needsUsername}
-                    />
-
-                    {typing && (
-                      <Pressable
-                        onPress={() => setShowEnterprise((v) => !v)}
-                        hitSlop={8}
-                        style={s.enterpriseToggle}
-                      >
-                        <Ionicons
-                          name={showEnterprise ? "chevron-down" : "chevron-forward"}
-                          size={16}
-                          color={D.sub}
-                        />
-                        <Text style={s.enterpriseLabel}>Enterprise network (school / work)</Text>
-                      </Pressable>
-                    )}
-
-                    {(typing ? showEnterprise : needsUsername) && (
-                      <>
-                        <Text style={s.fieldLabel}>Username</Text>
-                        <TextInput
-                          style={s.input}
-                          value={username}
-                          onChangeText={setUsername}
-                          placeholder={typing ? "Leave blank for home Wi-Fi" : "School or work username"}
-                          placeholderTextColor={D.faint}
-                          autoCapitalize="none"
-                          autoCorrect={false}
-                        />
-                      </>
-                    )}
-                  </>
-                )}
-
-                <Text style={s.fieldLabel}>Backend URL</Text>
-                <TextInput
-                  style={s.input}
-                  value={apiUrl}
-                  onChangeText={setApiUrl}
-                  placeholder="http://192.168.1.20:8080"
-                  placeholderTextColor={D.faint}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  keyboardType="url"
-                />
-                <Text style={s.hint}>
-                  Use your computer's address on this Wi-Fi, not localhost.
-                </Text>
-
-                <Pressable onPress={reset} hitSlop={8} style={s.enterpriseToggle}>
-                  <Ionicons name="refresh" size={16} color={D.sub} />
-                  <Text style={s.enterpriseLabel}>Erase this sensor's saved settings</Text>
-                </Pressable>
+                <WifiFields form={wifi}>
+                  <Pressable onPress={reset} hitSlop={8} style={s.linkRow}>
+                    <Ionicons name="refresh" size={16} color={D.sub} />
+                    <Text style={s.linkLabel}>Erase this sensor's saved settings</Text>
+                  </Pressable>
+                </WifiFields>
               </View>
             )}
 
@@ -675,52 +425,8 @@ const s = StyleSheet.create({
   statusText: { fontFamily: F.r, fontSize: 14, color: D.sub, marginTop: 2 },
 
   fields: { marginHorizontal: 24, marginTop: 16, gap: 6 },
-  fieldLabel: { fontFamily: F.s, fontSize: 14, color: D.sub, marginTop: 8 },
-  fieldRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginTop: 8 },
-  hint: { fontFamily: F.r, fontSize: 13, color: D.faint },
-  input: {
-    height: 52,
-    backgroundColor: D.raised,
-    borderWidth: 1.5,
-    borderColor: D.line,
-    borderRadius: R.tile,
-    paddingHorizontal: 16,
-    fontSize: 17,
-    fontFamily: F.r,
-    color: D.ink,
-  },
-  toggle: { fontFamily: F.m, fontSize: 14, color: D.primary },
-  enterpriseToggle: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 12 },
-  enterpriseLabel: { fontFamily: F.r, fontSize: 14, color: D.sub },
-
-  networkList: {
-    backgroundColor: D.raised,
-    borderWidth: 1.5,
-    borderColor: D.line,
-    borderRadius: R.tile,
-    overflow: "hidden",
-  },
-  networkRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    minHeight: 52,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: D.line,
-  },
-  networkLast: { borderBottomWidth: 0 },
-  networkSelected: {
-    backgroundColor: D.raised,
-    borderWidth: 1.5,
-    borderColor: D.primary,
-    borderRadius: R.tile,
-  },
-  networkName: { flex: 1, fontFamily: F.m, fontSize: 17, color: D.ink },
-  networkHint: { flex: 1, fontFamily: F.r, fontSize: 15, lineHeight: 21, color: D.sub },
-  bars: { flexDirection: "row", alignItems: "flex-end", gap: 2, width: 18, height: 14 },
-  bar: { width: 4, borderRadius: 1 },
+  linkRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 12 },
+  linkLabel: { fontFamily: F.r, fontSize: 14, color: D.sub },
 
   error: { fontFamily: F.r, fontSize: 14, color: D.redText, marginHorizontal: 24, marginTop: 12 },
 
@@ -752,17 +458,3 @@ const s = StyleSheet.create({
   skipText: { fontFamily: F.m, fontSize: 15, color: D.sub },
 });
 
-// Wi-Fi signal strength as three bars, lit from the left.
-function SignalIcon({ rssi }: { rssi: number }) {
-  const lit = signalBars(rssi);
-  return (
-    <View style={s.bars} accessibilityLabel={`Signal ${lit} of 3`}>
-      {[1, 2, 3].map((i) => (
-        <View
-          key={i}
-          style={[s.bar, { height: 4 + i * 3.3, backgroundColor: i <= lit ? D.ink : D.track }]}
-        />
-      ))}
-    </View>
-  );
-}

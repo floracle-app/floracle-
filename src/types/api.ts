@@ -12,6 +12,8 @@ export type User = {
   email: string;
   zipcode?: string; // missing from older backends
   tempUnit?: "C" | "F"; // how the user wants temperatures shown
+  lightUnit?: "lux" | "ppfd";
+  potSizeUnit?: "in" | "cm";
   climate: Climate;
 };
 
@@ -55,7 +57,10 @@ export type AlertType =
     | "HIGH_TEMPERATURE"
     | "LOW_HUMIDITY"
     | "HIGH_HUMIDITY"
-    | "SENSOR_OFFLINE";
+    | "SENSOR_OFFLINE"
+    | "SENSOR_ERROR"
+    | "DRASTIC_TEMP_DROP"
+    | (string & {});
 
 export type AlertItem = {
   id: string; // UUID string
@@ -100,4 +105,36 @@ export type VesselCareStatus = {
   humidity: CareMetric;
   overallStatus: string;
   wateringPrediction: WateringPrediction | null;
+};
+
+export type DiseaseCondition = {
+  condition: string;
+  category: string;
+  probability: number;
+  expected_sensor_reaction: string;
+  recommended_actions: string[];
+};
+
+export type PlantDiagnosis = {
+  plant_name: string;
+  observation: string;
+  diagnosis: string;
+  root_causes?: string[];
+  action_items?: string[];
+  urgency: "LOW" | "MODERATE" | "HIGH" | "CRITICAL" | (string & {});
+  confidence?: number;
+  provider?: string;
+  disease_ml_assessment?: {
+    overall_health_assessment: string;
+    disease_risk_score_pct: number;
+    kaggle_stress_ml?: {
+      available: boolean;
+      predicted_status: string;
+    };
+    telemetry_reactions?: {
+      reaction_flags: string[];
+      active_depletion_slope_pct_hr: number | null;
+    };
+    probable_conditions: DiseaseCondition[];
+  };
 };
