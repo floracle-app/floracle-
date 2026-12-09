@@ -375,6 +375,19 @@ export default function VesselScreen() {
   const [moving, setMoving] = useState(false);
   const [moveError, setMoveError] = useState<string | null>(null);
   const [careRefresh, setCareRefresh] = useState(0);
+  const move = async (zoneId: string) => {
+    setMoving(true);
+    setMoveError(null);
+    try {
+      await moveVessel(id, zoneId);
+      setPicking(false);
+    } catch (e) {
+      setMoveError(e instanceof Error ? e.message : "The plant was not moved.");
+    } finally {
+      setMoving(false);
+    }
+  };
+  // Darianne's Delete plant: asks first, then removes the plant and goes back to Home.
   const [deleting, setDeleting] = useState(false);
   const runDelete = async () => {
     setDeleting(true);
@@ -399,18 +412,6 @@ export default function VesselScreen() {
       { text: "Cancel", style: "cancel" },
       { text: "Delete", style: "destructive", onPress: runDelete },
     ]);
-  };
-  const move = async (zoneId: string) => {
-    setMoving(true);
-    setMoveError(null);
-    try {
-      await moveVessel(id, zoneId);
-      setPicking(false);
-    } catch (e) {
-      setMoveError(e instanceof Error ? e.message : "The plant was not moved.");
-    } finally {
-      setMoving(false);
-    }
   };
 
   const soilMin = plant?.min_soil_moist ?? null;
@@ -611,7 +612,7 @@ export default function VesselScreen() {
         disabled={deleting}
         accessibilityRole="button"
         accessibilityLabel={`Delete ${vessel.nickname}`}
-        style={[s.deleteBtn, deleting && { opacity: 0.5 }]}
+        style={({ pressed }) => [s.deleteBtn, (deleting || pressed) && { opacity: 0.5 }]}
       >
         <Ionicons name="trash-outline" size={18} color={D.redText} />
         <Text style={s.deleteText}>{deleting ? "Deleting…" : "Delete plant"}</Text>
@@ -790,6 +791,7 @@ const s = StyleSheet.create({
   tick: { position: "absolute", right: 0, width: 8, height: 1.5, backgroundColor: alpha(D.ink, 0.3) },
   rays: { flexDirection: "row", alignItems: "flex-end", gap: 3, height: 50, marginTop: 8 },
   ray: { flex: 1, borderRadius: 3 },
+  // Delete plant: a quiet red outline at the end of the page
   deleteBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -800,7 +802,7 @@ const s = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: R.card,
     borderWidth: 1,
-    borderColor: D.red,
+    borderColor: alpha(D.red, 0.6),
   },
   deleteText: { fontFamily: F.s, fontSize: 14, color: D.redText },
 });
