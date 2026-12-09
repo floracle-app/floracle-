@@ -46,12 +46,22 @@
       "expo-secure-store",
       "expo-video",
       "./plugins/withoutIosPush",
-      "./plugins/withSceneLifecycle",
       "expo-notifications",
       [
         "react-native-ble-plx",
         {
           "bluetoothAlwaysPermission": "Floracle uses Bluetooth to connect to your plant sensors and set up their Wi-Fi."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "enableSceneSupport": true
+          },
+          "android": {
+            "usesCleartextTraffic": true
+          }
         }
       ]
     ],
