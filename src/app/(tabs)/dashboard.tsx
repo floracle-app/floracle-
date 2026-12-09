@@ -125,8 +125,8 @@ function PotTile({
   );
 }
 
-// Only pots with a paired soil sensor read moisture: their caption is the latest reading,
-// red when it's below the plant's ideal range.
+// Both soil moisture (when paired) and live ML watering prediction stay visible, and refresh
+// whenever Dashboard regains focus or is pulled to refresh.
 function SensedPot({ v, refreshKey }: { v: GardenVessel; refreshKey: number }) {
   const { plant } = usePlant(v.plantId, v.species);
   const { cur } = useReadings({ vesselSensorId: v.sensorId });
@@ -146,6 +146,7 @@ function SensedPot({ v, refreshKey }: { v: GardenVessel; refreshKey: number }) {
   );
 }
 
+// A pot without a sensor can still have a prediction (from its watering history).
 function UnpairedPot({ v, refreshKey }: { v: GardenVessel; refreshKey: number }) {
   const { prediction } = useWateringPrediction(v.serverId, refreshKey);
   const pill = prediction ? predictionPill(prediction) : null;
