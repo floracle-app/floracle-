@@ -1,12 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router, useFocusEffect } from "expo-router";
+import { Href, router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,6 +26,11 @@ import {
 import { getApiUrl, useApiUrl } from "../../config";
 import { unregisterPushToken } from "../../services/pushToken";
 import { formatNudgeTime } from "../../services/notificationSettingHelpers";
+import { updateUserPassword, updateUserUnits } from "../../services/userAccount";
+import {
+  formatUnitsSummary,
+  validatePasswordChange,
+} from "../../services/userAccountHelpers";
 import { clearSession, saveSession } from "../../session";
 import { resetGarden } from "../../store/garden";
 import { useNotificationSetting } from "../../Components/useNotificationSetting";
@@ -69,7 +76,17 @@ export default function Settings() {
   const mockOn = useMockData();
   const [profile, setProfile] = useState<UserProfile>(() => getCurrentProfile());
   const [userId, setUserId] = useState<string | null>(() => getCurrentUserId());
-  const [sheet, setSheet] = useState<"profile" | "about" | null>(null);
+  const [sheet, setSheet] = useState<"profile" | "about" | "units" | "password" | null>(null);
+  const [unitTemp, setUnitTemp] = useState<"C" | "F">(profile.tempUnit);
+  const [unitPot, setUnitPot] = useState<"in" | "cm">(profile.potSizeUnit);
+  const [savingUnits, setSavingUnits] = useState(false);
+  const [unitsError, setUnitsError] = useState("");
+  const [pwCurrent, setPwCurrent] = useState("");
+  const [pwNext, setPwNext] = useState("");
+  const [pwConfirm, setPwConfirm] = useState("");
+  const [pwError, setPwError] = useState("");
+  const [pwSuccess, setPwSuccess] = useState("");
+  const [savingPw, setSavingPw] = useState(false);
 
   const syncAuth = useCallback(() => {
     setUserId(getCurrentUserId());
@@ -95,6 +112,58 @@ export default function Settings() {
       .catch(() => {});
   }, [profile.email, profile.lastName]);
 
+  const openUnits = () => {
+    setUnitTemp(profile.tempUnit);
+    setUnitPot(profile.potSizeUnit);
+    setUnitsError("");
+    setSheet("units");
+  };
+
+  const saveUnits = async () => {
+    const uid = getCurrentUserId();
+    if (!uid) return;
+    setSavingUnits(true);
+    setUnitsError("");
+    try {
+      await updateUserUnits(uid, { tempUnit: unitTemp, potSizeUnit: unitPot });
+      setSheet(null);
+    } catch (e) {
+      setUnitsError(e instanceof Error ? e.message : "Could not save units.");
+    } finally {
+      setSavingUnits(false);
+    }
+  };
+
+  const openPassword = () => {
+    setPwCurrent("");
+    setPwNext("");
+    setPwConfirm("");
+    setPwError("");
+    setPwSuccess("");
+    setSheet("password");
+  };
+
+  const savePassword = async () => {
+    const uid = getCurrentUserId();
+    if (!uid) return;
+    const msg = validatePasswordChange(pwCurrent, pwNext, pwConfirm);
+    if (msg) {
+      setPwError(msg);
+      return;
+    }
+    setSavingPw(true);
+    setPwError("");
+    try {
+      await updateUserPassword(uid, pwCurrent, pwNext);
+      setPwSuccess("Password updated.");
+      setTimeout(() => setSheet(null), 650);
+    } catch (e) {
+      setPwError(e instanceof Error ? e.message : "Could not update password.");
+    } finally {
+      setSavingPw(false);
+    }
+  };
+
   const handleLogout = async () => {
     const uid = getCurrentUserId();
     if (uid) await unregisterPushToken(uid);
@@ -106,7 +175,7 @@ export default function Settings() {
   };
 
   const fullName = [profile.firstName, profile.lastName].filter(Boolean).join(" ") || undefined;
-  const unitsValue = `${profile.tempUnit === "C" ? "°C" : "°F"} / in`;
+  const unitsValue = formatUnitsSummary(profile.tempUnit, profile.potSizeUnit);
   const reminderValue = formatNudgeTime(nudgeTime, notifOn);
 
   return (
@@ -132,7 +201,7 @@ export default function Settings() {
             onPress={openProfile}
           />
           <View style={s.divider} />
-          <Row icon="lock-closed-outline" label="Change password" />
+          <Row icon="lock-closed-outline" label="Change password" onPress={userId ? openPassword : undefined} />
           <View style={s.divider} />
           <Row
             icon="mail-outline"
@@ -144,7 +213,7 @@ export default function Settings() {
 
         <Text style={s.section}>Garden</Text>
         <View style={s.card}>
-          <Row icon="thermometer-outline" label="Units" value={unitsValue} />
+          <Row icon="thermometer-outline" label="Units" value={unitsValue} onPress={userId ? openUnits : undefined} />
           <View style={s.divider} />
           <Row
             icon="time-outline"
@@ -162,6 +231,13 @@ export default function Settings() {
 
         <Text style={s.section}>App</Text>
         <View style={s.card}>
+          <Row
+            icon="trail-sign-outline"
+            label="Product tour"
+            value="Replay"
+            onPress={() => router.push({ pathname: "/dashboard", params: { tour: "1" } } as Href)}
+          />
+          <View style={s.divider} />
           <Row
             icon="information-circle-outline"
             label="About Floracle"
@@ -217,6 +293,100 @@ export default function Settings() {
                 <Text style={s.sheetMeta}>Email: {profile.email ?? "Signed in"}</Text>
                 <Text style={s.sheetMeta}>ZIP Code: {profile.zipcode ?? "Not set"}</Text>
                 <Text style={s.sheetMeta}>Units: {unitsValue}</Text>
+                <Pressable
+                  onPress={() => setSheet(null)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [s.sheetClose, pressed && { opacity: 0.8 }]}
+                >
+                  <Text style={s.sheetCloseText}>Done</Text>
+                </Pressable>
+              </>
+            ) : sheet === "units" ? (
+              <>
+                <Text style={s.sheetTitle}>Measurement Units</Text>
+                <Text style={s.sheetMeta}>Temperature</Text>
+                <View style={s.chipRow}>
+                  {(["F", "C"] as const).map((u) => (
+                    <Pressable
+                      key={u}
+                      onPress={() => setUnitTemp(u)}
+                      style={[s.chip, unitTemp === u && s.chipOn]}
+                    >
+                      <Text style={[s.chipText, unitTemp === u && s.chipTextOn]}>
+                        {u === "F" ? "Fahrenheit (°F)" : "Celsius (°C)"}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <Text style={s.sheetMeta}>Pot size</Text>
+                <View style={s.chipRow}>
+                  {(["in", "cm"] as const).map((u) => (
+                    <Pressable
+                      key={u}
+                      onPress={() => setUnitPot(u)}
+                      style={[s.chip, unitPot === u && s.chipOn]}
+                    >
+                      <Text style={[s.chipText, unitPot === u && s.chipTextOn]}>
+                        {u === "in" ? "Inches (in)" : "Centimeters (cm)"}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+                {unitsError ? <Text style={s.sheetError}>{unitsError}</Text> : null}
+                <Pressable
+                  onPress={saveUnits}
+                  disabled={savingUnits}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [s.sheetClose, pressed && { opacity: 0.8 }]}
+                >
+                  {savingUnits ? (
+                    <ActivityIndicator color={D.onPrimary} />
+                  ) : (
+                    <Text style={s.sheetCloseText}>Save units</Text>
+                  )}
+                </Pressable>
+              </>
+            ) : sheet === "password" ? (
+              <>
+                <Text style={s.sheetTitle}>Change Password</Text>
+                <TextInput
+                  style={s.input}
+                  placeholder="Current password (blank if Google sign-in)"
+                  placeholderTextColor={D.faint}
+                  secureTextEntry
+                  value={pwCurrent}
+                  onChangeText={setPwCurrent}
+                />
+                <TextInput
+                  style={s.input}
+                  placeholder="New password (min 8 characters)"
+                  placeholderTextColor={D.faint}
+                  secureTextEntry
+                  value={pwNext}
+                  onChangeText={setPwNext}
+                />
+                <TextInput
+                  style={s.input}
+                  placeholder="Confirm new password"
+                  placeholderTextColor={D.faint}
+                  secureTextEntry
+                  value={pwConfirm}
+                  onChangeText={setPwConfirm}
+                />
+                {pwError ? <Text style={s.sheetError}>{pwError}</Text> : null}
+                {pwSuccess ? <Text style={s.sheetSuccess}>{pwSuccess}</Text> : null}
+                <Pressable
+                  onPress={savePassword}
+                  disabled={savingPw}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [s.sheetClose, pressed && { opacity: 0.8 }]}
+                >
+                  {savingPw ? (
+                    <ActivityIndicator color={D.onPrimary} />
+                  ) : (
+                    <Text style={s.sheetCloseText}>Update password</Text>
+                  )}
+                </Pressable>
               </>
             ) : (
               <>
@@ -225,15 +395,15 @@ export default function Settings() {
                   Smart houseplant telemetry, ML watering forecasts, and plant health diagnostics.
                 </Text>
                 <Text style={s.sheetMeta}>Version 1.0.0</Text>
+                <Pressable
+                  onPress={() => setSheet(null)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [s.sheetClose, pressed && { opacity: 0.8 }]}
+                >
+                  <Text style={s.sheetCloseText}>Done</Text>
+                </Pressable>
               </>
             )}
-            <Pressable
-              onPress={() => setSheet(null)}
-              accessibilityRole="button"
-              style={({ pressed }) => [s.sheetClose, pressed && { opacity: 0.8 }]}
-            >
-              <Text style={s.sheetCloseText}>Done</Text>
-            </Pressable>
           </Pressable>
         </Pressable>
       </Modal>
@@ -343,5 +513,55 @@ const s = StyleSheet.create({
     fontFamily: F.d,
     fontSize: 16,
     color: D.onPrimary,
+  },
+  chipRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 4,
+  },
+  chip: {
+    flex: 1,
+    minHeight: 42,
+    borderRadius: R.pill,
+    borderWidth: 1,
+    borderColor: D.line,
+    backgroundColor: D.raised,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 10,
+  },
+  chipOn: {
+    borderColor: D.primary,
+    backgroundColor: alpha(D.primary, 0.16),
+  },
+  chipText: {
+    fontFamily: F.m,
+    fontSize: 13,
+    color: D.sub,
+  },
+  chipTextOn: {
+    fontFamily: F.s,
+    color: D.primary,
+  },
+  input: {
+    minHeight: 46,
+    borderRadius: R.tile,
+    borderWidth: 1,
+    borderColor: D.line,
+    backgroundColor: D.raised,
+    paddingHorizontal: 14,
+    fontFamily: F.r,
+    fontSize: 15,
+    color: D.ink,
+  },
+  sheetError: {
+    fontFamily: F.r,
+    fontSize: 13,
+    color: D.redText,
+  },
+  sheetSuccess: {
+    fontFamily: F.s,
+    fontSize: 13,
+    color: D.greenText,
   },
 });

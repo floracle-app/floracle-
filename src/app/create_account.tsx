@@ -4,15 +4,12 @@ import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import AnimatedWallpaper from "../Components/AnimatedWallpaper";
 import BackButton from "../Components/BackButton";
 import FormField from "../Components/FormField";
+import GoogleAuthButton from "../Components/GoogleAuthButton";
 import KeyboardScreen from "../Components/KeyboardScreen";
 import { WelcomeOverlay } from "../Components/WelcomeOverlay";
 import { D, F, mix, R } from "../Components/dashTheme";
-import { setCurrentProfile, setCurrentUserId } from "../auth";
-import { loadMockSetting } from "../mock";
-import { registerPushToken } from "../services/pushToken";
-import { loadGarden } from "../store/garden";
 import { getApiUrl } from "../config";
-import { saveSession } from "../session";
+import { completeUserSession } from "../services/userAccount";
 import type { SignupRequest, User } from "../types/api";
 
 export default function CreateAccount() {
@@ -59,19 +56,12 @@ export default function CreateAccount() {
         return;
       }
       const user: User = await res.json();
-      setCurrentUserId(String(user.id));
-      // The reply should echo these; if not, use what was typed.
-      setCurrentProfile({
+      completeUserSession(user, {
         firstName: user.firstName ?? firstName,
         lastName: user.lastName ?? lastName,
         email: user.email ?? body.email,
         zipcode: user.zipcode ?? zipCode,
-        tempUnit: user.tempUnit,
       });
-      saveSession(); // stay signed in after the app restarts
-      loadMockSetting(String(user.id));
-      loadGarden(String(user.id)); // a new account: starts empty
-      registerPushToken(String(user.id));
       setNewUserId(String(user.id));
       setCreated(true);
     } catch {
@@ -186,6 +176,20 @@ export default function CreateAccount() {
           >
             <Text style={styles.buttonText}>Create account</Text>
           </Pressable>
+
+          <GoogleAuthButton
+            label="Sign up with Google"
+            disabled={loading || created}
+            onSuccess={(user, isNewUser) => {
+              if (isNewUser) {
+                setNewUserId(String(user.id));
+                setCreated(true);
+              } else {
+                router.replace("/dashboard");
+              }
+            }}
+            onError={setError}
+          />
 
           <Text style={styles.legal}>
             By continuing you agree to the{" "}

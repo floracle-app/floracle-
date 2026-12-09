@@ -10,6 +10,8 @@ export type UserProfile = {
   email: string | null;
   zipcode: string | null; // for the weather; null = no weather
   tempUnit: "C" | "F"; // how temperatures are shown
+  lightUnit: "lux" | "ppfd";
+  potSizeUnit: "in" | "cm";
 };
 const EMPTY: UserProfile = {
   firstName: null,
@@ -17,6 +19,8 @@ const EMPTY: UserProfile = {
   email: null,
   zipcode: null,
   tempUnit: "F",
+  lightUnit: "lux",
+  potSizeUnit: "in",
 };
 let profile: UserProfile = EMPTY;
 
@@ -46,14 +50,18 @@ export function setCurrentProfile(p: {
   email?: string | null;
   zipcode?: string | null;
   tempUnit?: string | null;
+  lightUnit?: string | null;
+  potSizeUnit?: string | null;
 }) {
   profile = {
     firstName: p.firstName?.trim() || null,
     lastName: p.lastName?.trim() || null,
     email: p.email?.trim() || null,
     zipcode: p.zipcode?.trim() || null,
-    // Settings > Units shows °F, so that stays the default when the backend sends none.
+    // Settings > Units shows °F / in, so those stay the defaults when the backend sends none.
     tempUnit: p.tempUnit === "C" ? "C" : "F",
+    lightUnit: p.lightUnit === "ppfd" ? "ppfd" : "lux",
+    potSizeUnit: p.potSizeUnit === "cm" ? "cm" : "in",
   };
   notify();
 }

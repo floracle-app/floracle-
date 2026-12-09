@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  buildSupabaseGoogleAuthUrl,
+  DEFAULT_SUPABASE_URL,
+  extractAccessTokenFromUrl,
+  isValidZip,
+  normalizeSupabaseUrl,
+} from "./googleAuthHelpers.ts";
+
+test("normalizeSupabaseUrl defaults to Floracle Supabase project", () => {
+  assert.equal(normalizeSupabaseUrl(undefined), DEFAULT_SUPABASE_URL);
+  assert.equal(normalizeSupabaseUrl("https://abc.supabase.co/"), "https://abc.supabase.co");
+});
+
+test("buildSupabaseGoogleAuthUrl encodes redirect URL cleanly", () => {
+  const url = buildSupabaseGoogleAuthUrl("https://proj.supabase.co", "floracle://auth/callback");
+  assert.equal(
+    url,
+    "https://proj.supabase.co/auth/v1/authorize?provider=google&redirect_to=floracle%3A%2F%2Fauth%2Fcallback&prompt=select_account",
+  );
+});
+
+test("extractAccessTokenFromUrl parses fragment token and OAuth errors", () => {
+  assert.deepEqual(
+    extractAccessTokenFromUrl("floracle://auth/callback#access_token=jwt123&token_type=bearer"),
+    { kind: "token", accessToken: "jwt123" },
+  );
+  assert.deepEqual(
+    extractAccessTokenFromUrl("floracle://auth/callback?error=access_denied&error_description=User+cancelled"),
+    { kind: "error", message: "User cancelled" },
+  );
+  assert.deepEqual(extractAccessTokenFromUrl("floracle://auth/callback"), { kind: "empty" });
+});
+
+test("isValidZip requires exactly 5 digits", () => {
+  assert.equal(isValidZip("10001"), true);
+  assert.equal(isValidZip(" 07030 "), true);
+  assert.equal(isValidZip("1000"), false);
+  assert.equal(isValidZip("1000a"), false);
+});

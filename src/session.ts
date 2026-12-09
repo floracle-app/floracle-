@@ -5,12 +5,8 @@
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import {
-  getCurrentEmail,
-  getCurrentFirstName,
-  getCurrentLastName,
-  getCurrentTempUnit,
+  getCurrentProfile,
   getCurrentUserId,
-  getCurrentZipcode,
   setCurrentProfile,
   setCurrentUserId,
 } from "./auth";
@@ -29,6 +25,8 @@ type Saved = {
   email?: string | null;
   zipcode: string | null;
   tempUnit: "C" | "F";
+  lightUnit?: "lux" | "ppfd";
+  potSizeUnit?: "in" | "cm";
 };
 
 const read = (): Promise<string | null> =>
@@ -56,13 +54,16 @@ const remove = (): Promise<void> => {
 export async function saveSession(): Promise<void> {
   const userId = getCurrentUserId();
   if (!userId) return;
+  const p = getCurrentProfile();
   const saved: Saved = {
     userId,
-    firstName: getCurrentFirstName(),
-    lastName: getCurrentLastName(),
-    email: getCurrentEmail(),
-    zipcode: getCurrentZipcode(),
-    tempUnit: getCurrentTempUnit(),
+    firstName: p.firstName,
+    lastName: p.lastName,
+    email: p.email,
+    zipcode: p.zipcode,
+    tempUnit: p.tempUnit,
+    lightUnit: p.lightUnit,
+    potSizeUnit: p.potSizeUnit,
   };
   try {
     await write(JSON.stringify(saved));

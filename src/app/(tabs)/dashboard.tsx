@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Href, router, useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { Href, router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Image,
   Modal,
@@ -23,7 +23,9 @@ import { predictionPill } from "../../Components/WateringCard";
 import { useWeather } from "../../Components/useWeather";
 import { WeatherCard } from "../../Components/weather/HomeWeather";
 import ZonesGrid from "../../Components/zones/ZonesGrid";
-import { getCurrentZipcode } from "../../auth";
+import ProductTour from "../../Components/ProductTour";
+import { getCurrentUserId, getCurrentZipcode } from "../../auth";
+import { hasDoneProductTour, markProductTourDone } from "../../store/onboarding";
 import {
   GardenVessel,
   GardenZone,
@@ -346,7 +348,31 @@ export default function Dashboard() {
   };
 
   const [adding, setAdding] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const params = useLocalSearchParams<{ tour?: string }>();
   const weather = useWeather();
+
+  useEffect(() => {
+    const uid = getCurrentUserId();
+    if (params.tour === "1") {
+      setTourOpen(true);
+      router.setParams({ tour: undefined });
+      return;
+    }
+    if (!uid) return;
+    let alive = true;
+    hasDoneProductTour(uid).then((done) => {
+      if (alive && !done) setTourOpen(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [params.tour]);
+
+  const closeTour = () => {
+    setTourOpen(false);
+    void markProductTourDone(getCurrentUserId() ?? undefined);
+  };
 
   return (
     <View style={s.root}>
@@ -449,6 +475,7 @@ export default function Dashboard() {
       </ScrollView>
 
       <AddSheet visible={adding} zones={zones} onClose={() => setAdding(false)} />
+      <ProductTour visible={tourOpen} onClose={closeTour} />
     </View>
   );
 }

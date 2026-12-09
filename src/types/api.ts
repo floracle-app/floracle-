@@ -12,6 +12,8 @@ export type User = {
   email: string;
   zipcode?: string; // missing from older backends
   tempUnit?: "C" | "F"; // how the user wants temperatures shown
+  lightUnit?: "lux" | "ppfd";
+  potSizeUnit?: "in" | "cm";
   climate: Climate;
 };
 
