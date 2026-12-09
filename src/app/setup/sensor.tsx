@@ -16,6 +16,8 @@ import {
   FoundDevice,
   SensorKind,
   Subscription,
+  WifiNetwork,
+  WifiSecurity,
   connect,
   disconnect,
   forgetDevice,
@@ -23,7 +25,9 @@ import {
   requestPermissions,
   sendApiUrl,
   sendDisconnectWifi,
+  scanWifiNetworks,
   sendWifiCredentials,
+  signalBars,
   startScan,
   stopScan,
   watchStatus,
@@ -34,6 +38,8 @@ import { useWizard } from "../../Components/WizardContext";
 import { getApiUrl, isLocalOnlyUrl, normalizeApiUrl } from "../../config";
 
 type Phase = "idle" | "scanning" | "connecting" | "setup";
+// Progress of the board's Wi-Fi scan. "unsupported" means older firmware that cannot scan.
+type WifiScan = "idle" | "scanning" | "done" | "failed" | "unsupported";
 
 const KIND_LABEL: Record<SensorKind, string> = {
   vessel: "plant sensor",
@@ -51,6 +57,13 @@ export default function SensorSetup() {
   const [device, setDevice] = useState<BleDevice | null>(null);
   const [info, setInfo] = useState<DeviceInfo | null>(null);
   const [ssid, setSsid] = useState("");
+  // Security of the network picked from the list, or null when the name was typed.
+  const [security, setSecurity] = useState<WifiSecurity | null>(null);
+  const [networks, setNetworks] = useState<WifiNetwork[]>([]);
+  const [wifiScan, setWifiScan] = useState<WifiScan>("idle");
+  const [wifiScanError, setWifiScanError] = useState("");
+  // True when the user types the network name (hidden network, or the scan is unavailable).
+  const [manualSsid, setManualSsid] = useState(false);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [username, setUsername] = useState("");
@@ -69,6 +82,8 @@ export default function SensorSetup() {
   const paired = joined && (submitted || wifiChoice === "keep");
   const offerReuse = joined && !submitted && wifiChoice === "ask";
   const failed = status.startsWith("failed");
+  const showWifiForm = phase === "setup" && !paired && !offerReuse;
+  const typing = manualSsid || wifiScan === "unsupported";
   const visible = kind ? devices.filter((d) => d.kind === kind) : devices;
 
   // Give the sensor's ID to the setup wizard as soon as the board is on Wi-Fi, so it is kept
@@ -117,6 +132,12 @@ export default function SensorSetup() {
     setStatus("");
     setSubmitted(false);
     setWifiChoice("ask");
+    setNetworks([]);
+    setWifiScan("idle");
+    setWifiScanError("");
+    setManualSsid(false);
+    setSsid("");
+    setSecurity(null);
   }, []);
 
   const pick = useCallback(async (found: FoundDevice) => {
@@ -141,20 +162,73 @@ export default function SensorSetup() {
     }
   }, [releaseDevice, kind]);
 
+  const scanWifi = useCallback(async () => {
+    if (!device) return;
+    setWifiScan("scanning");
+    setWifiScanError("");
+    try {
+      const found = await scanWifiNetworks(device);
+      if (deviceRef.current !== device) return; // left this sensor while scanning
+      if (found === null) {
+        setWifiScan("unsupported");
+        return;
+      }
+      setNetworks(found);
+      setWifiScan("done");
+    } catch (e) {
+      if (deviceRef.current !== device) return;
+      setWifiScanError(e instanceof Error ? e.message : String(e));
+      setWifiScan("failed");
+    }
+  }, [device]);
+
+  // Scan as soon as the Wi-Fi form appears.
+  useEffect(() => {
+    if (showWifiForm && wifiScan === "idle") scanWifi();
+  }, [showWifiForm, wifiScan, scanWifi]);
+
+  const chooseNetwork = useCallback((n: WifiNetwork) => {
+    setSsid(n.ssid);
+    setSecurity(n.security);
+    setPassword("");
+    setShowEnterprise(n.security === "enterprise");
+    setManualSsid(false);
+  }, []);
+
+  // Back to the list, e.g. to pick a different network.
+  const clearNetwork = useCallback(() => {
+    setSsid("");
+    setSecurity(null);
+    setPassword("");
+    setManualSsid(false);
+  }, []);
+
+  const typeNetwork = useCallback(() => {
+    setSsid("");
+    setSecurity(null);
+    setManualSsid(true);
+  }, []);
+
   const send = useCallback(async () => {
     if (!device || !ssid.trim()) return;
     setError("");
     setSending(true);
     try {
       await sendApiUrl(device, apiUrl);
-      await sendWifiCredentials(device, ssid.trim(), password, username.trim());
+      const open = security === "open";
+      await sendWifiCredentials(
+        device,
+        typing ? ssid.trim() : ssid,
+        open ? "" : password,
+        open ? "" : username.trim(),
+      );
       setSubmitted(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setSending(false);
     }
-  }, [device, ssid, password, username, apiUrl]);
+  }, [device, ssid, security, typing, password, username, apiUrl]);
 
   // Keeps the sensor's Wi-Fi. Still points it at this app's backend, because a reused sensor may
   // have been paired against another one and would otherwise send readings where the app can't see them.
@@ -194,7 +268,14 @@ export default function SensorSetup() {
     router.canGoBack() ? router.back() : router.replace("/dashboard");
   }, []);
 
-  const canSend = !!ssid.trim() && !!normalizeApiUrl(apiUrl) && !sending;
+  const networkChosen = typing ? !!ssid.trim() : !!ssid;
+  const needsPassword = security !== "open";
+  const needsUsername = security === "enterprise";
+  const canSend =
+    networkChosen &&
+    (!needsUsername || !!username.trim()) &&
+    !!normalizeApiUrl(apiUrl) &&
+    !sending;
   const waiting = submitted && !joined && !failed;
 
   return (
@@ -309,62 +390,152 @@ export default function SensorSetup() {
               </View>
             )}
 
-            {!paired && !offerReuse && (
+            {showWifiForm && (
               <View style={s.fields}>
-                <Text style={s.fieldLabel}>Wi-Fi network</Text>
-                <TextInput
-                  style={s.input}
-                  value={ssid}
-                  onChangeText={setSsid}
-                  placeholder="Home network name"
-                  placeholderTextColor={D.faint}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-                <Text style={s.hint}>Sensors only work on 2.4 GHz Wi-Fi.</Text>
-
                 <View style={s.fieldRow}>
-                  <Text style={s.fieldLabel}>Password</Text>
-                  <Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={8}>
-                    <Text style={s.toggle}>{showPassword ? "Hide" : "Show"}</Text>
-                  </Pressable>
+                  <Text style={s.fieldLabel}>Wi-Fi network</Text>
+                  {!typing && !ssid && (
+                    <Pressable
+                      onPress={scanWifi}
+                      disabled={wifiScan === "scanning"}
+                      hitSlop={8}
+                      accessibilityLabel="Scan for Wi-Fi networks again"
+                    >
+                      <Text style={[s.toggle, wifiScan === "scanning" && { color: D.faint }]}>
+                        {wifiScan === "scanning" ? "Scanning..." : "Refresh"}
+                      </Text>
+                    </Pressable>
+                  )}
+                  {(typing && wifiScan !== "unsupported") || (!typing && !!ssid) ? (
+                    <Pressable onPress={clearNetwork} hitSlop={8}>
+                      <Text style={s.toggle}>{typing ? "Show networks" : "Change"}</Text>
+                    </Pressable>
+                  ) : null}
                 </View>
-                <TextInput
-                  style={s.input}
-                  value={password}
-                  onChangeText={setPassword}
-                  placeholder="Password"
-                  placeholderTextColor={D.faint}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
 
-                <Pressable
-                  onPress={() => setShowEnterprise((v) => !v)}
-                  hitSlop={8}
-                  style={s.enterpriseToggle}
-                >
-                  <Ionicons
-                    name={showEnterprise ? "chevron-down" : "chevron-forward"}
-                    size={16}
-                    color={D.sub}
-                  />
-                  <Text style={s.enterpriseLabel}>Enterprise network (school / work)</Text>
-                </Pressable>
-
-                {showEnterprise && (
+                {typing ? (
                   <>
-                    <Text style={s.fieldLabel}>Username</Text>
                     <TextInput
                       style={s.input}
-                      value={username}
-                      onChangeText={setUsername}
-                      placeholder="Leave blank for home Wi-Fi"
+                      value={ssid}
+                      onChangeText={setSsid}
+                      placeholder="Network name"
                       placeholderTextColor={D.faint}
                       autoCapitalize="none"
                       autoCorrect={false}
+                      autoFocus={manualSsid}
                     />
+                    <Text style={s.hint}>Sensors only work on 2.4 GHz Wi-Fi.</Text>
+                  </>
+                ) : ssid ? (
+                  <View style={[s.networkRow, s.networkSelected]}>
+                    <SignalIcon rssi={networks.find((n) => n.ssid === ssid)?.rssi ?? -50} />
+                    <Text style={s.networkName} numberOfLines={1}>
+                      {ssid}
+                    </Text>
+                    {security !== "open" && (
+                      <Ionicons name="lock-closed" size={14} color={D.faint} />
+                    )}
+                  </View>
+                ) : (
+                  <View style={s.networkList}>
+                    {wifiScan === "scanning" && networks.length === 0 ? (
+                      <View style={s.networkRow}>
+                        <ActivityIndicator color={D.primary} />
+                        <Text style={s.networkHint}>Looking for networks...</Text>
+                      </View>
+                    ) : wifiScan === "failed" ? (
+                      <View style={s.networkRow}>
+                        <Text style={[s.networkHint, { color: D.redText }]}>{wifiScanError}</Text>
+                      </View>
+                    ) : networks.length === 0 && wifiScan === "done" ? (
+                      <View style={s.networkRow}>
+                        <Text style={s.networkHint}>
+                          No networks found. Move the sensor closer to your router and refresh.
+                        </Text>
+                      </View>
+                    ) : (
+                      networks.map((n) => (
+                        <Pressable
+                          key={n.ssid}
+                          onPress={() => chooseNetwork(n)}
+                          style={({ pressed }) => [s.networkRow, pressed && { opacity: 0.7 }]}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${n.ssid}, ${n.security === "open" ? "open" : "secured"} network`}
+                        >
+                          <SignalIcon rssi={n.rssi} />
+                          <Text style={s.networkName} numberOfLines={1}>
+                            {n.ssid}
+                          </Text>
+                          {n.security !== "open" && (
+                            <Ionicons name="lock-closed" size={14} color={D.faint} />
+                          )}
+                        </Pressable>
+                      ))
+                    )}
+                    <Pressable
+                      onPress={typeNetwork}
+                      style={({ pressed }) => [s.networkRow, s.networkLast, pressed && { opacity: 0.7 }]}
+                      accessibilityRole="button"
+                    >
+                      <Ionicons name="add" size={18} color={D.sub} />
+                      <Text style={[s.networkName, { color: D.sub }]}>Other network...</Text>
+                    </Pressable>
+                  </View>
+                )}
+                {!typing && !ssid && (
+                  <Text style={s.hint}>Only 2.4 GHz networks the sensor can reach are listed.</Text>
+                )}
+
+                {(typing || (!!ssid && needsPassword)) && (
+                  <>
+                    <View style={s.fieldRow}>
+                      <Text style={s.fieldLabel}>Password</Text>
+                      <Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={8}>
+                        <Text style={s.toggle}>{showPassword ? "Hide" : "Show"}</Text>
+                      </Pressable>
+                    </View>
+                    <TextInput
+                      style={s.input}
+                      value={password}
+                      onChangeText={setPassword}
+                      placeholder="Password"
+                      placeholderTextColor={D.faint}
+                      secureTextEntry={!showPassword}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoFocus={!typing && !needsUsername}
+                    />
+
+                    {typing && (
+                      <Pressable
+                        onPress={() => setShowEnterprise((v) => !v)}
+                        hitSlop={8}
+                        style={s.enterpriseToggle}
+                      >
+                        <Ionicons
+                          name={showEnterprise ? "chevron-down" : "chevron-forward"}
+                          size={16}
+                          color={D.sub}
+                        />
+                        <Text style={s.enterpriseLabel}>Enterprise network (school / work)</Text>
+                      </Pressable>
+                    )}
+
+                    {(typing ? showEnterprise : needsUsername) && (
+                      <>
+                        <Text style={s.fieldLabel}>Username</Text>
+                        <TextInput
+                          style={s.input}
+                          value={username}
+                          onChangeText={setUsername}
+                          placeholder={typing ? "Leave blank for home Wi-Fi" : "School or work username"}
+                          placeholderTextColor={D.faint}
+                          autoCapitalize="none"
+                          autoCorrect={false}
+                        />
+                      </>
+                    )}
                   </>
                 )}
 
@@ -522,6 +693,35 @@ const s = StyleSheet.create({
   enterpriseToggle: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 12 },
   enterpriseLabel: { fontFamily: F.r, fontSize: 14, color: D.sub },
 
+  networkList: {
+    backgroundColor: D.raised,
+    borderWidth: 1.5,
+    borderColor: D.line,
+    borderRadius: R.tile,
+    overflow: "hidden",
+  },
+  networkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 52,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: D.line,
+  },
+  networkLast: { borderBottomWidth: 0 },
+  networkSelected: {
+    backgroundColor: D.raised,
+    borderWidth: 1.5,
+    borderColor: D.primary,
+    borderRadius: R.tile,
+  },
+  networkName: { flex: 1, fontFamily: F.m, fontSize: 17, color: D.ink },
+  networkHint: { flex: 1, fontFamily: F.r, fontSize: 15, lineHeight: 21, color: D.sub },
+  bars: { flexDirection: "row", alignItems: "flex-end", gap: 2, width: 18, height: 14 },
+  bar: { width: 4, borderRadius: 1 },
+
   error: { fontFamily: F.r, fontSize: 14, color: D.redText, marginHorizontal: 24, marginTop: 12 },
 
   bottomBar: {
@@ -551,3 +751,18 @@ const s = StyleSheet.create({
   skipBtn: { alignSelf: "center", paddingVertical: 4 },
   skipText: { fontFamily: F.m, fontSize: 15, color: D.sub },
 });
+
+// Wi-Fi signal strength as three bars, lit from the left.
+function SignalIcon({ rssi }: { rssi: number }) {
+  const lit = signalBars(rssi);
+  return (
+    <View style={s.bars} accessibilityLabel={`Signal ${lit} of 3`}>
+      {[1, 2, 3].map((i) => (
+        <View
+          key={i}
+          style={[s.bar, { height: 4 + i * 3.3, backgroundColor: i <= lit ? D.ink : D.track }]}
+        />
+      ))}
+    </View>
+  );
+}
