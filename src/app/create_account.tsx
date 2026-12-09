@@ -165,6 +165,7 @@ export default function CreateAccount() {
         </View>
 
         <View style={styles.bottom}>
+          {error ? <Text style={styles.error}>{error}</Text> : null}
           <Pressable
             onPress={createAccount}
             disabled={!canSubmit}
@@ -248,6 +249,13 @@ const styles = StyleSheet.create({
     color: D.sub,
   },
   bottom: { marginTop: "auto", gap: 12 },
+  error: {
+    fontFamily: F.r,
+    fontSize: 14,
+    lineHeight: 19,
+    color: D.redText,
+    textAlign: "center",
+  },
   button: {
     height: 56,
     borderRadius: R.pill,
