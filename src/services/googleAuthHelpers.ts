@@ -47,6 +47,14 @@ export function extractAccessTokenFromUrl(url: string): ParsedAuthCallback {
   return { kind: "empty" };
 }
 
+// Hides token values in a URL or string so it is safe to log.
+export function redactTokens(text: string): string {
+  return text.replace(
+    /((?:access|refresh|provider|provider_refresh|id)_token=)[^&#\s]+/g,
+    (_m, key: string) => `${key}<redacted>`,
+  );
+}
+
 export function isValidZip(zip: string): boolean {
   return /^\d{5}$/.test(zip.trim());
 }
