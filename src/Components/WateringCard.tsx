@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -8,6 +9,7 @@ import {
 } from "react-native";
 import type { WateringPrediction } from "../types/api";
 import { D, F, R, SHADOW } from "./dashTheme";
+import { ART, RATIO } from "./plantPageArt";
 import { useWateringPrediction } from "./useWateringPrediction";
 
 type Look = { label: string; dot: string; text: string };
@@ -19,7 +21,7 @@ const LOOK: Record<string, Look> = {
 };
 const lookFor = (status: string): Look => LOOK[status] ?? LOOK.OPTIMAL;
 
-/** Small label for the dashboard plant circles (used once the dashboard is wired up). */
+/** Short label for Home's plant tiles: "Water now", "Water today" or "Water in 3d". */
 export function predictionPill(p: WateringPrediction): {
   text: string;
   color: string;
@@ -43,16 +45,22 @@ function formatDate(iso: string) {
 }
 
 // vesselId is the backend id (serverId).
-export default function WateringCard({ vesselId }: { vesselId: string }) {
+export default function WateringCard({
+  vesselId,
+  refreshKey = 0,
+}: {
+  vesselId: string;
+  refreshKey?: number;
+}) {
   const { prediction, loading, recalculating, error, recalculate } =
-    useWateringPrediction(vesselId);
+    useWateringPrediction(vesselId, refreshKey);
   const look = prediction ? lookFor(prediction.status) : null;
 
   return (
     <View style={s.card}>
       <View style={s.head}>
         <View style={s.headLeft}>
-          <Ionicons name="calendar-outline" size={15} color={D.water} />
+          <Image source={ART.calendar} style={{ width: 18 * RATIO.calendar, height: 18 }} accessible={false} />
           <Text style={s.label} numberOfLines={1}>
             NEXT WATERING
           </Text>
@@ -83,24 +91,34 @@ export default function WateringCard({ vesselId }: { vesselId: string }) {
         </View>
       </View>
 
-      {loading ? (
-        <ActivityIndicator style={{ marginVertical: 18 }} color={D.sub} />
-      ) : prediction ? (
-        <>
-          <Text style={s.date}>{formatDate(prediction.predictedDate)}</Text>
-          <Text style={s.sub}>
-            {prediction.daysRemaining <= 0
-              ? "Due now"
-              : `In about ${prediction.daysRemaining} day${prediction.daysRemaining === 1 ? "" : "s"}`}
-            {" · "}
-            {Math.round(prediction.confidence * 100)}% confidence
-          </Text>
-        </>
-      ) : (
-        <Text style={[s.sub, { marginTop: 12 }]}>
-          No prediction yet. Tap the refresh icon to calculate one.
-        </Text>
-      )}
+      {/* The date on the left, Sprout with its calendar on the right */}
+      <View style={s.body}>
+        <View style={{ flex: 1 }}>
+          {loading ? (
+            <ActivityIndicator style={{ marginVertical: 18, alignSelf: "flex-start" }} color={D.sub} />
+          ) : prediction ? (
+            <>
+              <Text style={s.date}>{formatDate(prediction.predictedDate)}</Text>
+              <Text style={s.sub}>
+                {prediction.daysRemaining <= 0
+                  ? "Due now"
+                  : `In about ${prediction.daysRemaining} day${prediction.daysRemaining === 1 ? "" : "s"}`}
+                {" · "}
+                {Math.round(prediction.confidence * 100)}% confidence
+              </Text>
+            </>
+          ) : (
+            <Text style={[s.sub, { marginTop: 8 }]}>
+              No prediction yet. Tap the refresh icon to calculate one.
+            </Text>
+          )}
+        </View>
+        <Image
+          source={ART.sproutCalendar}
+          style={{ width: 84 * RATIO.sproutCalendar, height: 84 }}
+          accessible={false}
+        />
+      </View>
 
       {error ? (
         <Text style={[s.sub, { color: D.redText, marginTop: 8 }]}>{error}</Text>
@@ -113,7 +131,7 @@ const s = StyleSheet.create({
   card: {
     marginHorizontal: 16,
     marginTop: 12,
-    padding: 16,
+    padding: 20,
     backgroundColor: D.card,
     borderRadius: R.card,
     ...SHADOW,
@@ -139,10 +157,11 @@ const s = StyleSheet.create({
   },
   label: {
     fontFamily: F.s,
-    fontSize: 11,
+    fontSize: 13,
     letterSpacing: 0.9,
     color: D.sub,
   },
+  body: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 4 },
   dot: { width: 7, height: 7, borderRadius: 3.5 },
   status: { fontFamily: F.s, fontSize: 12.5 },
   refresh: {
@@ -153,11 +172,11 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   date: {
-    fontFamily: F.d,
-    fontSize: 22,
-    lineHeight: 28,
+    fontFamily: F.x,
+    fontSize: 26,
+    lineHeight: 32,
     color: D.ink,
-    marginTop: 8,
+    marginTop: 4,
   },
-  sub: { fontFamily: F.r, fontSize: 13, lineHeight: 19, color: D.sub },
+  sub: { fontFamily: F.r, fontSize: 15, lineHeight: 21, color: D.sub, marginTop: 2 },
 });

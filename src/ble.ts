@@ -23,10 +23,12 @@ const INTERVAL_UUID = "6f1a000a-5d0c-4c1e-9a52-3c6f1b7a0001";
 const READINGS_UUID = "6f1a000d-5d0c-4c1e-9a52-3c6f1b7a0001";
 const CALIBRATION_UUID ="6f1a000b-5d0c-4c1e-9a52-3c6f1b7a0001";
 const RAW_SOIL_UUID = "6f1a000c-5d0c-4c1e-9a52-3c6f1b7a0001";
+const NETWORKS_UUID = "6f1a000e-5d0c-4c1e-9a52-3c6f1b7a0001";
 
 const CMD_CONNECT = 1;
 const CMD_DISCONNECT = 2;
 const CMD_FORGET = 3;
+const CMD_SCAN = 4;
 
 export type SensorKind = "vessel" | "zone";
 
@@ -66,6 +68,17 @@ export type DeviceInfo = {
 };
 
 export type Subscription = { remove: () => void };
+
+// A Wi-Fi network the board can see. Boards only see 2.4 GHz networks.
+export type WifiSecurity = "open" | "password" | "enterprise";
+export type WifiNetwork = { ssid: string; rssi: number; security: WifiSecurity };
+
+// Signal strength as 1 to 3 bars.
+export function signalBars(rssi: number): 1 | 2 | 3 {
+  if (rssi >= -60) return 3;
+  if (rssi >= -72) return 2;
+  return 1;
+}
 
 const NAME_PREFIX: Record<SensorKind, string> = {
   vessel: "Floracle-Vessel-",
@@ -134,6 +147,13 @@ function mockWatchStatus(
   ];
   return { remove: () => timers.forEach(clearTimeout) };
 }
+
+const MOCK_NETWORKS: WifiNetwork[] = [
+  { ssid: "Greenhouse", rssi: -48, security: "password" },
+  { ssid: "Floracle Guest", rssi: -63, security: "open" },
+  { ssid: "Campus-Secure", rssi: -70, security: "enterprise" },
+  { ssid: "Neighbour 2.4G", rssi: -81, security: "password" },
+];
 
 // A raw reading that drifts around 2500, so the calibration screen can be tried without hardware.
 function mockWatchRawSoil(onRaw: (raw: number) => void): Subscription {
@@ -487,6 +507,55 @@ export function watchRawSoil(device: BleDevice, onRaw: (raw: number) => void): S
   return { remove: () => sub.remove() };
 }
 
+
+const SECURITY_CODES: Record<string, WifiSecurity> = { o: "open", p: "password", e: "enterprise" };
+
+// Parses the NETWORKS characteristic: a state line, then "<rssi>,<o|p|e>,<name>" per network.
+// The name is last and may itself contain commas.
+function parseNetworks(text: string): { state: string; networks: WifiNetwork[] } {
+  const [state = "", ...lines] = text.split("\n");
+  const networks: WifiNetwork[] = [];
+  for (const line of lines) {
+    const first = line.indexOf(",");
+    const second = line.indexOf(",", first + 1);
+    if (first < 0 || second < 0) continue;
+    const rssi = parseInt(line.slice(0, first), 10);
+    const security = SECURITY_CODES[line.slice(first + 1, second)];
+    const ssid = line.slice(second + 1);
+    if (Number.isFinite(rssi) && security && ssid) networks.push({ ssid, rssi, security });
+  }
+  return { state: state.trim(), networks };
+}
+
+// Asks the board to scan for Wi-Fi and returns what it found, strongest first. Returns null when
+// the board's firmware cannot scan, so the app can fall back to typing the network name.
+// Throws if the scan fails or takes too long.
+export async function scanWifiNetworks(
+  device: BleDevice,
+  timeoutMs = 20000,
+): Promise<WifiNetwork[] | null> {
+  if (USE_MOCK_BLE) {
+    await wait(1500);
+    return MOCK_NETWORKS;
+  }
+  try {
+    await read(device, NETWORKS_UUID);
+  } catch {
+    return null; // older firmware without the NETWORKS characteristic
+  }
+  await write(device, COMMAND_UUID, command(CMD_SCAN));
+  const deadline = Date.now() + timeoutMs;
+  // The board marks the list "scanning" before it handles the next request, so a stale list is never read.
+  while (Date.now() < deadline) {
+    await wait(700);
+    const { state, networks } = parseNetworks(await read(device, NETWORKS_UUID));
+    if (state === "done") return networks;
+    if (state !== "scanning") {
+      throw new Error("The sensor could not scan for Wi-Fi. Try again.");
+    }
+  }
+  throw new Error("The Wi-Fi scan took too long. Try again.");
+}
 
 // Finds the board with this sensor ID, connects to it, and checks its ID. The board advertises
 // as "Floracle-Vessel-XXXX" or "Floracle-Zone-XXXX", where XXXX is the last 4 hex digits of its

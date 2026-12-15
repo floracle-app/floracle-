@@ -1,6 +1,6 @@
 {
   "expo": {
-    "backgroundColor": "#15171A",
+    "backgroundColor": "#050506",
     "name": "floracle",
     "slug": "floracle",
     "version": "1.0.0",
@@ -20,7 +20,7 @@
         "android.permission.BLUETOOTH_ADMIN"
       ],
       "adaptiveIcon": {
-        "backgroundColor": "#15171A",
+        "backgroundColor": "#050506",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -37,7 +37,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#15171A",
+          "backgroundColor": "#050506",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200
         }
@@ -45,16 +45,36 @@
       "expo-font",
       "expo-secure-store",
       "expo-video",
+      "./plugins/withoutIosPush",
+      "expo-notifications",
       [
         "react-native-ble-plx",
         {
           "bluetoothAlwaysPermission": "Floracle uses Bluetooth to connect to your plant sensors and set up their Wi-Fi."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "enableSceneSupport": true
+          },
+          "android": {
+            "usesCleartextTraffic": true
+          }
         }
       ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "b61f05ff-e77f-41bb-b147-d72560805923"
+      }
+    },
+    "owner": "bewimsical"
   }
 }

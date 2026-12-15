@@ -17,13 +17,16 @@ import { useFonts } from "expo-font";
 import { DarkTheme, Stack, ThemeProvider } from "expo-router";
 import { useEffect, useState } from "react";
 import { loadApiUrl } from "../config";
+import { loadMockSetting } from "../mock";
+import { restoreSession } from "../session";
+import { D } from "../Components/dashTheme";
 
 const theme = {
   ...DarkTheme,
   colors: {
     ...DarkTheme.colors,
-    background: "#15171A",
-    card: "#15171A",
+    background: D.bg,
+    card: D.bg,
   },
 };
 
@@ -40,22 +43,25 @@ export default function RootLayout() {
     Nunito_900Black,
   });
 
-  const [urlReady, setUrlReady] = useState(false);
+  const [startupReady, setStartupReady] = useState(false);
   useEffect(() => {
-    loadApiUrl().finally(() => setUrlReady(true));
+    // The backend address first, so the restored session's requests go to the right server.
+    Promise.all([loadApiUrl(), loadMockSetting()])
+      .then(restoreSession)
+      .finally(() => setStartupReady(true));
   }, []);
 
-  // Wait for the fonts so text doesn't flash in the wrong typeface, and for the saved
-  // backend address so the first requests use it.
-  // If font loading fails, carry on with system fonts instead of a blank screen.
-  if ((!loaded && !error) || !urlReady) return null;
+  // Wait for the fonts so text doesn't flash in the wrong typeface, for the saved backend
+  // address so the first requests use it, and for the saved sign-in so screens know who
+  // is signed in. If font loading fails, carry on with system fonts instead of a blank screen.
+  if ((!loaded && !error) || !startupReady) return null;
 
   return (
     <ThemeProvider value={theme}>
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: "#15171A" },
+          contentStyle: { backgroundColor: D.bg },
         }}
       />
     </ThemeProvider>

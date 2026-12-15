@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -10,16 +10,20 @@ import {
 } from "react-native";
 import AnimatedWallpaper from "../Components/AnimatedWallpaper";
 import FormField from "../Components/FormField";
+import GoogleAuthButton from "../Components/GoogleAuthButton";
 import KeyboardScreen from "../Components/KeyboardScreen";
 import { WelcomeOverlay } from "../Components/WelcomeOverlay";
-import { D, F, R } from "../Components/dashTheme";
-import { setCurrentProfile, setCurrentUserId } from "../auth";
+import { alpha, D, F, R } from "../Components/dashTheme";
+import { getCurrentUserId } from "../auth";
 import { getApiUrl } from "../config";
-import { loadGarden } from "../store/garden";
+import { completeUserSession } from "../services/userAccount";
 import type { LoginRequest, User } from "../types/api";
 
 export default function Index() {
-  const [welcome, setWelcome] = useState<string | null>(null);
+  // Signed in from a saved session (restored in _layout before this renders): skip the
+  // form. Checked once on mount, so signing in here still plays the welcome animation.
+  const [restored] = useState(() => getCurrentUserId() !== null);
+  const [welcome, setWelcome] = useState<{ name: string; isNewUser: boolean; userId: string } | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -45,10 +49,8 @@ export default function Index() {
         return;
       }
       const user: User = await res.json();
-      setCurrentUserId(String(user.id));
-      setCurrentProfile(user);
-      loadGarden(String(user.id)); // runs during the welcome animation
-      setWelcome(user.firstName ?? "");
+      completeUserSession(user);
+      setWelcome({ name: user.firstName ?? "", isNewUser: false, userId: String(user.id) });
     } catch (e) {
       setError(`Error: ${String(e)}`);
       console.error(e);
@@ -56,6 +58,8 @@ export default function Index() {
       setLoading(false);
     }
   };
+
+  if (restored) return <Redirect href="/dashboard" />;
 
   return (
     <AnimatedWallpaper>
@@ -122,6 +126,14 @@ export default function Index() {
               )}
             </Pressable>
 
+            <GoogleAuthButton
+              disabled={loading || welcome !== null}
+              onSuccess={(user, isNewUser) =>
+                setWelcome({ name: user.firstName ?? "", isNewUser, userId: String(user.id) })
+              }
+              onError={setError}
+            />
+
             <View style={s.divider} />
 
             <Text style={s.legal}>
@@ -153,10 +165,14 @@ export default function Index() {
 
       <WelcomeOverlay
         visible={welcome !== null}
-        variant="signin"
-        title={`Welcome back, ${welcome ?? ""}`}
-        subtitle="Signed in"
-        onDone={() => router.replace("./dashboard")}
+        variant={welcome?.isNewUser ? "welcome" : "signin"}
+        title={welcome?.isNewUser ? "Welcome to Floracle" : `Welcome back, ${welcome?.name ?? ""}`}
+        subtitle={welcome?.isNewUser ? "Let's set up your first zone." : "Signed in"}
+        onDone={() =>
+          welcome?.isNewUser
+            ? router.replace({ pathname: "/onboarding", params: { userId: welcome.userId } })
+            : router.replace("./dashboard")
+        }
       />
     </AnimatedWallpaper>
   );
@@ -234,7 +250,7 @@ const s = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: "rgba(255,255,255,0.10)",
+    backgroundColor: alpha(D.ink, 0.1),
     marginVertical: 4,
   },
   legal: {

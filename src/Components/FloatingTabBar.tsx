@@ -18,7 +18,7 @@ const ICONS: Record<
   [keyof typeof Ionicons.glyphMap, keyof typeof Ionicons.glyphMap]
 > = {
   dashboard: ["home", "home-outline"],
-  plants: ["flower", "flower-outline"],
+  plants: ["medkit", "medkit-outline"],
   discover: ["compass", "compass-outline"],
   settings: ["settings", "settings-outline"],
 };

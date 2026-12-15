@@ -13,6 +13,23 @@ export type OnboardingAnswers = {
 const answersKey = (userId: string) =>
   `floracle_onboarding_answers_v1:${userId}`;
 const doneKey = (userId: string) => `floracle_onboarding_done_v1:${userId}`;
+const tourDoneKey = (userId: string) => `floracle_product_tour_done_v1:${userId}`;
+
+// True once this account has seen or skipped the interactive Dashboard Product Tour.
+export async function hasDoneProductTour(userId: string): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(tourDoneKey(userId))) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export async function markProductTourDone(userId: string | undefined) {
+  if (!userId) return;
+  try {
+    await AsyncStorage.setItem(tourDoneKey(userId), "1");
+  } catch {}
+}
 
 // True once this account has finished or skipped the onboarding.
 export async function hasDoneOnboarding(userId: string): Promise<boolean> {

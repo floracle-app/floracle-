@@ -1,15 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import {
   BleDevice,
   DeviceInfo,
@@ -23,15 +15,15 @@ import {
   requestPermissions,
   sendApiUrl,
   sendDisconnectWifi,
-  sendWifiCredentials,
   startScan,
   stopScan,
   watchStatus,
 } from "../../ble";
 import { D, F, R, SHADOW } from "../../Components/dashTheme";
 import { StepNav } from "../../Components/StepTop";
+import { WifiFields, useWifiForm } from "../../Components/WifiForm";
 import { useWizard } from "../../Components/WizardContext";
-import { getApiUrl, isLocalOnlyUrl, normalizeApiUrl } from "../../config";
+import { normalizeApiUrl } from "../../config";
 
 type Phase = "idle" | "scanning" | "connecting" | "setup";
 
@@ -50,12 +42,6 @@ export default function SensorSetup() {
   const [devices, setDevices] = useState<FoundDevice[]>([]);
   const [device, setDevice] = useState<BleDevice | null>(null);
   const [info, setInfo] = useState<DeviceInfo | null>(null);
-  const [ssid, setSsid] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [username, setUsername] = useState("");
-  const [showEnterprise, setShowEnterprise] = useState(false);
-  const [apiUrl, setApiUrl] = useState(isLocalOnlyUrl(getApiUrl()) ? "" : getApiUrl());
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
@@ -69,6 +55,9 @@ export default function SensorSetup() {
   const paired = joined && (submitted || wifiChoice === "keep");
   const offerReuse = joined && !submitted && wifiChoice === "ask";
   const failed = status.startsWith("failed");
+  const showWifiForm = phase === "setup" && !paired && !offerReuse;
+  const wifi = useWifiForm(device, showWifiForm);
+  const { clear: clearWifi, submit: submitWifi, apiUrl } = wifi;
   const visible = kind ? devices.filter((d) => d.kind === kind) : devices;
 
   // Give the sensor's ID to the setup wizard as soon as the board is on Wi-Fi, so it is kept
@@ -117,7 +106,8 @@ export default function SensorSetup() {
     setStatus("");
     setSubmitted(false);
     setWifiChoice("ask");
-  }, []);
+    clearWifi();
+  }, [clearWifi]);
 
   const pick = useCallback(async (found: FoundDevice) => {
     stopScan();
@@ -142,19 +132,20 @@ export default function SensorSetup() {
   }, [releaseDevice, kind]);
 
   const send = useCallback(async () => {
-    if (!device || !ssid.trim()) return;
+    if (!device) return;
     setError("");
     setSending(true);
     try {
-      await sendApiUrl(device, apiUrl);
-      await sendWifiCredentials(device, ssid.trim(), password, username.trim());
+      await submitWifi();
+      // The board reports "connecting" next. Until then, an earlier "connected" would look like success.
+      setStatus("connecting");
       setSubmitted(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setSending(false);
     }
-  }, [device, ssid, password, username, apiUrl]);
+  }, [device, submitWifi]);
 
   // Keeps the sensor's Wi-Fi. Still points it at this app's backend, because a reused sensor may
   // have been paired against another one and would otherwise send readings where the app can't see them.
@@ -194,7 +185,7 @@ export default function SensorSetup() {
     router.canGoBack() ? router.back() : router.replace("/dashboard");
   }, []);
 
-  const canSend = !!ssid.trim() && !!normalizeApiUrl(apiUrl) && !sending;
+  const canSend = wifi.ready && !sending;
   const waiting = submitted && !joined && !failed;
 
   return (
@@ -309,84 +300,14 @@ export default function SensorSetup() {
               </View>
             )}
 
-            {!paired && !offerReuse && (
+            {showWifiForm && (
               <View style={s.fields}>
-                <Text style={s.fieldLabel}>Wi-Fi network</Text>
-                <TextInput
-                  style={s.input}
-                  value={ssid}
-                  onChangeText={setSsid}
-                  placeholder="Home network name"
-                  placeholderTextColor={D.faint}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-                <Text style={s.hint}>Sensors only work on 2.4 GHz Wi-Fi.</Text>
-
-                <View style={s.fieldRow}>
-                  <Text style={s.fieldLabel}>Password</Text>
-                  <Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={8}>
-                    <Text style={s.toggle}>{showPassword ? "Hide" : "Show"}</Text>
+                <WifiFields form={wifi}>
+                  <Pressable onPress={reset} hitSlop={8} style={s.linkRow}>
+                    <Ionicons name="refresh" size={16} color={D.sub} />
+                    <Text style={s.linkLabel}>Erase this sensor's saved settings</Text>
                   </Pressable>
-                </View>
-                <TextInput
-                  style={s.input}
-                  value={password}
-                  onChangeText={setPassword}
-                  placeholder="Password"
-                  placeholderTextColor={D.faint}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-
-                <Pressable
-                  onPress={() => setShowEnterprise((v) => !v)}
-                  hitSlop={8}
-                  style={s.enterpriseToggle}
-                >
-                  <Ionicons
-                    name={showEnterprise ? "chevron-down" : "chevron-forward"}
-                    size={16}
-                    color={D.sub}
-                  />
-                  <Text style={s.enterpriseLabel}>Enterprise network (school / work)</Text>
-                </Pressable>
-
-                {showEnterprise && (
-                  <>
-                    <Text style={s.fieldLabel}>Username</Text>
-                    <TextInput
-                      style={s.input}
-                      value={username}
-                      onChangeText={setUsername}
-                      placeholder="Leave blank for home Wi-Fi"
-                      placeholderTextColor={D.faint}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                    />
-                  </>
-                )}
-
-                <Text style={s.fieldLabel}>Backend URL</Text>
-                <TextInput
-                  style={s.input}
-                  value={apiUrl}
-                  onChangeText={setApiUrl}
-                  placeholder="http://192.168.1.20:8080"
-                  placeholderTextColor={D.faint}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  keyboardType="url"
-                />
-                <Text style={s.hint}>
-                  Use your computer's address on this Wi-Fi, not localhost.
-                </Text>
-
-                <Pressable onPress={reset} hitSlop={8} style={s.enterpriseToggle}>
-                  <Ionicons name="refresh" size={16} color={D.sub} />
-                  <Text style={s.enterpriseLabel}>Erase this sensor's saved settings</Text>
-                </Pressable>
+                </WifiFields>
               </View>
             )}
 
@@ -504,23 +425,8 @@ const s = StyleSheet.create({
   statusText: { fontFamily: F.r, fontSize: 14, color: D.sub, marginTop: 2 },
 
   fields: { marginHorizontal: 24, marginTop: 16, gap: 6 },
-  fieldLabel: { fontFamily: F.s, fontSize: 14, color: D.sub, marginTop: 8 },
-  fieldRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginTop: 8 },
-  hint: { fontFamily: F.r, fontSize: 13, color: D.faint },
-  input: {
-    height: 52,
-    backgroundColor: D.raised,
-    borderWidth: 1.5,
-    borderColor: D.line,
-    borderRadius: R.tile,
-    paddingHorizontal: 16,
-    fontSize: 17,
-    fontFamily: F.r,
-    color: D.ink,
-  },
-  toggle: { fontFamily: F.m, fontSize: 14, color: D.primary },
-  enterpriseToggle: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 12 },
-  enterpriseLabel: { fontFamily: F.r, fontSize: 14, color: D.sub },
+  linkRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 12 },
+  linkLabel: { fontFamily: F.r, fontSize: 14, color: D.sub },
 
   error: { fontFamily: F.r, fontSize: 14, color: D.redText, marginHorizontal: 24, marginTop: 12 },
 
@@ -551,3 +457,4 @@ const s = StyleSheet.create({
   skipBtn: { alignSelf: "center", paddingVertical: 4 },
   skipText: { fontFamily: F.m, fontSize: 15, color: D.sub },
 });
+

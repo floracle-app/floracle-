@@ -21,6 +21,7 @@ import {
 } from 'react-native-svg';
 
 import rawBeams from '../../assets/beam-paths.json';
+import { D } from "./dashTheme";
 
 function useIsFocused(): boolean {
   const [focused, setFocused] = useState(true);
@@ -424,7 +425,7 @@ export default function AnimatedWallpaper({ children, dim }: { children?: ReactN
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 const s = StyleSheet.create({
-  root:    { flex: 1, backgroundColor: '#15171A' },
+  root:    { flex: 1, backgroundColor: D.bg },
   image:   { position: 'absolute', top: 0, left: 0, width: SW, height: IMG_DISPLAY_H },
   svgWrap: { position: 'absolute', top: 0, left: 0, width: SW, height: Math.min(IMG_DISPLAY_H, SH), overflow: 'hidden' },
 });
