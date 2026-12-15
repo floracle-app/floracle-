@@ -140,6 +140,7 @@ export default function ConfirmStep() {
         vesselSensorId: sensorId,
         vesselName: data.vesselName ?? "",
         plant: p,
+        photoUrl: data.photoUri,
         size,
       });
       clearPendingZone();

@@ -27,6 +27,30 @@ export function nextNudgeTime(current: string | null | undefined): NudgeTime {
   return NUDGE_CYCLE[(idx + 1) % NUDGE_CYCLE.length];
 }
 
+export type AlertMode = "off" | "on" | "morning" | "evening";
+export const ALERT_LABEL: Record<AlertMode, string> = {
+  off: "Off", on: "On", morning: "Morning", evening: "Night",
+};
+
+// What the Alert notifications row shows for the stored setting. null while it is still loading.
+export function alertModeFor(nudgeTime: string | null | undefined, enabled: boolean | null | undefined): AlertMode | null {
+  if (enabled === null || enabled === undefined) return null;
+  if (!enabled || nudgeTime === "never") return "off";
+  if (nudgeTime === "morning" || nudgeTime === "evening") return nudgeTime;
+  return "on";
+}
+
+// Off -> On -> Morning -> Night -> Off
+export function nextAlertMode(mode: AlertMode): AlertMode {
+  return { off: "on", on: "morning", morning: "evening", evening: "off" }[mode] as AlertMode;
+}
+
+export function alertSettingFor(mode: AlertMode): { enabled: boolean; nudgeTime: NudgeTime } {
+  if (mode === "off") return { enabled: false, nudgeTime: "never" };
+  if (mode === "on") return { enabled: true, nudgeTime: "only_problems" };
+  return { enabled: true, nudgeTime: mode };
+}
+
 export function alertsEnabledForNudge(nudgeTime: NudgeTime): boolean {
   return nudgeTime !== "never";
 }
