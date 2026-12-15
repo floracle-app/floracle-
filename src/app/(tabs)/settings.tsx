@@ -9,7 +9,7 @@ import { clearCurrentUserId } from "../../auth";
 import { useApiUrl } from "../../config";
 import { clearUserId } from "../../session";
 import { resetGarden } from "../../store/garden";
-import { useNotificationSetting } from "../../Components/useNotificationSetting";
+import { ALERT_LABEL, useNotificationSetting } from "../../Components/useNotificationSetting";
 
 type RowProps = {
   icon: keyof typeof Ionicons.glyphMap;
@@ -40,7 +40,7 @@ function Row({ icon, label, value, onPress, destructive }: RowProps) {
 export default function Settings() {
   const { top } = useSafeAreaInsets();
   const tabBarSpace = useTabBarSpace();
-  const { enabled: notifOn, toggle: toggleNotif } = useNotificationSetting();
+  const { mode: alertMode, cycle: cycleAlerts } = useNotificationSetting();
   const apiUrl = useApiUrl();
   const handleLogout = async () => {
     clearCurrentUserId();
@@ -70,8 +70,8 @@ export default function Settings() {
           <Row icon="lock-closed-outline" label="Change password" />
           <View style={s.divider} />
           <Row icon="mail-outline" label="Alert notifications"
-               value={notifOn === null ? "…" : notifOn ? "On" : "Off"}
-               onPress={toggleNotif} />
+               value={alertMode === null ? "…" : ALERT_LABEL[alertMode]}
+               onPress={cycleAlerts} />
         </View>
 
         <Text style={s.section}>Garden</Text>
