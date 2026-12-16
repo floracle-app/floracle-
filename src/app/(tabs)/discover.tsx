@@ -18,7 +18,6 @@ export default function Discover() {
           <SproutImage
             pose="explorer"
             size={96}
-            float
             style={{ marginBottom: 16, opacity: touring ? 0 : 1 }}
           />
           <Text style={s.title}>Discover</Text>

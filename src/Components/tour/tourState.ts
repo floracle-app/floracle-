@@ -101,8 +101,7 @@ export function scrollDeltaFor(r: Rect, view: { top: number; bottom: number }, a
 }
 
 // SVG path: the whole screen with a rounded hole. Drawn with fillRule="evenodd", so the hole
-// stays clear and everything else is dimmed. Drawn once per spot, never animated (redrawing a
-// full-screen SVG every frame is what made the first animated version stutter on Android).
+// stays clear and everything else is dimmed.
 export function cutoutPath(win: Size, f: Rect, radius: number): string {
   const r = Math.max(0, Math.min(radius, f.width / 2, f.height / 2));
   const { x, y, width: w, height: h } = f;

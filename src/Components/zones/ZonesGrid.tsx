@@ -8,7 +8,6 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { GardenZone } from "../../store/garden";
 import { D, F, R, SIZE, alpha } from "../dashTheme";
-import { PressScale } from "../motion";
 
 const GAP = 12;
 
@@ -48,7 +47,7 @@ function ZoneCard({ zone, width }: { zone: GardenZone; width: number }) {
   const count = zone.vessels.length;
   return (
     // Opens the zone's own page (src/app/zone/[id].tsx).
-    <PressScale
+    <Pressable
       onPress={() =>
         router.push({ pathname: "/zone/[id]", params: { id: zone.id } } as Href)
       }
@@ -84,7 +83,7 @@ function ZoneCard({ zone, width }: { zone: GardenZone; width: number }) {
           </Text>
         </View>
       </View>
-    </PressScale>
+    </Pressable>
   );
 }
 

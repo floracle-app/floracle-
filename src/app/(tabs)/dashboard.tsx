@@ -11,10 +11,8 @@ import {
   Text,
   View,
 } from "react-native";
-import Animated, { Easing, FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTabBarSpace } from "../../Components/FloatingTabBar";
-import { PressScale, PulseHalo } from "../../Components/motion";
 import { alpha, D, F, R, SHADOW, SIZE } from "../../Components/dashTheme";
 import { ART, RATIO } from "../../Components/plantPageArt";
 import { useAlerts } from "../../Components/useAlerts";
@@ -35,11 +33,6 @@ import {
 } from "../../store/garden";
 
 const LOGO = require("../../../assets/images/updated_floracle_logo.png");
-
-// Home's sections slide up into place one after another when Home first opens
-// (skipped under Reduce Motion). Short, so everything has settled before the walkthrough measures.
-// A plain eased glide (not a spring): cheaper per frame and steadier while Home is still loading.
-const rise = (i: number) => FadeInDown.duration(300).delay(i * 50).easing(Easing.out(Easing.cubic));
 
 const today = new Date().toLocaleDateString("en-GB", {
   weekday: "long",
@@ -79,17 +72,15 @@ function IconBtn({
   onPress?: () => void;
 }) {
   return (
-    <PressScale
-      scaleTo={0.9}
+    <Pressable
       onPress={onPress}
       accessibilityLabel={label}
       accessibilityRole="button"
       style={({ pressed }) => [s.iconBtn, pressed && { backgroundColor: D.raised }]}
     >
       <Ionicons name={name} size={SIZE.icon} color={D.ink} />
-      {dot ? <PulseHalo size={8} color={D.primary} style={{ top: 9, right: 10 }} /> : null}
       {dot ? <View style={s.iconDot} /> : null}
-    </PressScale>
+    </Pressable>
   );
 }
 
@@ -105,7 +96,7 @@ function PotTile({
   captionColor?: string;
 }) {
   return (
-    <PressScale
+    <Pressable
       onPress={() =>
         router.push({ pathname: "/vessel/[id]", params: { id: v.id } } as Href)
       }
@@ -126,7 +117,7 @@ function PotTile({
       <Text style={[s.tileCaption, { color: captionColor }]} numberOfLines={1}>
         {caption}
       </Text>
-    </PressScale>
+    </Pressable>
   );
 }
 
@@ -194,7 +185,7 @@ function PlantTiles({
           <View key={v.id}>{tile}</View>
         );
       })}
-      <PressScale
+      <Pressable
         {...addTarget}
         onPress={onAdd}
         style={({ pressed }) => [s.tile, pressed && { backgroundColor: D.raised }]}
@@ -206,7 +197,7 @@ function PlantTiles({
         </View>
         <Text style={s.tileName}>Add</Text>
         <Text style={s.tileCaption}> </Text>
-      </PressScale>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -381,7 +372,7 @@ export default function Dashboard() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={D.sub} />
         }
       >
-        <Animated.View entering={rise(0)} style={s.topBar}>
+        <View style={s.topBar}>
           {/* Floracle mark + name (as on the login screen), with today's date underneath */}
           <View style={s.brand} accessibilityRole="header" accessible>
             <Image source={LOGO} style={s.brandLogo} accessible={false} />
@@ -411,90 +402,82 @@ export default function Dashboard() {
               onPress={() => router.push("/(tabs)/settings")}
             />
           </View>
-        </Animated.View>
+        </View>
 
-        <Animated.View entering={rise(1)}>
-          <View {...weatherTarget}>
-            <WeatherCard weather={weather} noZip={!getCurrentZipcode()} />
-          </View>
-        </Animated.View>
+        <View {...weatherTarget}>
+          <WeatherCard weather={weather} noZip={!getCurrentZipcode()} />
+        </View>
 
-        <Animated.View entering={rise(2)}>
-          <PlantTiles zones={zones} refreshKey={tileRefresh} onAdd={() => setAdding(true)} />
-        </Animated.View>
+        <PlantTiles zones={zones} refreshKey={tileRefresh} onAdd={() => setAdding(true)} />
 
-        <Animated.View entering={rise(3)}>
-          <View {...attentionTarget} style={{ marginTop: 32 }}>
-            <SectionHead icon="warning-outline" tint={D.primary} title="Needs attention" />
-            {alerts.length === 0 ? (
-              <View style={s.allSet}>
-                <View style={s.checkBox}>
-                  <Ionicons name="checkmark" size={SIZE.icon} color={D.green} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.allSetTitle}>All set</Text>
-                  <Text style={s.body}>
-                    Nothing needs you right now. Alerts from your sensors show up here.
-                  </Text>
-                </View>
-                {/* Sprout stands at the card's right edge; above the card on Android */}
-                <View style={s.allSetSprout} pointerEvents="none">
-                  <Image
-                    source={ART.sproutCheerful}
-                    style={{ width: SIZE.sprout * RATIO.sproutCheerful, height: SIZE.sprout }}
-                    accessible={false}
-                  />
-                </View>
+        <View {...attentionTarget} style={{ marginTop: 32 }}>
+          <SectionHead icon="warning-outline" tint={D.primary} title="Needs attention" />
+          {alerts.length === 0 ? (
+            <View style={s.allSet}>
+              <View style={s.checkBox}>
+                <Ionicons name="checkmark" size={SIZE.icon} color={D.green} />
               </View>
-            ) : (
-              <Pressable
-                onPress={() => router.push("/alerts" as Href)}
-                accessibilityRole="button"
-                accessibilityLabel="See all alerts"
-              >
-                <View style={s.alerts}>
-                  {alerts.slice(0, 3).map((a, i) => (
+              <View style={{ flex: 1 }}>
+                <Text style={s.allSetTitle}>All set</Text>
+                <Text style={s.body}>
+                  Nothing needs you right now. Alerts from your sensors show up here.
+                </Text>
+              </View>
+              {/* Sprout stands at the card's right edge; above the card on Android */}
+              <View style={s.allSetSprout} pointerEvents="none">
+                <Image
+                  source={ART.sproutCheerful}
+                  style={{ width: SIZE.sprout * RATIO.sproutCheerful, height: SIZE.sprout }}
+                  accessible={false}
+                />
+              </View>
+            </View>
+          ) : (
+            <Pressable
+              onPress={() => router.push("/alerts" as Href)}
+              accessibilityRole="button"
+              accessibilityLabel="See all alerts"
+            >
+              <View style={s.alerts}>
+                {alerts.slice(0, 3).map((a, i) => (
+                  <View
+                    key={a.id}
+                    style={[s.tRow, i < Math.min(alerts.length, 3) - 1 && s.divider]}
+                  >
                     <View
-                      key={a.id}
-                      style={[s.tRow, i < Math.min(alerts.length, 3) - 1 && s.divider]}
-                    >
-                      <View
-                        style={[
-                          s.dot,
-                          {
-                            backgroundColor:
-                              a.severity === "HIGH"
-                                ? D.red
-                                : a.severity === "MEDIUM"
-                                  ? D.orange
-                                  : D.blue,
-                          },
-                        ]}
-                      />
-                      <View style={{ flex: 1 }}>
-                        <Text style={s.itemTitle} numberOfLines={1}>
-                          {a.vesselLabel ? `${a.vesselLabel}: ${a.message}` : a.message}
+                      style={[
+                        s.dot,
+                        {
+                          backgroundColor:
+                            a.severity === "HIGH"
+                              ? D.red
+                              : a.severity === "MEDIUM"
+                                ? D.orange
+                                : D.blue,
+                        },
+                      ]}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.itemTitle} numberOfLines={1}>
+                        {a.vesselLabel ? `${a.vesselLabel}: ${a.message}` : a.message}
+                      </Text>
+                      {a.suggestionTitle ? (
+                        <Text style={s.meta} numberOfLines={1}>
+                          {a.suggestionTitle}
                         </Text>
-                        {a.suggestionTitle ? (
-                          <Text style={s.meta} numberOfLines={1}>
-                            {a.suggestionTitle}
-                          </Text>
-                        ) : null}
-                      </View>
-                      <Ionicons name="chevron-forward" size={SIZE.iconSm + 2} color={D.sub} />
+                      ) : null}
                     </View>
-                  ))}
-                </View>
-              </Pressable>
-            )}
-          </View>
-        </Animated.View>
+                    <Ionicons name="chevron-forward" size={SIZE.iconSm + 2} color={D.sub} />
+                  </View>
+                ))}
+              </View>
+            </Pressable>
+          )}
+        </View>
 
-        <Animated.View entering={rise(4)}>
-          <View {...zonesTarget}>
-            <ZonesGrid zones={zones} />
-          </View>
-        </Animated.View>
+        <View {...zonesTarget}>
+          <ZonesGrid zones={zones} />
+        </View>
       </ScrollView>
 
       <AddSheet visible={adding} zones={zones} onClose={() => setAdding(false)} />

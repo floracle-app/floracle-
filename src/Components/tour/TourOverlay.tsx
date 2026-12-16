@@ -3,24 +3,18 @@
 // the hole, with a small gold arrow pointing at it.
 // The whole layer catches every touch (including the hole), so nothing underneath can be tapped
 // while the tour is open. Only the bubble's buttons respond.
-import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
-  cancelAnimation,
-  Easing,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withDelay,
-  withRepeat,
   withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { alpha, D, R } from "../dashTheme";
-import { Sparkles } from "../motion";
 import SproutBubble from "../sprout/SproutBubble";
 import { SproutImage } from "../sprout/SproutImage";
 import { cutoutPath, guideSpot, type Rect } from "./tourState";
@@ -28,16 +22,6 @@ import type { WalkthroughStep } from "./walkthroughSteps";
 
 const RADIUS = R.tile + 4;
 const DIM = alpha(D.shadow, 0.72);
-
-// Two measurements of the same spot, a few points apart (re-measured after something loaded).
-const near = (a: Rect, b: Rect) =>
-  Math.abs(a.x - b.x) < 24 && Math.abs(a.y - b.y) < 24 &&
-  Math.abs(a.width - b.width) < 24 && Math.abs(a.height - b.height) < 24;
-
-// A light tick on the phone for Next / Back, and a happy buzz for the last "Let's grow!".
-// Fire-and-forget: a phone without haptics just stays quiet.
-const tick = () => void Haptics.selectionAsync().catch(() => {});
-const cheer = () => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
 
 type Props = {
   step: WalkthroughStep;
@@ -60,74 +44,7 @@ export default function TourOverlay({ step, index, total, frame, onNext, onBack,
   }, []);
   const shadeStyle = useAnimatedStyle(() => ({ opacity: shade.value }));
 
-  // Smoothness: the dim layer is one full-screen SVG, which is costly to redraw on Android. So it
-  // is drawn once per spot (from `hole`, plain state), never per frame. Everything that moves is
-  // only faded, slid or scaled, which the phone's graphics chip does almost for free:
-  // - between spots, a dim patch fades in over the old hole (it "fills in"), the SVG swaps to
-  //   the new hole while it's covered, then the patch fades away there (it "clears");
-  // - the gold ring pops in with a little overshoot; its glow breathes by scaling, not resizing.
-  const [hole, setHole] = useState<Rect | null>(null);
-  const holeRef = useRef<Rect | null>(null);
-  const fill = useSharedValue(1); // 1 = the hole is covered by the dim patch
-  const ringIn = useSharedValue(0);
-  useEffect(() => {
-    const fade = reduceMotion ? 0 : 170;
-    const reveal = () => {
-      fill.value = withDelay(reduceMotion ? 0 : 40, withTiming(0, { duration: reduceMotion ? 0 : 260, easing: Easing.out(Easing.cubic) }));
-      ringIn.value = reduceMotion
-        ? withTiming(1, { duration: 0 })
-        : withDelay(40, withTiming(1, { duration: 380, easing: Easing.out(Easing.back(2)) }));
-    };
-    const swap = (next: Rect | null) => {
-      holeRef.current = next;
-      setHole(next);
-      if (next) reveal();
-    };
-
-    if (frame === undefined) {
-      // Looking for the next spot (maybe scrolling or switching tabs): fill the old hole in.
-      fill.value = withTiming(1, { duration: fade });
-      ringIn.value = withTiming(0, { duration: fade * 0.7 });
-      return;
-    }
-    // The same spot re-measured a few points off (a card finished loading): just follow it.
-    const old = holeRef.current;
-    if (frame && old && fill.value < 0.05 && near(old, frame)) {
-      holeRef.current = frame;
-      setHole(frame);
-      return;
-    }
-    // Let the old hole finish filling in, then swap and clear the new one.
-    const wait = Math.round((1 - fill.value) * fade);
-    fill.value = withTiming(1, { duration: wait });
-    ringIn.value = withTiming(0, { duration: wait });
-    const t = setTimeout(() => swap(frame), wait);
-    return () => clearTimeout(t);
-  }, [frame?.x, frame?.y, frame?.width, frame?.height, frame === null, frame === undefined]);
-
-  const d = hole ? cutoutPath(win, hole, RADIUS) : `M0 0H${win.width}V${win.height}H0Z`;
-  const patchStyle = useAnimatedStyle(() => ({ opacity: fill.value }));
-  const ringStyle = useAnimatedStyle(() => ({
-    opacity: Math.min(1, ringIn.value),
-    transform: [{ scale: 1.08 - 0.08 * ringIn.value }],
-  }));
-
-  // A soft gold glow that breathes out from the ring, so the eye lands on the spot. Grows by the
-  // same few points on every side (separate x and y scales), so a wide card doesn't stretch it.
-  const breath = useSharedValue(0);
-  useEffect(() => {
-    if (reduceMotion) return;
-    breath.value = withRepeat(withTiming(1, { duration: 1600, easing: Easing.out(Easing.quad) }), -1, false);
-    return () => cancelAnimation(breath);
-  }, [reduceMotion]);
-  const hw = Math.max(1, hole?.width ?? 1);
-  const hh = Math.max(1, hole?.height ?? 1);
-  const glowStyle = useAnimatedStyle(() => ({
-    opacity: Math.min(1, ringIn.value) * 0.55 * (1 - breath.value),
-    transform: [{ scaleX: 1 + (20 * breath.value) / hw }, { scaleY: 1 + (20 * breath.value) / hh }],
-  }));
-  const at = hole ? { left: hole.x, top: hole.y, width: hole.width, height: hole.height } : null;
-
+  const d = frame ? cutoutPath(win, frame, RADIUS) : `M0 0H${win.width}V${win.height}H0Z`;
   // A step whose spot is missing (no plants yet, say) uses its fallback words.
   const text = frame === null && step.target ? (step.fallbackText ?? step.text) : step.text;
   const isLast = index === total - 1;
@@ -141,12 +58,11 @@ export default function TourOverlay({ step, index, total, frame, onNext, onBack,
       <Svg width={win.width} height={win.height} style={StyleSheet.absoluteFill} pointerEvents="none">
         <Path d={d} fill={DIM} fillRule="evenodd" />
       </Svg>
-      {at ? (
-        <>
-          <Animated.View pointerEvents="none" style={[st.patch, at, patchStyle]} />
-          {reduceMotion ? null : <Animated.View pointerEvents="none" style={[st.glow, at, glowStyle]} />}
-          <Animated.View pointerEvents="none" style={[st.ring, at, ringStyle]} />
-        </>
+      {frame ? (
+        <View
+          pointerEvents="none"
+          style={[st.ring, { left: frame.x, top: frame.y, width: frame.width, height: frame.height }]}
+        />
       ) : null}
 
       {/* Waits until the spot is found, so Sprout never lands on top of it. A new key per step
@@ -159,19 +75,8 @@ export default function TourOverlay({ step, index, total, frame, onNext, onBack,
           text={text}
           step={{ index, total }}
           nextLabel={isLast ? "Let's grow!" : "Next"}
-          celebrate={isLast}
-          onNext={() => {
-            (isLast ? cheer : tick)();
-            onNext();
-          }}
-          onBack={
-            index > 0
-              ? () => {
-                  tick();
-                  onBack();
-                }
-              : undefined
-          }
+          onNext={onNext}
+          onBack={index > 0 ? onBack : undefined}
           onSkip={onSkip}
           reduceMotion={reduceMotion}
         />
@@ -191,7 +96,6 @@ function SproutGuide({
   text,
   step,
   nextLabel,
-  celebrate,
   onNext,
   onBack,
   onSkip,
@@ -202,7 +106,6 @@ function SproutGuide({
   text: string;
   step: { index: number; total: number };
   nextLabel: string;
-  celebrate: boolean;
   onNext: () => void;
   onBack?: () => void;
   onSkip: () => void;
@@ -247,28 +150,6 @@ function SproutGuide({
     transform: [{ translateY: reduceMotion ? 0 : (1 - enter.value) * from }],
   }));
 
-  // Sprout pops up from its pot a beat after the bubble arrives.
-  const pop = useSharedValue(reduceMotion ? 1 : 0.6);
-  useEffect(() => {
-    if (!h || reduceMotion) return;
-    pop.value = withSpring(1, { damping: 9, stiffness: 220, mass: 0.7 });
-  }, [h > 0]);
-  const popStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: pop.value }],
-  }));
-
-  // The arrow nudges towards the spot, over and over, like a finger tapping on it.
-  const nudge = useSharedValue(0);
-  useEffect(() => {
-    if (reduceMotion) return;
-    nudge.value = withRepeat(withTiming(1, { duration: 650, easing: Easing.inOut(Easing.quad) }), -1, true);
-    return () => cancelAnimation(nudge);
-  }, [reduceMotion]);
-  const toward = spot.side === "above" ? 1 : -1; // down when the spot is below the arrow
-  const nudgeStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: toward * 4 * nudge.value }],
-  }));
-
   // The arrow only shows when there's a real gap between the guide and the spot (on a very
   // short screen the guide can be pushed against it).
   const gapOk =
@@ -293,22 +174,17 @@ function SproutGuide({
       }}
     >
       {gapOk && spot.side !== "center" ? (
-        <Animated.View
+        <Svg
+          width={ARROW_W}
+          height={ARROW_H}
           pointerEvents="none"
-          style={[{ position: "absolute", left: spot.arrowX - SIDE_L - ARROW_W / 2, top: arrowTop }, nudgeStyle]}
+          style={{ position: "absolute", left: spot.arrowX - SIDE_L - ARROW_W / 2, top: arrowTop }}
         >
-          <Svg width={ARROW_W} height={ARROW_H}>
-            <Path d={arrowPath} fill={D.primary} />
-          </Svg>
-        </Animated.View>
+          <Path d={arrowPath} fill={D.primary} />
+        </Svg>
       ) : null}
       <View style={[st.row, spot.sproutRight && st.rowRight]}>
-        {/* Grows from the bottom (its pot), bobs while talking, and on the last step a burst of
-            sparkles flies out around it. */}
-        <Animated.View style={[{ transformOrigin: "bottom" }, popStyle]}>
-          <SproutImage pose={pose} size={size} float />
-          {celebrate && h > 0 ? <Sparkles colors={[D.primary, D.green, D.ink]} reach={size * 0.85} /> : null}
-        </Animated.View>
+        <SproutImage pose={pose} size={size} />
         {/* Lifted so the tail points at Sprout's face, not the pot. */}
         <View style={{ flex: 1, marginBottom: Math.round(size * 0.3) }}>
           <SproutBubble
@@ -333,18 +209,6 @@ const st = StyleSheet.create({
     borderRadius: RADIUS,
     borderWidth: 2,
     borderColor: D.primary,
-  },
-  glow: {
-    position: "absolute",
-    borderRadius: RADIUS,
-    borderWidth: 3,
-    borderColor: D.primary,
-  },
-  // Covers the hole with exactly the dim colour while it swaps to the next spot.
-  patch: {
-    position: "absolute",
-    borderRadius: RADIUS,
-    backgroundColor: DIM,
   },
   guide: { position: "absolute", left: SIDE_L, right: SIDE_R },
   row: { flexDirection: "row", alignItems: "flex-end" },
