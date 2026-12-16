@@ -1,6 +1,6 @@
 // Sprout's speech bubble: the words, plus optional step dots and Back / Next / Skip buttons.
 // Used by the walkthrough; works on its own for a single tip too (pass only text and onNext).
-// The tail on its lower-left edge points at Sprout, who stands to its left (see SproutImage).
+// The tail on its lower edge points at Sprout, who stands to its left (or right, with tail="right").
 import { forwardRef } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -17,15 +17,16 @@ type Props = {
   nextLabel?: string;
   onBack?: () => void; // hidden when missing
   onSkip?: () => void; // hidden when missing
+  tail?: "left" | "right"; // which side Sprout stands on; default left
 };
 
 const SproutBubble = forwardRef<Text, Props>(function SproutBubble(
-  { text, step, onNext, nextLabel = "Next", onBack, onSkip },
+  { text, step, onNext, nextLabel = "Next", onBack, onSkip, tail = "left" },
   textRef,
 ) {
   const label = step ? `Step ${step.index + 1} of ${step.total}` : null;
   return (
-    <View style={st.wrap}>
+    <View style={[st.wrap, tail === "right" && st.wrapRight]}>
       <View style={st.bubble}>
         {label || onSkip ? (
           <View style={st.top}>
@@ -90,8 +91,13 @@ const SproutBubble = forwardRef<Text, Props>(function SproutBubble(
         ) : null}
       </View>
 
-      {/* Tail: points left and down, towards Sprout's face. */}
-      <Svg width={TAIL_W + 2} height={TAIL_H} style={st.tail} pointerEvents="none">
+      {/* Tail: points down and out to the side, towards Sprout's face. */}
+      <Svg
+        width={TAIL_W + 2}
+        height={TAIL_H}
+        style={tail === "right" ? st.tailRight : st.tail}
+        pointerEvents="none"
+      >
         <Path d={`M${TAIL_W + 2} 0 Q4 ${TAIL_H * 0.55} 0 ${TAIL_H} Q8 ${TAIL_H * 0.8} ${TAIL_W + 2} ${TAIL_H * 0.75} Z`} fill={D.card} />
       </Svg>
     </View>
@@ -102,6 +108,7 @@ export default SproutBubble;
 
 const st = StyleSheet.create({
   wrap: { flex: 1, marginLeft: TAIL_W - 2 },
+  wrapRight: { marginLeft: 0, marginRight: TAIL_W - 2 },
   bubble: {
     backgroundColor: D.card,
     borderRadius: R.tile + 4,
@@ -111,6 +118,7 @@ const st = StyleSheet.create({
     ...SHADOW,
   },
   tail: { position: "absolute", left: -TAIL_W, bottom: 26 },
+  tailRight: { position: "absolute", right: -TAIL_W, bottom: 26, transform: [{ scaleX: -1 }] },
   top: {
     flexDirection: "row",
     alignItems: "center",

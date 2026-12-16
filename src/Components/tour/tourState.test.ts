@@ -5,7 +5,8 @@ import {
   cutoutPath,
   isOnScreen,
   parseSavedStep,
-  placementFor,
+  guideSpot,
+  GUIDE_GAP,
   scrollDeltaFor,
   shouldAutoStart,
   spotlightFrame,
@@ -47,10 +48,38 @@ test("only measured, on-screen targets count", () => {
   assert.equal(isOnScreen({ x: 10, y: 100, width: 100, height: 40 }, WIN), true);
 });
 
-test("Sprout goes opposite the target, or in the middle without one", () => {
-  assert.equal(placementFor(null, WIN), "center");
-  assert.equal(placementFor({ x: 0, y: 100, width: 390, height: 120 }, WIN), "bottom");
-  assert.equal(placementFor({ x: 0, y: 760, width: 390, height: 60 }, WIN), "top");
+const SAFE = { top: 50, bottom: 810 };
+const GX = { left: 10, right: 378 };
+
+test("Sprout sits right next to the spot, on the side facing the middle", () => {
+  // Spot near the top: guide just under it.
+  const a = guideSpot({ x: 16, y: 100, width: 358, height: 120 }, 200, WIN, SAFE, GX);
+  assert.equal(a.side, "below");
+  assert.equal(a.top, 220 + GUIDE_GAP);
+  // Spot near the bottom: guide just over it.
+  const b = guideSpot({ x: 16, y: 600, width: 358, height: 100 }, 200, WIN, SAFE, GX);
+  assert.equal(b.side, "above");
+  assert.equal(b.top, 600 - GUIDE_GAP - 200);
+  // Nothing to point at: middle of the screen.
+  assert.equal(guideSpot(null, 200, WIN, SAFE, GX).side, "center");
+});
+
+test("Sprout switches sides when the preferred side is too small, and stays on screen", () => {
+  // Top-half spot with too little room under it (a short usable band): goes above instead.
+  const a = guideSpot({ x: 16, y: 300, width: 358, height: 100 }, 200, WIN, { top: 50, bottom: 600 }, GX);
+  assert.equal(a.side, "above");
+  // Neither side fits: the roomier side, clamped inside the safe band.
+  const b = guideSpot({ x: 16, y: 200, width: 358, height: 400 }, 300, WIN, SAFE, GX);
+  assert.ok(b.top >= SAFE.top && b.top + 300 <= SAFE.bottom);
+});
+
+test("arrow points at the spot's middle, Sprout moves right for spots on the right", () => {
+  const right = guideSpot({ x: 300, y: 760, width: 60, height: 50 }, 200, WIN, SAFE, GX);
+  assert.equal(right.arrowX, 330);
+  assert.equal(right.sproutRight, true);
+  const left = guideSpot({ x: 0, y: 100, width: 20, height: 50 }, 200, WIN, SAFE, GX);
+  assert.equal(left.arrowX, GX.left + 28); // kept over the guide
+  assert.equal(left.sproutRight, false);
 });
 
 test("spotlight is padded, kept on screen and capped in height", () => {
