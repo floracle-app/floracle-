@@ -17,6 +17,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { alpha, D, F, R, SHADOW } from "../Components/dashTheme";
 import { SproutArt, type SproutPose } from "../Components/SproutArt";
+import { SproutImage, type SproutPoseKey } from "../Components/sprout/SproutImage";
 import { useZones } from "../store/garden";
 import { entryLabel, type SensorLine } from "./healthResult";
 import type { HealthEntry } from "./healthStore";
@@ -317,14 +318,18 @@ export function HistoryTimeline({
 
 // ── States: a plain card with Sprout and one button ───────────────────────────
 
+// Pass `pose` for the painted Sprout used across Plant Clinic, or `sticker` for a sticker pose
+// (only the daily-limit card uses one, drawn at 96 pt to stay sharp).
 export function StateView({
   pose,
+  sticker,
   title,
   body,
   button,
   onPress,
 }: {
-  pose: SproutPose;
+  pose?: SproutPose;
+  sticker?: SproutPoseKey;
   title: string;
   body: string;
   button: string;
@@ -333,7 +338,11 @@ export function StateView({
   return (
     <HealthPage footer={<PrimaryButton label={button} onPress={onPress} />}>
       <View style={h.stateCenter}>
-        <SproutArt pose={pose} height={176} />
+        {sticker ? (
+          <SproutImage pose={sticker} size={96} />
+        ) : pose ? (
+          <SproutArt pose={pose} height={176} />
+        ) : null}
         <Card style={{ alignSelf: "stretch", marginTop: 16, alignItems: "center" }}>
           <Text style={h.stateTitle}>{title}</Text>
           <Text style={h.stateBody}>{body}</Text>

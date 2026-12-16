@@ -188,9 +188,12 @@ export default function AlertsScreen() {
                 {resolveError ? <Text style={s.errorText}>{resolveError}</Text> : null}
 
                 {status === "error" && alerts.length === 0 ? (
-                    <Text style={s.empty}>
-                        Can't reach the server right now. Check that the API is running.
-                    </Text>
+                    <View style={s.emptyBox}>
+                        <SproutImage pose="rain" size={72} />
+                        <Text style={s.empty}>
+                            Can't reach the server right now. Check that the API is running.
+                        </Text>
+                    </View>
                 ) : alerts.length === 0 && status === "ok" ? (
                     <View style={s.emptyBox}>
                         {showResolved ? (

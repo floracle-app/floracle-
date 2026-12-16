@@ -274,7 +274,7 @@ export default function HealthCheck() {
     if (state.error === "limit") {
       return (
         <StateView
-          pose={SPROUT_HEALTH_POSES.notSure}
+          sticker="sleeping"
           title="Limit reached for today"
           body="You've used today's health checks on this phone. Come back tomorrow to check again."
           button="Back to plant"

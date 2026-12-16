@@ -152,8 +152,8 @@ moment, never above its crisp size. Approved Dec 15.
 | Zone page, "No plants yet." | invite to add a plant | `babySprout` | 88 pt | Built |
 | Discover tab, above **Find your plant** | the matchmaker | `explorer` | 96 pt | Built (replaces the compass circle; hidden during the walkthrough) |
 | Discover quiz results, no matches | "Nothing matched; try other answers" | `confused` | 88 pt | Built |
-| Health check daily limit reached | "Back tomorrow" | `sleeping` | 96 pt | **On hold**: that card already shows the painted Sprout |
-| Network error ("Can't reach the Floracle server") | error card | `rain` | 72 pt | **On hold**: no such card on login or Home; see section 8 |
+| Health check daily limit reached | "Back tomorrow" | `sleeping` | 96 pt | Built: replaces the painted `notSure` Sprout on that card only (the one sticker pose in Plant Clinic) |
+| Network error ("Can't reach the server") | full-screen error states on Alerts and the Discover quiz | `rain` | 72 pt | Built. Not on login/signup: there it's one line inside the form. |
 
 Not touched: Home's existing cheerful Sprout, the plant page, Plant Clinic screens, setup wizard and
 onboarding (they already have painted Sprout, and mixing styles looks off), and every chart or
