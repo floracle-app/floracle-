@@ -30,7 +30,10 @@ type Light = (typeof LIGHT)[number];
 const LIGHT_OPTIONS = LIGHT.map((l) => ({ key: l, label: l }));
 
 export default function ZoneStep() {
-  const { userId } = useLocalSearchParams<{ userId?: string }>();
+  // intent "zone" = opened from Home's + button: saving the zone is the main action and
+  // adding a plant is the optional extra. Otherwise (onboarding, "Add a plant") it's the reverse.
+  const { userId, intent } = useLocalSearchParams<{ userId?: string; intent?: string }>();
+  const zoneOnly = intent === "zone";
   const { data, setData } = useWizard();
   const existingZones = useZones();
   const isFirstZone = existingZones.length === 0;
@@ -56,13 +59,14 @@ export default function ZoneStep() {
     setSaving(true);
     try {
       await createEmptyZone({ userId: owner, name, sensorId: data.zoneSensorId });
-      router.replace("/dashboard");
+      if (zoneOnly && router.canGoBack()) router.back();
+      else router.replace("/dashboard");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setSaving(false);
     }
-  }, [name, userId, saving, data.zoneSensorId]);
+  }, [name, userId, saving, data.zoneSensorId, zoneOnly]);
 
   const { top, bottom } = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
@@ -126,7 +130,9 @@ export default function ZoneStep() {
           <Text style={s.subtitle}>
             {isFirstZone
               ? "Plants in the same zone share its light and air readings."
-              : "Name the room or area where this plant will live."}
+              : zoneOnly
+                ? "Name the room or area. You can add plants to it any time."
+                : "Name the room or area where this plant will live."}
           </Text>
 
           <View style={{ gap: 12 }}>
@@ -177,12 +183,14 @@ export default function ZoneStep() {
             </Text>
           )}
           <Pressable
-            onPress={saveWithoutPlants}
+            onPress={zoneOnly ? next : saveWithoutPlants}
             disabled={!name.trim() || saving}
             accessibilityRole="button"
             style={[s.link, (!name.trim() || saving) && { opacity: 0.4 }]}
           >
-            <Text style={s.linkText}>{saving ? "Saving..." : "Save zone without plants"}</Text>
+            <Text style={s.linkText}>
+              {zoneOnly ? "Add a plant to it now" : saving ? "Saving..." : "Save zone without plants"}
+            </Text>
           </Pressable>
         </View>
 
@@ -192,9 +200,11 @@ export default function ZoneStep() {
         <View style={s.spacer} />
         <WizardFooter
           index={0}
-          label="Create zone"
-          onPress={next}
+          label={zoneOnly ? "Save zone" : "Create zone"}
+          onPress={zoneOnly ? saveWithoutPlants : next}
           disabled={!name.trim()}
+          loading={zoneOnly && saving}
+          dots={!zoneOnly}
           bottomInset={bottom}
         />
       </ScrollView>

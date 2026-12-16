@@ -12,6 +12,7 @@ type Props = {
   disabled?: boolean;
   loading?: boolean;
   bottomInset: number; // from useSafeAreaInsets, keeps the bar above the system navigation bar
+  dots?: boolean; // false hides the progress dots (a one-screen flow, like adding just a zone)
 };
 
 // Progress dots: the current step stretches into a pill.
@@ -39,13 +40,14 @@ export default function WizardFooter({
   disabled,
   loading,
   bottomInset,
+  dots = true,
 }: Props) {
   const off = disabled || loading || !onPress;
   const grey = disabled || !onPress;
   return (
     <View style={[s.footer, { paddingBottom: bottomInset }]}>
       <View style={s.inner}>
-        <Dots index={index} total={STEPS.length} />
+        {dots && <Dots index={index} total={STEPS.length} />}
         <Pressable
           onPress={onPress}
           disabled={off}

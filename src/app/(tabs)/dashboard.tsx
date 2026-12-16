@@ -383,6 +383,14 @@ export default function Dashboard() {
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <IconBtn
+              name="add"
+              label="Add a zone"
+              onPress={() => {
+                setPendingZone(null);
+                router.push({ pathname: "/setup/zone", params: { intent: "zone" } } as Href);
+              }}
+            />
+            <IconBtn
               name="notifications-outline"
               label={`Alerts, ${alerts.length} open`}
               dot={alerts.length > 0}
