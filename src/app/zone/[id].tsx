@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
 import BackButton from "../../Components/BackButton";
 import { D, F, R, SHADOW } from "../../Components/dashTheme";
+import { SproutImage } from "../../Components/sprout/SproutImage";
 import SensorLink from "../../Components/SensorLink";
 import { useReadings } from "../../Components/useReadings";
 import { useZones } from "../../store/garden";
@@ -90,7 +91,10 @@ export default function ZoneScreen() {
 
             <Text style={s.section}>Plants in this zone</Text>
             {zone.vessels.length === 0 ? (
-              <Text style={[s.sub, s.pad]}>No plants yet.</Text>
+              <View style={[s.pad, { marginTop: 14 }]}>
+                <SproutImage pose="babySprout" size={88} />
+                <Text style={s.sub}>No plants yet.</Text>
+              </View>
             ) : (
               <View style={s.list}>
                 {zone.vessels.map((v) => (

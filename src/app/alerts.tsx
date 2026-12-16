@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { D, F, R, SHADOW } from "../Components/dashTheme";
+import { SproutImage } from "../Components/sprout/SproutImage";
 import { useAlerts } from "../Components/useAlerts";
 import type { AlertItem, AlertSeverity, AlertType } from "../types/api";
 
@@ -153,9 +154,15 @@ export default function AlertsScreen() {
                     >
                         <Ionicons name="chevron-back" size={22} color={D.ink} />
                     </Pressable>
-                    <Text style={s.screenTitle} accessibilityRole="header">
-                        Alerts
-                    </Text>
+                    <View style={s.titleRow}>
+                        <Text style={s.screenTitle} accessibilityRole="header">
+                            Alerts
+                        </Text>
+                        {/* A small worried Sprout while open alerts need you. */}
+                        {!showResolved && alerts.length > 0 ? (
+                            <SproutImage pose="confused" size={56} />
+                        ) : null}
+                    </View>
                     {status === "loading" ? (
                         <ActivityIndicator size="small" color={D.sub} />
                     ) : (
@@ -186,9 +193,14 @@ export default function AlertsScreen() {
                     </Text>
                 ) : alerts.length === 0 && status === "ok" ? (
                     <View style={s.emptyBox}>
-                        <View style={s.emptyIcon}>
-                            <Ionicons name="checkmark" size={20} color={D.green} />
-                        </View>
+                        {showResolved ? (
+                            <View style={s.emptyIcon}>
+                                <Ionicons name="checkmark" size={20} color={D.green} />
+                            </View>
+                        ) : (
+                            // Nothing open: Sprout is relaxed.
+                            <SproutImage pose="sunglasses" size={96} />
+                        )}
                         <Text style={s.title}>{showResolved ? "Nothing resolved yet" : "All set"}</Text>
                         <Text style={s.empty}>
                             {showResolved
@@ -222,6 +234,7 @@ const s = StyleSheet.create({
         backgroundColor: D.raised,
     },
     screenTitle: { fontFamily: F.x, fontSize: 24, color: D.ink },
+    titleRow: { flexDirection: "row", alignItems: "center", gap: 4 },
     toggle: {
         flexDirection: "row",
         alignSelf: "center",

@@ -142,18 +142,18 @@ safe-area-context, AsyncStorage.
 ## 7. Sprout elsewhere in the app (separate batch, after the tour works)
 
 One Sprout per screen at most, never on dense data screens, never over controls, mood matches the
-moment, never above its crisp size. Proposed placements, each needing your OK:
+moment, never above its crisp size. Approved Dec 15.
 
-| Where | Moment | Pose | Size |
-|---|---|---|---|
-| Alerts screen, no open alerts | "Nothing needs you right now." | `sunglasses` | 96 pt |
-| Alerts screen, list header when alerts exist | small worried Sprout beside the title | `confused` | 56 pt |
-| Sensors list, "No sensors yet" | invite to pair one | `laptop` | 96 pt |
-| Zone page, "No plants yet." | invite to add a plant | `babySprout` | 88 pt |
-| Discover tab, beside **Find your plant** | the matchmaker | `explorer` | 96 pt |
-| Discover quiz results, no matches | "Nothing matched; try other answers" | `confused` | 88 pt |
-| Health check daily limit reached | "Back tomorrow" | `sleeping` | 96 pt |
-| Network error ("Can't reach the Floracle server") | on login/home error card | `rain` | 72 pt |
+| Where | Moment | Pose | Size | Status |
+|---|---|---|---|---|
+| Alerts screen, no open alerts | "Nothing needs you right now." | `sunglasses` | 96 pt | Built (replaces the checkmark; Resolved tab keeps it) |
+| Alerts screen, title row when open alerts exist | small worried Sprout beside the title | `confused` | 56 pt | Built |
+| Sensors list, "No sensors yet" | invite to pair one | `laptop` | 96 pt | Built |
+| Zone page, "No plants yet." | invite to add a plant | `babySprout` | 88 pt | Built |
+| Discover tab, above **Find your plant** | the matchmaker | `explorer` | 96 pt | Built (replaces the compass circle; hidden during the walkthrough) |
+| Discover quiz results, no matches | "Nothing matched; try other answers" | `confused` | 88 pt | Built |
+| Health check daily limit reached | "Back tomorrow" | `sleeping` | 96 pt | **On hold**: that card already shows the painted Sprout |
+| Network error ("Can't reach the Floracle server") | error card | `rain` | 72 pt | **On hold**: no such card on login or Home; see section 8 |
 
 Not touched: Home's existing cheerful Sprout, the plant page, Plant Clinic screens, setup wizard and
 onboarding (they already have painted Sprout, and mixing styles looks off), and every chart or

@@ -2,17 +2,24 @@ import { Ionicons } from "@expo/vector-icons";
 import { Href, router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
-import { alpha, D, F, R } from "../../Components/dashTheme";
-import { useTourTarget } from "../../Components/tour/useTourTarget";
+import { D, F, R } from "../../Components/dashTheme";
+import { SproutImage } from "../../Components/sprout/SproutImage";
+import { useTour, useTourTarget } from "../../Components/tour/useTourTarget";
 
 export default function Discover() {
   const findTarget = useTourTarget("discover.find"); // the walkthrough points at this button
+  // During the walkthrough its own Sprout does the talking, so this one steps aside (kept in
+  // the layout, so the button the tour points at doesn't move).
+  const { active: touring } = useTour();
   return (
       <AnimatedWallpaper>
         <View style={s.center}>
-          <View style={s.iconWrap}>
-            <Ionicons name="compass" size={36} color={D.primary} />
-          </View>
+          {/* Sprout the explorer, ready to match plants to your home. */}
+          <SproutImage
+            pose="explorer"
+            size={96}
+            style={{ marginBottom: 16, opacity: touring ? 0 : 1 }}
+          />
           <Text style={s.title}>Discover</Text>
           <Text style={s.sub}>
             Browse plant care guides, identify species by photo,
@@ -39,17 +46,6 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 40,
-  },
-  iconWrap: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: D.sageSoft,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 22,
-    borderWidth: 1.5,
-    borderColor: alpha(D.sage, 0.3),
   },
   title: {
     fontFamily: F.x,

@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fetchBrowse } from "../Components/browsePlants";
 import type { BrowseFilters } from "../Components/browsePlants";
 import { D, F, R, SHADOW } from "../Components/dashTheme";
+import { SproutImage } from "../Components/sprout/SproutImage";
 import type { Plant } from "../Components/WizardContext";
 
 type Option = {
@@ -265,9 +266,16 @@ export default function Quiz() {
                                         : `${plants.length} ${plants.length === 1 ? "plant" : "plants"} to try`}
                                 </Text>
                                 {plants.length === 0 ? (
-                                    <Text style={s.empty}>
-                                        No plants match all of your answers. Try a different combination.
-                                    </Text>
+                                    <>
+                                        <SproutImage
+                                            pose="confused"
+                                            size={88}
+                                            style={{ alignSelf: "center", marginTop: 20 }}
+                                        />
+                                        <Text style={s.empty}>
+                                            No plants match all of your answers. Try a different combination.
+                                        </Text>
+                                    </>
                                 ) : null}
                                 {plants.slice(0, MAX_SHOWN).map((p) => (
                                     <View key={p.id} style={s.plantCard}>
