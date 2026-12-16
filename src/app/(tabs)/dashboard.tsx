@@ -11,7 +11,7 @@ import {
   Text,
   View,
 } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated, { Easing, FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTabBarSpace } from "../../Components/FloatingTabBar";
 import { PressScale, PulseHalo } from "../../Components/motion";
@@ -38,7 +38,8 @@ const LOGO = require("../../../assets/images/updated_floracle_logo.png");
 
 // Home's sections slide up into place one after another when Home first opens
 // (skipped under Reduce Motion). Short, so everything has settled before the walkthrough measures.
-const rise = (i: number) => FadeInDown.duration(380).delay(i * 70).springify().damping(18);
+// A plain eased glide (not a spring): cheaper per frame and steadier while Home is still loading.
+const rise = (i: number) => FadeInDown.duration(300).delay(i * 50).easing(Easing.out(Easing.cubic));
 
 const today = new Date().toLocaleDateString("en-GB", {
   weekday: "long",

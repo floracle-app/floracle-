@@ -9,10 +9,10 @@ import { AccessibilityInfo, StyleSheet, Text, useWindowDimensions, View } from "
 import Animated, {
   cancelAnimation,
   Easing,
-  useAnimatedProps,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
   withRepeat,
   withSpring,
   withTiming,
@@ -28,8 +28,11 @@ import type { WalkthroughStep } from "./walkthroughSteps";
 
 const RADIUS = R.tile + 4;
 const DIM = alpha(D.shadow, 0.72);
-const GLIDE = { damping: 19, stiffness: 150, mass: 0.9 }; // the hole's spring: a small overshoot
-const AnimatedPath = Animated.createAnimatedComponent(Path);
+
+// Two measurements of the same spot, a few points apart (re-measured after something loaded).
+const near = (a: Rect, b: Rect) =>
+  Math.abs(a.x - b.x) < 24 && Math.abs(a.y - b.y) < 24 &&
+  Math.abs(a.width - b.width) < 24 && Math.abs(a.height - b.height) < 24;
 
 // A light tick on the phone for Next / Back, and a happy buzz for the last "Let's grow!".
 // Fire-and-forget: a phone without haptics just stays quiet.
@@ -57,71 +60,73 @@ export default function TourOverlay({ step, index, total, frame, onNext, onBack,
   }, []);
   const shadeStyle = useAnimatedStyle(() => ({ opacity: shade.value }));
 
-  // The hole (and its ring) live in shared values so they can move smoothly. It starts as the
-  // whole screen, so on opening the dim closes in around the first spot.
-  // While the next spot is being found (the app may be scrolling or switching tabs), the hole
-  // shrinks shut on its own centre; when the spot is found it springs open there. With nothing
-  // to point at, it stays shut.
-  const hx = useSharedValue(0);
-  const hy = useSharedValue(0);
-  const hw = useSharedValue(win.width);
-  const hh = useSharedValue(win.height);
-  const ring = useSharedValue(0);
+  // Smoothness: the dim layer is one full-screen SVG, which is costly to redraw on Android. So it
+  // is drawn once per spot (from `hole`, plain state), never per frame. Everything that moves is
+  // only faded, slid or scaled, which the phone's graphics chip does almost for free:
+  // - between spots, a dim patch fades in over the old hole (it "fills in"), the SVG swaps to
+  //   the new hole while it's covered, then the patch fades away there (it "clears");
+  // - the gold ring pops in with a little overshoot; its glow breathes by scaling, not resizing.
+  const [hole, setHole] = useState<Rect | null>(null);
+  const holeRef = useRef<Rect | null>(null);
+  const fill = useSharedValue(1); // 1 = the hole is covered by the dim patch
+  const ringIn = useSharedValue(0);
   useEffect(() => {
-    if (frame) {
-      const go = (v: typeof hx, to: number) => {
-        v.value = reduceMotion ? to : withSpring(to, GLIDE);
-      };
-      go(hx, frame.x);
-      go(hy, frame.y);
-      go(hw, frame.width);
-      go(hh, frame.height);
-      ring.value = withTiming(1, { duration: reduceMotion ? 0 : 280 });
-    } else {
-      const shut = { duration: reduceMotion ? 0 : 220, easing: Easing.in(Easing.cubic) };
-      hx.value = withTiming(hx.value + hw.value / 2, shut);
-      hy.value = withTiming(hy.value + hh.value / 2, shut);
-      hw.value = withTiming(0, shut);
-      hh.value = withTiming(0, shut);
-      ring.value = withTiming(0, { duration: reduceMotion ? 0 : 140 });
+    const fade = reduceMotion ? 0 : 170;
+    const reveal = () => {
+      fill.value = withDelay(reduceMotion ? 0 : 40, withTiming(0, { duration: reduceMotion ? 0 : 260, easing: Easing.out(Easing.cubic) }));
+      ringIn.value = reduceMotion
+        ? withTiming(1, { duration: 0 })
+        : withDelay(40, withTiming(1, { duration: 380, easing: Easing.out(Easing.back(2)) }));
+    };
+    const swap = (next: Rect | null) => {
+      holeRef.current = next;
+      setHole(next);
+      if (next) reveal();
+    };
+
+    if (frame === undefined) {
+      // Looking for the next spot (maybe scrolling or switching tabs): fill the old hole in.
+      fill.value = withTiming(1, { duration: fade });
+      ringIn.value = withTiming(0, { duration: fade * 0.7 });
+      return;
     }
-  }, [frame?.x, frame?.y, frame?.width, frame?.height, frame === null]);
+    // The same spot re-measured a few points off (a card finished loading): just follow it.
+    const old = holeRef.current;
+    if (frame && old && fill.value < 0.05 && near(old, frame)) {
+      holeRef.current = frame;
+      setHole(frame);
+      return;
+    }
+    // Let the old hole finish filling in, then swap and clear the new one.
+    const wait = Math.round((1 - fill.value) * fade);
+    fill.value = withTiming(1, { duration: wait });
+    ringIn.value = withTiming(0, { duration: wait });
+    const t = setTimeout(() => swap(frame), wait);
+    return () => clearTimeout(t);
+  }, [frame?.x, frame?.y, frame?.width, frame?.height, frame === null, frame === undefined]);
 
-  const W = win.width;
-  const H = win.height;
-  const holeProps = useAnimatedProps(() => ({
-    d: cutoutPath(
-      { width: W, height: H },
-      { x: hx.value, y: hy.value, width: Math.max(0, hw.value), height: Math.max(0, hh.value) },
-      RADIUS,
-    ),
-  }));
+  const d = hole ? cutoutPath(win, hole, RADIUS) : `M0 0H${win.width}V${win.height}H0Z`;
+  const patchStyle = useAnimatedStyle(() => ({ opacity: fill.value }));
   const ringStyle = useAnimatedStyle(() => ({
-    left: hx.value,
-    top: hy.value,
-    width: Math.max(0, hw.value),
-    height: Math.max(0, hh.value),
-    opacity: ring.value,
+    opacity: Math.min(1, ringIn.value),
+    transform: [{ scale: 1.08 - 0.08 * ringIn.value }],
   }));
 
-  // A soft gold glow that breathes out from the ring, so the eye lands on the spot.
+  // A soft gold glow that breathes out from the ring, so the eye lands on the spot. Grows by the
+  // same few points on every side (separate x and y scales), so a wide card doesn't stretch it.
   const breath = useSharedValue(0);
   useEffect(() => {
     if (reduceMotion) return;
     breath.value = withRepeat(withTiming(1, { duration: 1600, easing: Easing.out(Easing.quad) }), -1, false);
     return () => cancelAnimation(breath);
   }, [reduceMotion]);
-  const glowStyle = useAnimatedStyle(() => {
-    const g = 10 * breath.value;
-    return {
-      left: hx.value - g,
-      top: hy.value - g,
-      width: Math.max(0, hw.value) + 2 * g,
-      height: Math.max(0, hh.value) + 2 * g,
-      borderRadius: RADIUS + g,
-      opacity: ring.value * 0.55 * (1 - breath.value),
-    };
-  });
+  const hw = Math.max(1, hole?.width ?? 1);
+  const hh = Math.max(1, hole?.height ?? 1);
+  const glowStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(1, ringIn.value) * 0.55 * (1 - breath.value),
+    transform: [{ scaleX: 1 + (20 * breath.value) / hw }, { scaleY: 1 + (20 * breath.value) / hh }],
+  }));
+  const at = hole ? { left: hole.x, top: hole.y, width: hole.width, height: hole.height } : null;
 
   // A step whose spot is missing (no plants yet, say) uses its fallback words.
   const text = frame === null && step.target ? (step.fallbackText ?? step.text) : step.text;
@@ -134,10 +139,15 @@ export default function TourOverlay({ step, index, total, frame, onNext, onBack,
       accessibilityViewIsModal
     >
       <Svg width={win.width} height={win.height} style={StyleSheet.absoluteFill} pointerEvents="none">
-        <AnimatedPath animatedProps={holeProps} fill={DIM} fillRule="evenodd" />
+        <Path d={d} fill={DIM} fillRule="evenodd" />
       </Svg>
-      {reduceMotion ? null : <Animated.View pointerEvents="none" style={[st.glow, glowStyle]} />}
-      <Animated.View pointerEvents="none" style={[st.ring, ringStyle]} />
+      {at ? (
+        <>
+          <Animated.View pointerEvents="none" style={[st.patch, at, patchStyle]} />
+          {reduceMotion ? null : <Animated.View pointerEvents="none" style={[st.glow, at, glowStyle]} />}
+          <Animated.View pointerEvents="none" style={[st.ring, at, ringStyle]} />
+        </>
+      ) : null}
 
       {/* Waits until the spot is found, so Sprout never lands on top of it. A new key per step
           makes Sprout slide in again. */}
@@ -326,8 +336,15 @@ const st = StyleSheet.create({
   },
   glow: {
     position: "absolute",
+    borderRadius: RADIUS,
     borderWidth: 3,
     borderColor: D.primary,
+  },
+  // Covers the hole with exactly the dim colour while it swaps to the next spot.
+  patch: {
+    position: "absolute",
+    borderRadius: RADIUS,
+    backgroundColor: DIM,
   },
   guide: { position: "absolute", left: SIDE_L, right: SIDE_R },
   row: { flexDirection: "row", alignItems: "flex-end" },
