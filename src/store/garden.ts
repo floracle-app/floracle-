@@ -193,6 +193,7 @@ export function addToGarden(a: {
   vesselSensorId?: string;
   vesselName: string;
   plant: Plant;
+  photoUrl?: string | null; // the user's own photo, if they scanned the plant
   size: PotSize;
 }) {
   const vessel: GardenVessel = {
@@ -203,7 +204,7 @@ export function addToGarden(a: {
     nickname: a.vesselName.trim() || a.plant.common_name,
     plantName: a.plant.common_name,
     species: a.plant.species,
-    photoUrl: a.plant.photo_url,
+    photoUrl: a.photoUrl ?? a.plant.photo_url,
     size: a.size,
   };
   const existing = findZone(a.zoneName);

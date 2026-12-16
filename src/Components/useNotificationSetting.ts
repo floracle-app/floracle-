@@ -3,7 +3,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getCurrentUserId, subscribeAuthChange } from "../auth";
 import { getApiUrl } from "../config";
 import {
+  alertModeFor,
+  alertSettingFor,
   alertsEnabledForNudge,
+  nextAlertMode,
   nextNudgeTime,
   type NudgeTime,
 } from "../services/notificationSettingHelpers";
@@ -108,11 +111,19 @@ export function useNotificationSetting() {
     );
   }, [state.enabled, state.nudgeTime, patchSetting]);
 
+  const cycleAlertMode = useCallback(async () => {
+    const current = alertModeFor(state.nudgeTime, state.enabled);
+    if (current === null) return;
+    const setting = alertSettingFor(nextAlertMode(current));
+    await patchSetting(setting, setting);
+  }, [state.enabled, state.nudgeTime, patchSetting]);
+
   return {
     enabled: state.enabled,
     nudgeTime: state.nudgeTime,
     toggle,
     cycleNudgeTime,
+    cycleAlertMode,
     refresh,
   };
 }

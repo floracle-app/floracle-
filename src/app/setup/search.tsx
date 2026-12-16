@@ -121,7 +121,7 @@ export default function SearchStep() {
 
   const next = useCallback(() => {
     if (!picked) return;
-    setData({ plant: picked });
+    setData({ plant: picked, photoUri: undefined });
     router.push("/setup/confirm");
   }, [picked]);
 
