@@ -382,7 +382,6 @@ export default function Dashboard() {
             </View>
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <IconBtn name="refresh-outline" label="Refresh alerts" onPress={onRefresh} />
             <IconBtn
               name="notifications-outline"
               label={`Alerts, ${alerts.length} open`}
