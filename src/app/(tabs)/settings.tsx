@@ -25,7 +25,7 @@ import {
 } from "../../auth";
 import { getApiUrl, useApiUrl } from "../../config";
 import { unregisterPushToken } from "../../services/pushToken";
-import { formatNudgeTime } from "../../services/notificationSettingHelpers";
+import { ALERT_LABEL, alertModeFor, formatNudgeTime } from "../../services/notificationSettingHelpers";
 import { updateUserPassword, updateUserUnits } from "../../services/userAccount";
 import {
   formatUnitsSummary,
@@ -71,6 +71,7 @@ export default function Settings() {
     nudgeTime,
     toggle: toggleNotif,
     cycleNudgeTime,
+    cycleAlertMode,
   } = useNotificationSetting();
   const apiUrl = useApiUrl();
   const mockOn = useMockData();
@@ -177,6 +178,7 @@ export default function Settings() {
   const fullName = [profile.firstName, profile.lastName].filter(Boolean).join(" ") || undefined;
   const unitsValue = formatUnitsSummary(profile.tempUnit, profile.potSizeUnit);
   const reminderValue = formatNudgeTime(nudgeTime, notifOn);
+  const alertMode = alertModeFor(nudgeTime, notifOn);
 
   return (
     <AnimatedWallpaper>
@@ -206,8 +208,8 @@ export default function Settings() {
           <Row
             icon="mail-outline"
             label="Alert notifications"
-            value={notifOn === null ? "…" : notifOn ? "On" : "Off"}
-            onPress={toggleNotif}
+            value={alertMode === null ? "…" : ALERT_LABEL[alertMode]}
+            onPress={alertMode === null ? undefined : cycleAlertMode}
           />
         </View>
 

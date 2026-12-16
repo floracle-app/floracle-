@@ -33,6 +33,7 @@ type Data = {
   vesselSensorId?: string; // MAC of the soil sensor paired in the vessel step
   zoneSensorId?: string; // MAC of the room sensor paired in the zone step
   plant?: Plant;
+  photoUri?: string; // the user's own photo of the plant, from the scan
   vesselSize?: "small" | "medium" | "large";
 };
 

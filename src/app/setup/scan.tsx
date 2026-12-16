@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
+import { keepPlantPhoto } from "../../services/plantPhoto";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { router, Stack } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -411,7 +412,7 @@ export default function ScanScreen() {
       setState({ kind: "resolving", uri, chosen });
       const outcome = await resolveSpecies(chosen.scientificName, chosen.commonNames);
       if ("plant" in outcome) {
-        setData({ plant: outcome.plant as any });
+        setData({ plant: outcome.plant as any, photoUri: keepPlantPhoto(uri) });
         router.replace("/setup/confirm");
       } else {
         goManual(outcome.fallbackQuery);
@@ -445,7 +446,7 @@ export default function ScanScreen() {
           </Text>
           <Text style={sc.permBody}>
             {permission.canAskAgain
-              ? "Floracle uses the camera to identify your plant. Your photos are not saved or shared."
+              ? "Floracle uses the camera to identify your plant. The photo you pick stays on this phone as your plant's picture."
               : "Camera access was denied. Go to Settings → Floracle → Camera and enable it, then come back."}
           </Text>
           {permission.canAskAgain ? (
