@@ -32,6 +32,8 @@ import {
   useZones,
 } from "../../store/garden";
 
+const LOGO = require("../../../assets/images/updated_floracle_logo.png");
+
 const today = new Date().toLocaleDateString("en-GB", {
   weekday: "long",
   day: "numeric",
@@ -371,7 +373,14 @@ export default function Dashboard() {
         }
       >
         <View style={s.topBar}>
-          <Text style={s.date}>{today}</Text>
+          {/* Floracle mark + name (as on the login screen), with today's date underneath */}
+          <View style={s.brand} accessibilityRole="header" accessible>
+            <Image source={LOGO} style={s.brandLogo} accessible={false} />
+            <View>
+              <Text style={s.wordmark}>Floracle</Text>
+              <Text style={s.date}>{today}</Text>
+            </View>
+          </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <IconBtn name="refresh-outline" label="Refresh alerts" onPress={onRefresh} />
             <IconBtn
@@ -489,6 +498,15 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
+  },
+  brand: { flexDirection: "row", alignItems: "center", flexShrink: 1 },
+  // The logo PNG has wide transparent edges; the negative margins trim them so the globe sits snug.
+  brandLogo: { width: 64, height: 64, marginLeft: -16, marginRight: -10, marginVertical: -14 },
+  wordmark: {
+    fontFamily: "BitcountGridDouble_500Medium",
+    fontSize: 20,
+    color: D.primary,
+    letterSpacing: 1,
   },
   date: { fontFamily: F.dr, fontSize: SIZE.body, color: alpha(D.ink, 0.85) },
   iconBtn: {
