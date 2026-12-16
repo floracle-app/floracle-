@@ -92,7 +92,7 @@ export default function ZoneScreen() {
             <Text style={s.section}>Plants in this zone</Text>
             {zone.vessels.length === 0 ? (
               <View style={[s.pad, { marginTop: 14 }]}>
-                <SproutImage pose="babySprout" size={88} />
+                <SproutImage pose="babySprout" size={88} float />
                 <Text style={s.sub}>No plants yet.</Text>
                 {/* Same path as Home's "Add a plant" with this zone picked: straight to the pot step. */}
                 <Pressable

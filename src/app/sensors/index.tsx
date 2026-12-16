@@ -29,7 +29,7 @@ export default function Sensors() {
 
         {sensors.length === 0 ? (
           <View style={s.empty}>
-            <SproutImage pose="laptop" size={96} style={{ marginBottom: 6 }} />
+            <SproutImage pose="laptop" size={96} float style={{ marginBottom: 6 }} />
             <Text style={s.emptyTitle}>No sensors yet</Text>
             <Text style={s.emptySub}>
               Connect a sensor while you add a plant or a zone, and it will show up here.

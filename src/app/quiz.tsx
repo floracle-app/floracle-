@@ -244,7 +244,7 @@ export default function Quiz() {
                             <ActivityIndicator size="small" color={D.sub} style={{ marginTop: 40 }} />
                         ) : status === "error" ? (
                             <View style={s.centerBox}>
-                                <SproutImage pose="rain" size={72} />
+                                <SproutImage pose="rain" size={72} float />
                                 <Text style={s.empty}>
                                     Can't reach the server right now. Check that the API is running.
                                 </Text>
@@ -271,6 +271,7 @@ export default function Quiz() {
                                         <SproutImage
                                             pose="confused"
                                             size={88}
+                                            float
                                             style={{ alignSelf: "center", marginTop: 20 }}
                                         />
                                         <Text style={s.empty}>

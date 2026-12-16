@@ -189,7 +189,7 @@ export default function AlertsScreen() {
 
                 {status === "error" && alerts.length === 0 ? (
                     <View style={s.emptyBox}>
-                        <SproutImage pose="rain" size={72} />
+                        <SproutImage pose="rain" size={72} float />
                         <Text style={s.empty}>
                             Can't reach the server right now. Check that the API is running.
                         </Text>
@@ -202,7 +202,7 @@ export default function AlertsScreen() {
                             </View>
                         ) : (
                             // Nothing open: Sprout is relaxed.
-                            <SproutImage pose="sunglasses" size={96} />
+                            <SproutImage pose="sunglasses" size={96} float />
                         )}
                         <Text style={s.title}>{showResolved ? "Nothing resolved yet" : "All set"}</Text>
                         <Text style={s.empty}>

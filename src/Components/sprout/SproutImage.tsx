@@ -3,7 +3,9 @@
 // each one is scaled to fit the box and stood on its bottom edge: swapping poses never makes the
 // pot jump. See docs/SPROUT_POSE_CATALOG.md for what each pose shows.
 // The older painted poses stay in SproutArt.tsx; don't mix the two styles on one screen.
-import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Image, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
+import Animated from "react-native-reanimated";
+import { useFloat } from "../motion";
 
 // React Native needs every image path written out, so the map is static.
 // w and h are the file's pixel size.
@@ -44,12 +46,15 @@ export function SproutImage({
   pose,
   size,
   style,
+  float = false,
 }: {
   pose: SproutPoseKey;
   size: number; // box height in points
   style?: StyleProp<ViewStyle>;
+  float?: boolean; // bob gently up and down (off under Reduce Motion)
 }) {
   const p = POSES[pose];
+  const bob = useFloat(Math.max(2, Math.round(size * 0.04)), 1900, float);
   const boxW = sproutImageWidth(size);
   // Fit inside the box ("contain"), keeping the pose's own shape.
   const scale = Math.min(size / p.h, boxW / p.w);
@@ -61,14 +66,14 @@ export function SproutImage({
   }
 
   return (
-    <View style={[{ width: boxW, height: size }, style]} pointerEvents="none">
+    <Animated.View style={[{ width: boxW, height: size }, style, float && bob]} pointerEvents="none">
       <Image
         source={p.src}
         style={[st.img, { width: w, height: h, left: (boxW - w) / 2 }]}
         resizeMode="contain"
         accessible={false}
       />
-    </View>
+    </Animated.View>
   );
 }
 

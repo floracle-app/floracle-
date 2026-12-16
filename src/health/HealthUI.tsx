@@ -339,7 +339,7 @@ export function StateView({
     <HealthPage footer={<PrimaryButton label={button} onPress={onPress} />}>
       <View style={h.stateCenter}>
         {sticker ? (
-          <SproutImage pose={sticker} size={96} />
+          <SproutImage pose={sticker} size={96} float />
         ) : pose ? (
           <SproutArt pose={pose} height={176} />
         ) : null}
