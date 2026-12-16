@@ -8,7 +8,18 @@ import {
   isValidZip,
   normalizeSupabaseAnonKey,
   normalizeSupabaseUrl,
+  redactTokens,
 } from "./googleAuthHelpers.ts";
+
+test("redactTokens hides token values but keeps the rest of the URL", () => {
+  const url =
+    "floracle://auth/callback#access_token=abc.def&expires_in=3600&refresh_token=xyz&token_type=bearer";
+  assert.equal(
+    redactTokens(url),
+    "floracle://auth/callback#access_token=<redacted>&expires_in=3600&refresh_token=<redacted>&token_type=bearer",
+  );
+  assert.equal(redactTokens("floracle://auth/callback?error=access_denied"), "floracle://auth/callback?error=access_denied");
+});
 
 test("normalizeSupabaseUrl and key default to Floracle Supabase project", () => {
   assert.equal(normalizeSupabaseUrl(undefined), DEFAULT_SUPABASE_URL);

@@ -41,8 +41,10 @@ export default function GoogleAuthButton({
     setBusy(true);
     try {
       const result = await signInWithGoogleSupabase();
+      if (__DEV__) console.log("[googleAuth] button result:", result.status);
       if (result.status === "cancelled") return;
       if (result.status === "error") {
+        if (__DEV__) console.warn("[googleAuth] showing error to user:", result.message);
         onError(result.message);
         return;
       }
@@ -55,6 +57,9 @@ export default function GoogleAuthButton({
       }
       completeUserSession(result.user);
       onSuccess(result.user, result.isNewUser);
+    } catch (e) {
+      if (__DEV__) console.error("[googleAuth] unexpected error during Google sign-in:", e);
+      onError(`Google sign-in failed: ${String(e)}`);
     } finally {
       setBusy(false);
     }
@@ -79,6 +84,9 @@ export default function GoogleAuthButton({
         completeUserSession(res.user);
         onSuccess(res.user, res.isNewUser);
       }
+    } catch (e) {
+      if (__DEV__) console.error("[googleAuth] unexpected error submitting ZIP:", e);
+      setZipError(`Something went wrong: ${String(e)}`);
     } finally {
       setBusy(false);
     }
