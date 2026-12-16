@@ -8,7 +8,7 @@ import { D, F, R, SHADOW } from "../../Components/dashTheme";
 import { SproutImage } from "../../Components/sprout/SproutImage";
 import SensorLink from "../../Components/SensorLink";
 import { useReadings } from "../../Components/useReadings";
-import { useZones } from "../../store/garden";
+import { setPendingZone, useZones } from "../../store/garden";
 
 const cToF = (c: number) => (c * 9) / 5 + 32;
 
@@ -94,6 +94,19 @@ export default function ZoneScreen() {
               <View style={[s.pad, { marginTop: 14 }]}>
                 <SproutImage pose="babySprout" size={88} />
                 <Text style={s.sub}>No plants yet.</Text>
+                {/* Same path as Home's "Add a plant" with this zone picked: straight to the pot step. */}
+                <Pressable
+                  onPress={() => {
+                    setPendingZone(zone.name);
+                    router.push("/setup/vessel");
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Add a plant to ${zone.name}`}
+                  style={({ pressed }) => [s.addBtn, pressed && { opacity: 0.85 }]}
+                >
+                  <Ionicons name="add" size={20} color={D.onPrimary} />
+                  <Text style={s.addText}>Add a plant</Text>
+                </Pressable>
               </View>
             ) : (
               <View style={s.list}>
@@ -168,4 +181,16 @@ const s = StyleSheet.create({
     backgroundColor: D.card,
   },
   plantName: { fontFamily: F.m, fontSize: 15, color: D.ink },
+  addBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 6,
+    minHeight: 44,
+    marginTop: 14,
+    paddingHorizontal: 18,
+    borderRadius: R.pill,
+    backgroundColor: D.primary,
+  },
+  addText: { fontFamily: F.d, fontSize: 15, color: D.onPrimary },
 });
