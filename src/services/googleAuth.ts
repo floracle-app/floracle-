@@ -10,10 +10,16 @@ import {
   redactTokens,
 } from "./googleAuthHelpers";
 
-// Debug logging for the Google sign-in flow. Filter Metro / logcat output by "[googleAuth]".
+// Debug logging for the Google sign-in flow. Filter Metro output by "[googleAuth]".
+// Development builds only: responses include the user's email and name, and release builds
+// would write them to the device log.
 const TAG = "[googleAuth]";
-const log = (...args: unknown[]) => console.log(TAG, ...args);
-const warn = (...args: unknown[]) => console.warn(TAG, ...args);
+const log = (...args: unknown[]) => {
+  if (__DEV__) console.log(TAG, ...args);
+};
+const warn = (...args: unknown[]) => {
+  if (__DEV__) console.warn(TAG, ...args);
+};
 
 const completeResult = WebBrowser.maybeCompleteAuthSession();
 log("maybeCompleteAuthSession:", completeResult.type, completeResult.message);
@@ -59,9 +65,11 @@ export async function signInWithGoogleSupabase(): Promise<GoogleOAuthExchangeRes
 
   // Logs any deep link the app receives while the browser is open. If Supabase redirects to a
   // URL that does not match redirectUrl, it shows up here but openAuthSessionAsync won't see it.
-  const linkSub = Linking.addEventListener("url", ({ url }) => {
-    log("deep link received during sign-in:", redactTokens(url));
-  });
+  const linkSub = __DEV__
+    ? Linking.addEventListener("url", ({ url }) => {
+        log("deep link received during sign-in:", redactTokens(url));
+      })
+    : null;
 
   let result: WebBrowser.WebBrowserAuthSessionResult;
   try {
@@ -70,7 +78,7 @@ export async function signInWithGoogleSupabase(): Promise<GoogleOAuthExchangeRes
     warn("openAuthSessionAsync threw:", e);
     return { status: "error", message: `Couldn't open the Google sign-in page: ${String(e)}` };
   } finally {
-    linkSub.remove();
+    linkSub?.remove();
   }
   log("browser result:", {
     type: result.type,

@@ -8,7 +8,7 @@
 export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }) {
   try {
     if (/(^|[/:])auth\/callback(?=$|[/?#])/.test(path)) {
-      console.log("[googleAuth] router ignoring OAuth callback link", { initial });
+      if (__DEV__) console.log("[googleAuth] router ignoring OAuth callback link", { initial });
       // Already running: stay on the current screen. Cold start from the link: go to login.
       return initial ? "/" : null;
     }
