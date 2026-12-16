@@ -9,7 +9,7 @@ Run from the project root:
     python scripts/make_sprout_webp.py                    (all poses)
     python scripts/make_sprout_webp.py neutral rain       (poses whose file name contains one of these)
 
-Only the poses the walkthrough uses are checked in (about 300 KB each). After adding one, put its
+Only the poses the walkthrough uses are checked in (about 550-650 KB each). After adding one, put its
 printed size into ANIMATED in src/Components/sprout/SproutImage.tsx.
 
 Writes assets/sprout/sprout_poses_animated/<same name>.webp. Needs Pillow (pip install pillow).
@@ -24,9 +24,9 @@ from PIL import Image
 SRC = "assets/sprout/sprout_poses"
 OUT = "assets/sprout/sprout_poses_animated"
 
-HEIGHT = 300  # px; Sprout is shown at most ~96 pt (288 px on a 3x screen)
-FRAMES = 30  # 30 frames x 53 ms = one 1.6 s loop at ~19 fps (smooth enough for a slow sway)
-FRAME_MS = 53
+HEIGHT = 270  # px; Sprout is shown at most ~96 pt (250-290 px on most phones)
+FRAMES = 48  # 48 frames x 33 ms = one 1.6 s loop at 30 fps
+FRAME_MS = 33
 SWAY_DEG = 1.8  # how far Sprout leans each way
 STRETCH = 0.03  # how much taller Sprout gets at the top of a breath
 SQUEEZE = 0.012  # how much narrower at the same moment
@@ -79,7 +79,7 @@ def make(path: str) -> str:
         duration=FRAME_MS,
         loop=0,
         lossless=False,
-        quality=75,
+        quality=72,
         alpha_quality=80,
         method=6,
     )

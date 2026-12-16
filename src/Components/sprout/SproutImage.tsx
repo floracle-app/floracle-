@@ -34,22 +34,22 @@ const POSES = {
 export type SproutPoseKey = keyof typeof POSES;
 
 // Looping animated WebP versions (Sprout breathes and sways), made from the stills by
-// scripts/make_sprout_webp.py. Only the walkthrough's poses have one (they're ~350 KB each).
+// scripts/make_sprout_webp.py. Only the walkthrough's poses have one (30 fps, ~450-630 KB each).
 // Each file is the still scaled to SRC_H px tall, with a little extra canvas around it so the sway
 // isn't cut off; w and h are the file's pixel size. Bottom edge and centre line up with the still.
-const SRC_H = 300;
+const SRC_H = 270;
 const ANIMATED: Partial<Record<SproutPoseKey, { src: number; w: number; h: number }>> = {
-  neutral: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_01_neutral.webp"), w: 201, h: 318 },
-  laughing: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_02_laughing.webp"), w: 234, h: 318 },
-  magnifier: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_04_magnifier.webp"), w: 226, h: 318 },
-  reading: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_06_reading.webp"), w: 231, h: 318 },
-  laptop: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_08_laptop.webp"), w: 227, h: 318 },
-  surprised: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_09_surprised.webp"), w: 237, h: 318 },
-  watering: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_10_watering.webp"), w: 264, h: 318 },
-  explorer: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_13_explorer.webp"), w: 234, h: 318 },
-  babySprout: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_14_baby_sprout.webp"), w: 258, h: 318 },
-  rain: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_15_rain.webp"), w: 247, h: 318 },
-  celebrate: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_18_celebrate.webp"), w: 250, h: 318 },
+  neutral: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_01_neutral.webp"), w: 179, h: 286 },
+  laughing: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_02_laughing.webp"), w: 212, h: 286 },
+  magnifier: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_04_magnifier.webp"), w: 203, h: 286 },
+  reading: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_06_reading.webp"), w: 207, h: 286 },
+  laptop: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_08_laptop.webp"), w: 203, h: 286 },
+  surprised: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_09_surprised.webp"), w: 215, h: 286 },
+  watering: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_10_watering.webp"), w: 237, h: 286 },
+  explorer: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_13_explorer.webp"), w: 212, h: 286 },
+  babySprout: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_14_baby_sprout.webp"), w: 232, h: 286 },
+  rain: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_15_rain.webp"), w: 222, h: 286 },
+  celebrate: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_18_celebrate.webp"), w: 227, h: 286 },
 };
 export const SPROUT_POSE_KEYS = Object.keys(POSES) as SproutPoseKey[];
 
