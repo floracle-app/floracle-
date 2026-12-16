@@ -2,7 +2,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import {
   ActivityIndicator,
+  Keyboard,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -121,43 +124,50 @@ export default function GoogleAuthButton({
         animationType="fade"
         onRequestClose={() => setPendingToken(null)}
       >
-        <View style={s.backdrop}>
-          <View style={s.card}>
-            <Text style={s.modalTitle}>One quick step</Text>
-            <Text style={s.modalSub}>
-              {pendingEmail ? `Signed in as ${pendingEmail}. ` : ""}
-              Enter your 5-digit ZIP code so Floracle can load local weather and climate baselines.
-            </Text>
-            <TextInput
-              style={s.input}
-              placeholder="e.g. 10001"
-              placeholderTextColor={D.faint}
-              keyboardType="number-pad"
-              maxLength={5}
-              value={zip}
-              onChangeText={setZip}
-              autoFocus
-            />
-            {zipError ? <Text style={s.zipErr}>{zipError}</Text> : null}
-            <View style={s.row}>
-              <Pressable
-                onPress={() => setPendingToken(null)}
-                accessibilityRole="button"
-                style={[s.modalBtn, s.cancelBtn]}
-              >
-                <Text style={s.cancelText}>Cancel</Text>
-              </Pressable>
-              <Pressable
-                onPress={submitZip}
-                disabled={busy || !isValidZip(zip)}
-                accessibilityRole="button"
-                style={[s.modalBtn, s.saveBtn, (!isValidZip(zip) || busy) && { opacity: 0.45 }]}
-              >
-                <Text style={s.saveText}>Continue</Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
+        {/* The number pad has no Done key on iPhone, so the card moves up above the keyboard
+            and tapping outside the field closes the keyboard. */}
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        >
+          <Pressable style={s.backdrop} onPress={Keyboard.dismiss} accessible={false}>
+            <Pressable style={s.card} onPress={Keyboard.dismiss} accessible={false}>
+              <Text style={s.modalTitle}>One quick step</Text>
+              <Text style={s.modalSub}>
+                {pendingEmail ? `Signed in as ${pendingEmail}. ` : ""}
+                Enter your 5-digit ZIP code so Floracle can load local weather and climate baselines.
+              </Text>
+              <TextInput
+                style={s.input}
+                placeholder="e.g. 10001"
+                placeholderTextColor={D.faint}
+                keyboardType="number-pad"
+                maxLength={5}
+                value={zip}
+                onChangeText={setZip}
+                autoFocus
+              />
+              {zipError ? <Text style={s.zipErr}>{zipError}</Text> : null}
+              <View style={s.row}>
+                <Pressable
+                  onPress={() => setPendingToken(null)}
+                  accessibilityRole="button"
+                  style={[s.modalBtn, s.cancelBtn]}
+                >
+                  <Text style={s.cancelText}>Cancel</Text>
+                </Pressable>
+                <Pressable
+                  onPress={submitZip}
+                  disabled={busy || !isValidZip(zip)}
+                  accessibilityRole="button"
+                  style={[s.modalBtn, s.saveBtn, (!isValidZip(zip) || busy) && { opacity: 0.45 }]}
+                >
+                  <Text style={s.saveText}>Continue</Text>
+                </Pressable>
+              </View>
+            </Pressable>
+          </Pressable>
+        </KeyboardAvoidingView>
       </Modal>
     </>
   );
