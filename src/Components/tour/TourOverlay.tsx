@@ -184,7 +184,7 @@ function SproutGuide({
         </Svg>
       ) : null}
       <View style={[st.row, spot.sproutRight && st.rowRight]}>
-        <SproutImage pose={pose} size={size} />
+        <SproutImage pose={pose} size={size} animated />
         {/* Lifted so the tail points at Sprout's face, not the pot. */}
         <View style={{ flex: 1, marginBottom: Math.round(size * 0.3) }}>
           <SproutBubble

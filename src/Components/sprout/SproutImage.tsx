@@ -3,7 +3,10 @@
 // each one is scaled to fit the box and stood on its bottom edge: swapping poses never makes the
 // pot jump. See docs/SPROUT_POSE_CATALOG.md for what each pose shows.
 // The older painted poses stay in SproutArt.tsx; don't mix the two styles on one screen.
+// Some poses also have a looping animated version (`animated`), see ANIMATED below.
+import { Image as AnimatedImage } from "expo-image";
 import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 
 // React Native needs every image path written out, so the map is static.
 // w and h are the file's pixel size.
@@ -29,6 +32,25 @@ const POSES = {
 } as const;
 
 export type SproutPoseKey = keyof typeof POSES;
+
+// Looping animated WebP versions (Sprout breathes and sways), made from the stills by
+// scripts/make_sprout_webp.py. Only the walkthrough's poses have one (they're ~350 KB each).
+// Each file is the still scaled to SRC_H px tall, with a little extra canvas around it so the sway
+// isn't cut off; w and h are the file's pixel size. Bottom edge and centre line up with the still.
+const SRC_H = 300;
+const ANIMATED: Partial<Record<SproutPoseKey, { src: number; w: number; h: number }>> = {
+  neutral: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_01_neutral.webp"), w: 201, h: 318 },
+  laughing: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_02_laughing.webp"), w: 234, h: 318 },
+  magnifier: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_04_magnifier.webp"), w: 226, h: 318 },
+  reading: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_06_reading.webp"), w: 231, h: 318 },
+  laptop: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_08_laptop.webp"), w: 227, h: 318 },
+  surprised: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_09_surprised.webp"), w: 237, h: 318 },
+  watering: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_10_watering.webp"), w: 264, h: 318 },
+  explorer: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_13_explorer.webp"), w: 234, h: 318 },
+  babySprout: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_14_baby_sprout.webp"), w: 258, h: 318 },
+  rain: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_15_rain.webp"), w: 247, h: 318 },
+  celebrate: { src: require("../../../assets/sprout/sprout_poses_animated/sprout_18_celebrate.webp"), w: 250, h: 318 },
+};
 export const SPROUT_POSE_KEYS = Object.keys(POSES) as SproutPoseKey[];
 
 // Widest pose's width ÷ height, so every pose fits the box without being cut off.
@@ -44,12 +66,18 @@ export function SproutImage({
   pose,
   size,
   style,
+  animated = false,
 }: {
   pose: SproutPoseKey;
   size: number; // box height in points
   style?: StyleProp<ViewStyle>;
+  // Play the pose's looping animation, if it has one. Falls back to the still when it doesn't,
+  // or when the phone's Reduce Motion setting is on.
+  animated?: boolean;
 }) {
+  const reduceMotion = useReducedMotion();
   const p = POSES[pose];
+  const anim = animated && !reduceMotion ? ANIMATED[pose] : undefined;
   const boxW = sproutImageWidth(size);
   // Fit inside the box ("contain"), keeping the pose's own shape.
   const scale = Math.min(size / p.h, boxW / p.w);
@@ -58,6 +86,25 @@ export function SproutImage({
 
   if (__DEV__ && size > SPROUT_MAX_CRISP) {
     console.warn(`[SproutImage] size ${size} is over ${SPROUT_MAX_CRISP}pt; Sprout will look blurry.`);
+  }
+
+  if (anim) {
+    // Same size and spot as the still: SRC_H px of the file = the still's drawn height. The extra
+    // canvas (for the sway) spills just past the box's sides and top, which nothing clips.
+    const k = h / SRC_H;
+    const aw = anim.w * k;
+    const ah = anim.h * k;
+    return (
+      <View style={[{ width: boxW, height: size }, style]} pointerEvents="none">
+        <AnimatedImage
+          source={anim.src}
+          style={[st.img, { width: aw, height: ah, left: (boxW - aw) / 2 }]}
+          contentFit="fill"
+          autoplay
+          accessible={false}
+        />
+      </View>
+    );
   }
 
   return (
