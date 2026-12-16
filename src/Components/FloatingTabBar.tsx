@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { D, F } from "./dashTheme";
 import GlassSurface from "./GlassSurface";
 import LiquidDrop from "./LiquidDrop";
+import { useTourTabSwitcher, useTourTarget } from "./tour/useTourTarget";
 
 type BottomTabBarProps = Parameters<
   NonNullable<ComponentProps<typeof Tabs>["tabBar"]>
@@ -44,6 +45,11 @@ export default function FloatingTabBar({
   const { bottom } = useSafeAreaInsets();
 
   const [rowW, setRowW] = useState(0);
+
+  // The walkthrough switches tabs with the same call a tap uses, and points at the
+  // Diagnostics button.
+  useTourTabSwitcher((name) => navigation.navigate(name));
+  const diagnosticsTarget = useTourTarget("tab.plants");
 
   return (
     <View
@@ -82,6 +88,7 @@ export default function FloatingTabBar({
                 accessibilityRole="button"
                 accessibilityState={{ selected: focused }}
                 accessibilityLabel={label}
+                {...(route.name === "plants" ? diagnosticsTarget : null)}
                 onPress={() => {
                   const e = navigation.emit({
                     type: "tabPress",

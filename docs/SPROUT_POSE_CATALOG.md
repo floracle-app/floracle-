@@ -95,6 +95,5 @@ Used today on: Home's "All set" card (cheerful) and the plant page.
 
 - **Two art styles.** The sticker poses are glossy cartoon; the older sets are painterly. Mixing them
   on one screen looks off, so the walkthrough uses only the sticker set.
-- **`sprout_poses_transparent` was not found** anywhere in the project or under `Projects/`, as either
-  a folder or a zip. The 18 sticker poses above already have transparent backgrounds, so they are
-  treated as that set. If a separate pack exists, it can be added here as section 1b.
+- **Section 1 is the `sprout_poses_transparent` pack** (same file names as the zip). There is no
+  other pack.

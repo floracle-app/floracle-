@@ -1,7 +1,7 @@
 # Sprout walkthrough: plan
 
-Status: **waiting for approval**. Nothing below is built yet except the pose map
-(`src/Components/sprout/SproutImage.tsx`) and the pose catalog (`docs/SPROUT_POSE_CATALOG.md`).
+Status: **walkthrough built (Phase 2)**, decisions in section 8. Section 7 (Sprout elsewhere in the
+app) is **not built**: it waits for approval of each placement.
 
 ## 0. What already exists (and what this plan does with it)
 
@@ -13,7 +13,7 @@ Status: **waiting for approval**. Nothing below is built yet except the pose map
 | Settings › App › **Product tour** › "Replay" | Replays the tour. | Rename to **Replay walkthrough**. Same place, same behavior. |
 | `SproutSays` (quiz bubble), `SproutArt` (painted poses) | Used on the quiz and setup screens. | Untouched. The new bubble is a separate, reusable component in the sticker style. |
 
-**Decision needed (A):** replace `ProductTour` (recommended: one tour, not two), or keep both?
+**Decided (A):** `ProductTour` is replaced and its file removed.
 
 ## 1. When the tour starts, and who counts as "new"
 
@@ -62,14 +62,13 @@ Real labels from the app are in **bold**. "Fallback" = what happens if the targe
 | 2 | Home | **Zones** section | `explorer` | A zone is a room, like your living room. Each zone has its own room readings. | → 3 |
 | 3 | Home | Plant tiles row (first tile) | `neutral` | Each plant lives in a vessel, its pot. Tap a plant to see how it's doing. | → 4 |
 | 4 | Home | the **Add** tile | `babySprout` | Got a new plant? Tap Add. You can search by name or snap a photo and I'll identify it. | → 5 |
-| 5 | Home | first plant tile (its moisture ring) | `watering` | The ring shows soil moisture. Inside a plant, you'll see light, temperature, humidity and soil temperature too. | → 6 |
+| 5 | Home | first plant tile (its moisture ring) | `watering` | The ring shows soil moisture. Inside a plant: light, temperature, humidity and soil temperature. Tap **Mark as watered** to log it on the history chart. | → 6 |
 | 6 | Home | weather card | `rain` | This is your local weather, from your ZIP code. Handy for knowing what's happening outside. | → 7 |
 | 7 | Home | **Needs attention** card | `surprised` | If something's off, too dry or too cold, it shows up here. The bell up top lists every alert. | → 8 |
-| 8 | Home | none, Sprout centered | `chart` | Inside each plant there's a history chart. Tap **Mark as watered** after watering and it shows up there. | → 9 |
-| 9 | Diagnostics tab | tab bar's **Diagnostics** button | `magnifier` | Plant looking sad? In Diagnostics, Plant Clinic checks a leaf photo and suggests a treatment plan. | → 10 |
-| 10 | Discover tab | **Find your plant** button | `reading` | Looking for a new plant? Answer a few questions and I'll match plants to your home. | → 11 |
-| 11 | Settings tab | **Alert notifications** row | `laptop` | Choose when I may ping you, and switch °F or °C under **Units**. | → 12 |
-| 12 | Settings tab | **Replay walkthrough** row | `celebrate` | That's it! You can replay this tour here anytime. Happy growing! | ends, back to Home |
+| 8 | Diagnostics tab | tab bar's **Diagnostics** button | `magnifier` | Plant looking sad? In Diagnostics, Plant Clinic checks a leaf photo and suggests a treatment plan. | → 9 |
+| 9 | Discover tab | **Find your plant** button | `reading` | Looking for a new plant? Answer a few questions and I'll match plants to your home. | → 10 |
+| 10 | Settings tab | **Alert notifications** row | `laptop` | Choose when I may ping you, and switch °F or °C under **Units**. | → 11 |
+| 11 | Settings tab | **Replay walkthrough** row | `celebrate` | That's it! You can replay this tour here anytime. Happy growing! | ends, back to Home |
 
 Fallbacks:
 - Steps 3 and 5 (no plants: the user picked "save zone only" in setup) → Sprout centered,
@@ -78,13 +77,11 @@ Fallbacks:
 - Step 2 (no zones; can't happen after setup, but just in case) → Sprout centered.
 - Step 6: with no ZIP saved the card says so. Spotlight it anyway (text still makes sense).
 - Step 7: works whether the card says "All set" or lists alerts.
-- Steps 9–12: tab bar buttons and the Settings rows always exist.
+- Steps 8–11: tab bar buttons and the Settings rows always exist.
 
-Why not walk into the plant page (step 8)? Opening `/vessel/[id]` means pushing a screen during the
-tour and popping it after, which is where "leave navigation clean" breaks most easily. Steps 5 and 8
-describe it in words instead. **Decision needed (B):** OK, or do you want the tour to open the first
-plant and spotlight its readings, chart and **Plant Clinic** card (more work; only for users with a
-plant)?
+**Decided (B, C):** the plant page is described in words only; the tour never opens a screen. The
+old step 8 (history chart) was dropped and folded into step 5. The exact words live in
+`src/Components/tour/walkthroughSteps.ts`, which is the source of truth if this table drifts.
 
 ## 4. What I am describing as working, and what I'm leaving out
 
@@ -104,7 +101,7 @@ Checked in the code; only things that work today are in the tour.
 | Discover → **Find your plant** quiz → matches | Yes | Calls the backend only when the user runs it, never during the tour. |
 | Settings: alert notifications, watering reminders, units | Yes | |
 | **Push notifications** | Worded carefully ("choose when I may ping you") | The app registers for push, but Android delivery was blocked on Firebase setup last I knew. Please confirm whether push works now. |
-| Sensor pairing over Bluetooth, Wi-Fi change, calibration | No | Needs hardware; a first-day tour shouldn't send people there. Settings › **Sensor devices** is visible in step 11's screen anyway. |
+| Sensor pairing over Bluetooth, Wi-Fi change, calibration | No | Needs hardware; a first-day tour shouldn't send people there. Settings › **Sensor devices** is visible in step 10's screen anyway. |
 | Mock sensor data switch | No | Dev builds only. |
 
 ## 5. Edge cases
@@ -113,7 +110,7 @@ Checked in the code; only things that work today are in the tour.
 - **Empty states:** the zones "No zones yet" box and the "All set" card can both be spotlighted
   safely.
 - **Targets off-screen:** Home scrolls. Before measuring, the tour scrolls the target into view
-  (Home's ScrollView gets a ref; steps 2/5/7 need it), waits for the scroll to settle, then measures.
+  (Home and Settings register their ScrollViews; any step may need it), waits for the scroll to settle, then measures.
 - **Small screens (e.g. iPhone SE, 320–375 pt wide):** bubble max width = screen width − 32; text
   can wrap to 4 lines; Sprout shrinks to 80 pt if the bubble plus Sprout won't fit.
 - **Safe areas:** bubble and Sprout respect `useSafeAreaInsets()` (notch, home indicator, Android
@@ -123,7 +120,7 @@ Checked in the code; only things that work today are in the tour.
 - **Rotation:** the app is portrait-only.
 - **Pull-to-refresh / data reload under the tour:** targets are re-measured when their layout changes.
 - **Reduce motion:** no slide or spring; Sprout and the bubble just appear (fade only, 150 ms).
-- **Screen readers:** each step announces "Step 3 of 12. <bubble text>"; focus moves to the bubble;
+- **Screen readers:** each step announces "Step 3 of 11. <bubble text>"; focus moves to the bubble;
   the dimmed app underneath is hidden from the reader while the tour is open.
 - **Sign out mid-tour:** the tour closes; progress stays saved for that account.
 
@@ -162,12 +159,12 @@ Not touched: Home's existing cheerful Sprout, the plant page, Plant Clinic scree
 onboarding (they already have painted Sprout, and mixing styles looks off), and every chart or
 readings screen.
 
-## 8. Decisions I need from you
+## 8. Decisions (answered Dec 15)
 
-- **A.** Replace the old `ProductTour` with this (recommended), or keep both?
-- **B.** Plant-page steps described in words (recommended), or open the first plant during the tour?
-- **C.** Is the 12-step list right? Anything to cut or add? (Shorter tours get finished more often;
-  I could drop steps 6 and 8 for a 10-step version.)
-- **D.** Push notifications: do they work on Android now? This changes step 11's wording.
-- **E.** `sprout_poses_transparent` wasn't found. Is it the 18 sticker poses already in
-  `assets/sprout/sprout_poses/`, or is there another pack to add?
+- **A.** Replace `ProductTour` with the walkthrough. Done; Sahil is being told.
+- **B.** Describe the plant page in words only; never open a screen during the tour.
+- **C.** Old step 8 dropped; one sentence about the history chart and **Mark as watered** added to
+  step 5. 11 steps.
+- **D.** Push on Android is unconfirmed: keep "choose when I may ping you", promise nothing.
+- **E.** The 18 poses in `assets/sprout/sprout_poses/` are the `sprout_poses_transparent` pack.
+- Branch `feat/sprout-walkthrough` is based on `test/integration`; its PR targets `test/integration`.

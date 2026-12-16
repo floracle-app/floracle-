@@ -20,6 +20,7 @@ import { loadApiUrl } from "../config";
 import { loadMockSetting } from "../mock";
 import { restoreSession } from "../session";
 import { D } from "../Components/dashTheme";
+import TourProvider from "../Components/tour/TourProvider";
 
 const theme = {
   ...DarkTheme,
@@ -58,12 +59,15 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={theme}>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: D.bg },
-        }}
-      />
+      {/* Sprout's walkthrough draws over every screen; see Components/tour. */}
+      <TourProvider>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: D.bg },
+          }}
+        />
+      </TourProvider>
     </ThemeProvider>
   );
 }

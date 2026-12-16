@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Href, router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { Href, router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Image,
@@ -23,9 +23,8 @@ import { predictionPill } from "../../Components/WateringCard";
 import { useWeather } from "../../Components/useWeather";
 import { WeatherCard } from "../../Components/weather/HomeWeather";
 import ZonesGrid from "../../Components/zones/ZonesGrid";
-import ProductTour from "../../Components/ProductTour";
-import { getCurrentUserId, getCurrentZipcode } from "../../auth";
-import { hasDoneProductTour, markProductTourDone } from "../../store/onboarding";
+import { useTour, useTourScroller, useTourTarget } from "../../Components/tour/useTourTarget";
+import { getCurrentZipcode } from "../../auth";
 import {
   GardenVessel,
   GardenZone,
@@ -160,6 +159,9 @@ function PlantTiles({
   onAdd: () => void;
 }) {
   const vessels = zones.flatMap((z) => z.vessels);
+  // Walkthrough spots: the first plant and the Add tile.
+  const firstPlantTarget = useTourTarget("home.firstPlant");
+  const addTarget = useTourTarget("home.add");
   return (
     <ScrollView
       horizontal
@@ -167,14 +169,22 @@ function PlantTiles({
       contentContainerStyle={s.tiles}
       style={{ marginTop: 20 }}
     >
-      {vessels.map((v) =>
-        v.sensorId ? (
-          <SensedPot key={v.id} v={v} refreshKey={refreshKey} />
+      {vessels.map((v, i) => {
+        const tile = v.sensorId ? (
+          <SensedPot v={v} refreshKey={refreshKey} />
         ) : (
-          <UnpairedPot key={v.id} v={v} refreshKey={refreshKey} />
-        ),
-      )}
+          <UnpairedPot v={v} refreshKey={refreshKey} />
+        );
+        return i === 0 ? (
+          <View key={v.id} {...firstPlantTarget}>
+            {tile}
+          </View>
+        ) : (
+          <View key={v.id}>{tile}</View>
+        );
+      })}
       <Pressable
+        {...addTarget}
         onPress={onAdd}
         style={({ pressed }) => [s.tile, pressed && { backgroundColor: D.raised }]}
         accessibilityRole="button"
@@ -335,36 +345,25 @@ export default function Dashboard() {
   };
 
   const [adding, setAdding] = useState(false);
-  const [tourOpen, setTourOpen] = useState(false);
-  const params = useLocalSearchParams<{ tour?: string }>();
   const weather = useWeather();
 
+  // Sprout's walkthrough opens here for a brand-new account (or resumes where it stopped).
+  // A short pause lets Home lay out first, so Sprout has something to point at.
+  const { maybeAutoStart } = useTour();
   useEffect(() => {
-    const uid = getCurrentUserId();
-    if (params.tour === "1") {
-      setTourOpen(true);
-      router.setParams({ tour: undefined });
-      return;
-    }
-    if (!uid) return;
-    let alive = true;
-    hasDoneProductTour(uid).then((done) => {
-      if (alive && !done) setTourOpen(true);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [params.tour]);
-
-  const closeTour = () => {
-    setTourOpen(false);
-    void markProductTourDone(getCurrentUserId() ?? undefined);
-  };
+    const t = setTimeout(maybeAutoStart, 700);
+    return () => clearTimeout(t);
+  }, [maybeAutoStart]);
+  const homeScroll = useTourScroller("dashboard");
+  const weatherTarget = useTourTarget("home.weather");
+  const attentionTarget = useTourTarget("home.attention");
+  const zonesTarget = useTourTarget("home.zones");
 
   return (
     <View style={s.root}>
       <Leaves />
       <ScrollView
+        {...homeScroll}
         contentContainerStyle={{ paddingTop: top + 8, paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -389,11 +388,13 @@ export default function Dashboard() {
           </View>
         </View>
 
-        <WeatherCard weather={weather} noZip={!getCurrentZipcode()} />
+        <View {...weatherTarget}>
+          <WeatherCard weather={weather} noZip={!getCurrentZipcode()} />
+        </View>
 
         <PlantTiles zones={zones} refreshKey={tileRefresh} onAdd={() => setAdding(true)} />
 
-        <View style={{ marginTop: 32 }}>
+        <View {...attentionTarget} style={{ marginTop: 32 }}>
           <SectionHead icon="warning-outline" tint={D.primary} title="Needs attention" />
           {alerts.length === 0 ? (
             <View style={s.allSet}>
@@ -458,11 +459,12 @@ export default function Dashboard() {
           )}
         </View>
 
-        <ZonesGrid zones={zones} />
+        <View {...zonesTarget}>
+          <ZonesGrid zones={zones} />
+        </View>
       </ScrollView>
 
       <AddSheet visible={adding} zones={zones} onClose={() => setAdding(false)} />
-      <ProductTour visible={tourOpen} onClose={closeTour} />
     </View>
   );
 }

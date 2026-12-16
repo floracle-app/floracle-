@@ -1,6 +1,11 @@
 // Sprout's onboarding answers and the "already shown" flag, saved on this phone only
 // (AsyncStorage), one set per account. Nothing here talks to the backend.
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import {
+  parseSavedStep,
+  walkthroughDoneKey,
+  walkthroughStepKey,
+} from "../Components/tour/tourState";
 
 // Each answer is the picked option's key, or null if that question was skipped.
 export type OnboardingAnswers = {
@@ -13,21 +18,37 @@ export type OnboardingAnswers = {
 const answersKey = (userId: string) =>
   `floracle_onboarding_answers_v1:${userId}`;
 const doneKey = (userId: string) => `floracle_onboarding_done_v1:${userId}`;
-const tourDoneKey = (userId: string) => `floracle_product_tour_done_v1:${userId}`;
 
-// True once this account has seen or skipped the interactive Dashboard Product Tour.
-export async function hasDoneProductTour(userId: string): Promise<boolean> {
+// Sprout walkthrough: "done" once this account finished or skipped it, plus the step it was on,
+// so closing the app mid-tour picks up where it left off. (Replaces the old Product Tour flag.)
+export async function hasDoneWalkthrough(userId: string): Promise<boolean> {
   try {
-    return (await AsyncStorage.getItem(tourDoneKey(userId))) === "1";
+    return (await AsyncStorage.getItem(walkthroughDoneKey(userId))) === "done";
   } catch {
     return false;
   }
 }
 
-export async function markProductTourDone(userId: string | undefined) {
+export async function markWalkthroughDone(userId: string | undefined) {
   if (!userId) return;
   try {
-    await AsyncStorage.setItem(tourDoneKey(userId), "1");
+    await AsyncStorage.setItem(walkthroughDoneKey(userId), "done");
+    await AsyncStorage.removeItem(walkthroughStepKey(userId));
+  } catch {}
+}
+
+export async function getWalkthroughStep(userId: string, total: number): Promise<number> {
+  try {
+    return parseSavedStep(await AsyncStorage.getItem(walkthroughStepKey(userId)), total);
+  } catch {
+    return 0;
+  }
+}
+
+export async function saveWalkthroughStep(userId: string | undefined, step: number) {
+  if (!userId) return;
+  try {
+    await AsyncStorage.setItem(walkthroughStepKey(userId), String(step));
   } catch {}
 }
 

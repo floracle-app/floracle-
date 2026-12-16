@@ -3,8 +3,10 @@ import { Href, router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
 import { alpha, D, F, R } from "../../Components/dashTheme";
+import { useTourTarget } from "../../Components/tour/useTourTarget";
 
 export default function Discover() {
+  const findTarget = useTourTarget("discover.find"); // the walkthrough points at this button
   return (
       <AnimatedWallpaper>
         <View style={s.center}>
@@ -17,6 +19,7 @@ export default function Discover() {
             and explore recommendations tailored to your zones.
           </Text>
           <Pressable
+              {...findTarget}
               onPress={() => router.push("/quiz" as Href)}
               accessibilityRole="button"
               accessibilityLabel="Find your plant"

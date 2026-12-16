@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Href, router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AnimatedWallpaper from "../../Components/AnimatedWallpaper";
 import { useTabBarSpace } from "../../Components/FloatingTabBar";
+import { useTour, useTourScroller, useTourTarget } from "../../Components/tour/useTourTarget";
 import { alpha, D, F, R, SHADOW } from "../../Components/dashTheme";
 import {
   clearCurrentUserId,
@@ -75,6 +76,11 @@ export default function Settings() {
   } = useNotificationSetting();
   const apiUrl = useApiUrl();
   const mockOn = useMockData();
+  // Walkthrough: its last two steps point at these rows, and the list may need scrolling.
+  const { start: startWalkthrough } = useTour();
+  const settingsScroll = useTourScroller("settings");
+  const alertsTarget = useTourTarget("settings.alerts");
+  const replayTarget = useTourTarget("settings.replay");
   const [profile, setProfile] = useState<UserProfile>(() => getCurrentProfile());
   const [userId, setUserId] = useState<string | null>(() => getCurrentUserId());
   const [sheet, setSheet] = useState<"profile" | "about" | "units" | "password" | null>(null);
@@ -183,6 +189,7 @@ export default function Settings() {
   return (
     <AnimatedWallpaper>
       <ScrollView
+        {...settingsScroll}
         style={{ flex: 1 }}
         // Room for the floating tab bar plus a gap, so Sign out scrolls clear of it.
         contentContainerStyle={{ paddingTop: top + 20, paddingBottom: tabBarSpace + 24 }}
@@ -205,12 +212,14 @@ export default function Settings() {
           <View style={s.divider} />
           <Row icon="lock-closed-outline" label="Change password" onPress={userId ? openPassword : undefined} />
           <View style={s.divider} />
-          <Row
-            icon="mail-outline"
-            label="Alert notifications"
-            value={alertMode === null ? "…" : ALERT_LABEL[alertMode]}
-            onPress={alertMode === null ? undefined : cycleAlertMode}
-          />
+          <View {...alertsTarget}>
+            <Row
+              icon="mail-outline"
+              label="Alert notifications"
+              value={alertMode === null ? "…" : ALERT_LABEL[alertMode]}
+              onPress={alertMode === null ? undefined : cycleAlertMode}
+            />
+          </View>
         </View>
 
         <Text style={s.section}>Garden</Text>
@@ -233,12 +242,9 @@ export default function Settings() {
 
         <Text style={s.section}>App</Text>
         <View style={s.card}>
-          <Row
-            icon="trail-sign-outline"
-            label="Product tour"
-            value="Replay"
-            onPress={() => router.push({ pathname: "/dashboard", params: { tour: "1" } } as Href)}
-          />
+          <View {...replayTarget}>
+            <Row icon="trail-sign-outline" label="Replay walkthrough" onPress={startWalkthrough} />
+          </View>
           <View style={s.divider} />
           <Row
             icon="information-circle-outline"
