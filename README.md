@@ -248,23 +248,23 @@ Who built each user story is listed in [User stories](#3-user-stories).
 
 ## 1. System access
 
-**Hosted API:** `TODO: team to add the hosted API URL`
+**Hosted API:** Provided separately in the Brightspace Dropbox submission (kept out of this repository for privacy).
 
 **Mobile app (testing)**
 
 1. Install Node.js and run `npm install` in the app repo (see [Setup](#setup-and-installation)).
 2. Run `npx expo start`.
-3. Run the app in an emulator or simulator: `TODO: team to name the one we tested with (for example Android Studio Pixel emulator or Xcode iPhone simulator)`. A physical phone with Expo Go also works.
-4. Open the **Server** screen in the app and point it at the API (default `localhost:8080` when the API runs on the same computer).
+3. Run the app in an emulator or simulator (tested with Android Studio Pixel emulator and Xcode iOS Simulator). A physical phone with Expo Go or Web (`w`) also works.
+4. On the Sign in screen, tap **Server settings** at the bottom (also reachable under **Settings -> Server**), enter the hosted **Backend address** provided in the Brightspace submission, tap **Test connection**, and tap **Save**.
 5. Sensors are optional for a quick test. A development build has a **Mock sensor data** switch in Settings that shows simulated readings.
 
 **Test accounts**
 
-The instructor will create new users for testing. If you want to try the app yourself, use the Create Account screen.
+The instructor can create a new account directly from **Create an account** (or **Continue with Google**), or use the test account provided in Brightspace Dropbox:
 
 | User id / email | Password | Notes |
 |---|---|---|
-| `TODO` | `TODO` | Share privately, not in this file |
+| Shared in Brightspace Dropbox | Shared in Brightspace Dropbox | Kept out of GitHub; new accounts can also be created in the app |
 
 ## 2. Full page description
 
