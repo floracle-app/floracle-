@@ -1,4 +1,4 @@
-<h1 align="center">🌿 Floracle</h1>
+<h1 align="center">Floracle</h1>
 <p align="center"><b>Read your plant's mind.</b><br>An IoT-powered app that monitors plant health and predicts what your plants need.</p>
 
 <p align="center">
@@ -38,13 +38,13 @@
 
 ## Highlights
 
-- 🌱 **Live soil and room readings.** A soil sensor in each plant's pot (a *vessel*) reports moisture and temperature, and a room sensor watches the space around your plants (temperature, humidity, light).
-- 💧 **Moisture graphs.** Pick 24 hours, 7 days or 30 days and see the ideal moisture band behind your plant's history.
-- 🔮 **Next watering prediction.** A machine-learning service blends sensor history with local weather to predict your next watering date, with a confidence score.
-- ✅ **Mark as watered.** One tap saves a watering event and puts a marker on the graph.
-- 🔔 **Alerts and push notifications.** Too dry, too wet, too hot or cold, or a sensor that went offline: you see it on Home and get a notification.
-- 📷 **Plant identification and Plant Clinic.** Take or pick a photo to identify a plant, or send a leaf photo for a health verdict and a treatment plan.
-- 🔎 **Discover.** Browse plants by name or by the conditions in your home, and take the quiz that recommends plants and asks how you like to be nudged.
+-  **Live soil and room readings.** A soil sensor in each plant's pot (a *vessel*) reports moisture and temperature, and a room sensor watches the space around your plants (temperature, humidity, light).
+-  **Moisture graphs.** Pick 24 hours, 7 days or 30 days and see the ideal moisture band behind your plant's history.
+-  **Next watering prediction.** A machine-learning service blends sensor history with local weather to predict your next watering date, with a confidence score.
+-  **Mark as watered.** One tap saves a watering event and puts a marker on the graph.
+-  **Alerts and push notifications.** Too dry, too wet, too hot or cold, or a sensor that went offline: you see it on Home and get a notification.
+-  **Plant identification and Plant Clinic.** Take or pick a photo to identify a plant, or send a leaf photo for a health verdict and a treatment plan.
+-  **Discover.** Browse plants by name or by the conditions in your home, and take the quiz that recommends plants and asks how you like to be nudged.
 
 ## Overview
 
