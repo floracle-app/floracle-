@@ -237,7 +237,7 @@ A soil sensor in each vessel and a room sensor per zone connect to the app over 
 | **Darianne Ramos** | Alerts and notifications, plant browsing, plant quiz, delete plant, watering UI and moisture graph, watering prediction |
 | **Kathleen (Katie) Wims** | Sensors and pairing, sensor readings, weather, backend connection |
 | **Sahil Kamal** | Dashboard, graphs, plant inventory, UI |
-| **Muhammad Munim** | Sign-in and accounts, onboarding, plant identification and health checks, add-plant wizard, UI |
+| **Muhammad Munim** | Sign-in and accounts, plant catalog, Sprout onboarding, App walkthrough, plant identification and health checks, add-plant wizard, UI, add zone wizard, Weather, App-wide frontend: Theme, Design System, Navigation, Auth & Security, vessel and zone parameters UI, external APIs: Open-Meteo, Plant Health by Kindwise, Open Plantbook, iNaturalist, Pl@antNet |
 
 Who built each user story is listed in [User stories](#3-user-stories).
 
